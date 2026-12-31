@@ -132,7 +132,7 @@ export function ProductGallery({
   const activeImage = images[activeIndex] ?? images[0];
 
   return (
-    <div className="min-w-0 w-full">
+    <div className="mx-auto min-w-0 w-full lg:max-w-[576px]">
       {/* Fallback reassurance note */}
       {isFallback && (
         <div
@@ -150,15 +150,15 @@ export function ProductGallery({
       )}
 
       {/* Main Image Frame */}
-      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xs border border-[var(--border-subtle)] bg-[#ebe9e4] shadow-xs lg:aspect-auto lg:min-h-[720px]">
+      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xs border border-[var(--border-subtle)] bg-[#ebe9e4] shadow-xs">
         {activeImage && (
           <Image
             src={activeImage.src}
             alt={activeImage.alt[locale] || activeImage.alt.en || product.title[locale]}
             fill
             preload
-            sizes="(min-width: 1024px) 60vw, 100vw"
-            className="object-cover object-top transition-opacity duration-300"
+            sizes="(min-width: 1024px) 576px, 100vw"
+            className="object-contain transition-opacity duration-300"
           />
         )}
         {images.length > 1 && (
@@ -184,7 +184,7 @@ export function ProductGallery({
                 aria-pressed={isSelected}
                 aria-label={`${locale === 'ar' ? 'صورة' : 'Image'} ${idx + 1}`}
                 onClick={() => setActiveIndex(idx)}
-                className={`relative size-20 shrink-0 overflow-hidden rounded-xs border transition-all ${
+                className={`relative h-20 w-16 shrink-0 overflow-hidden rounded-xs border transition-all ${
                   isSelected
                     ? 'border-[#0e7468] ring-2 ring-[#0e7468]/30 opacity-100'
                     : 'border-black/10 hover:border-black/30 opacity-70 hover:opacity-100'
@@ -194,8 +194,8 @@ export function ProductGallery({
                   src={img.src}
                   alt={img.alt[locale] || img.alt.en || ''}
                   fill
-                  sizes="80px"
-                  className="object-cover object-top"
+                  sizes="64px"
+                  className="object-contain"
                 />
               </button>
             );
