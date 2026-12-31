@@ -27,6 +27,7 @@ import {
   type ShippingGovernorateOption,
 } from "@/features/shipping/types";
 import { ReceiptUpload } from "@/features/checkout/receipt-upload";
+import { toLocalPhone } from "@/features/checkout/validation";
 import {
   normalizeDiscountCode,
   type DiscountPreview,
@@ -964,12 +965,14 @@ export function CheckoutForm({
   const proofRequired = manualPayment || paymentMethod === "cod";
   const transferMethod =
     paymentMethod === "cod" ? codDepositMethod : paymentMethod;
-  const transferDestination =
+  const configuredDestination =
     transferMethod === "vodafone_cash"
       ? payments.vodafoneNumber
       : transferMethod === "instapay"
         ? payments.instapayAddress
         : null;
+  const transferDestination =
+    configuredDestination && toLocalPhone(configuredDestination);
   const totalMinor = shippingQuote?.totalMinor ?? pricingSubtotal;
   const balanceMinor = Math.max(0, totalMinor - codDeposit);
   // Until an area is chosen the total has no shipping in it, so no amount is asked for yet.

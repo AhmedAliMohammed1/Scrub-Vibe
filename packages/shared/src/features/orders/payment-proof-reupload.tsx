@@ -13,6 +13,7 @@ import {
 import type { Locale } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
 import { ReceiptUpload } from "@/features/checkout/receipt-upload";
+import { toLocalPhone } from "@/features/checkout/validation";
 
 type Props = {
   orderNumber: string;
@@ -47,12 +48,14 @@ export function PaymentProofReupload({
   const vodafoneNumber = process.env.NEXT_PUBLIC_VODAFONE_CASH_NUMBER;
   const instapayAddress = process.env.NEXT_PUBLIC_INSTAPAY_ADDRESS;
 
-  const targetDestination =
+  const configuredDestination =
     paymentMethod === "vodafone_cash"
       ? vodafoneNumber
       : paymentMethod === "instapay"
         ? instapayAddress
         : null;
+  const targetDestination =
+    configuredDestination && toLocalPhone(configuredDestination);
 
   const requiredAmount =
     paymentMethod === "cod" && codDepositMinor
