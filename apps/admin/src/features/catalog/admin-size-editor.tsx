@@ -60,7 +60,7 @@ export function AdminSizeEditor({ overview, locale, activeTab: initialTab }: Pro
               key={tab.key}
               type="button"
               onClick={() => setSelectedTab(tab.key as typeof selectedTab)}
-              className={`px-4 py-2.5 text-xs font-bold uppercase tracking-[.12em] transition ${
+              className={`px-4 py-2.5 text-xs font-bold transition ${
                 isActive
                   ? "bg-[#062f2b] text-white shadow"
                   : "border border-black/10 bg-white text-neutral-600 hover:bg-neutral-50"
@@ -119,7 +119,7 @@ export function AdminSizeEditor({ overview, locale, activeTab: initialTab }: Pro
           <div className="border border-black/10 bg-white p-5">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div className="w-full max-w-md">
-                <label className="block text-[10px] font-bold uppercase tracking-[.12em] text-neutral-500">
+                <label className="block text-xs font-bold text-neutral-500">
                   {ar ? "اختر المنتج لتخصيص مقاساته" : "Select product to customize"}
                 </label>
                 <select
@@ -221,10 +221,10 @@ function SizeRowForm({
             {entry.size}
           </span>
           <div>
-            <strong className="text-xs uppercase tracking-[.1em]">
+            <strong className="text-xs">
               {ar ? `المقاس ${entry.size}` : `Size ${entry.size}`}
             </strong>
-            <span className="ms-2 text-[10px] text-neutral-400">
+            <span className="ms-2 text-xs text-neutral-400">
               ({entry.category})
             </span>
           </div>
@@ -232,7 +232,7 @@ function SizeRowForm({
 
         <button
           type="submit"
-          className="flex h-9 items-center gap-1.5 bg-[#0e7468] px-4 text-[10px] font-bold uppercase tracking-[.12em] text-white transition hover:bg-[#073b36]"
+          className="flex h-11 items-center gap-1.5 bg-[#0e7468] px-4 text-xs font-bold text-white transition hover:bg-[#073b36]"
         >
           <Check size={13} />
           {ar ? "حفظ التعديل" : "Save size"}
@@ -242,27 +242,31 @@ function SizeRowForm({
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* Chest Range */}
         <div className="rounded border border-black/10 bg-[#f9faf9] p-3">
-          <label className="text-[10px] font-bold uppercase tracking-[.1em] text-neutral-600">
+          <label className="text-xs font-bold text-neutral-600">
             {ar ? "محيط الصدر (سم)" : "Chest / Bust (cm)"}
           </label>
           <div className="mt-2 flex items-center gap-2">
             <input
               name="chestMinCm"
+
+              aria-label={ar ? "الصدر (الأدنى)" : "Chest minimum"}
               type="number"
               step="0.5"
               defaultValue={entry.chestMinCm}
               required
-              className="h-9 w-full border bg-white px-2 text-xs font-semibold"
+              className="h-11 w-full border bg-white px-2 text-sm font-semibold"
               placeholder="Min"
             />
             <span className="text-xs text-neutral-400">–</span>
             <input
               name="chestMaxCm"
+
+              aria-label={ar ? "الصدر (الأقصى)" : "Chest maximum"}
               type="number"
               step="0.5"
               defaultValue={entry.chestMaxCm}
               required
-              className="h-9 w-full border bg-white px-2 text-xs font-semibold"
+              className="h-11 w-full border bg-white px-2 text-sm font-semibold"
               placeholder="Max"
             />
           </div>
@@ -270,27 +274,31 @@ function SizeRowForm({
 
         {/* Waist Range */}
         <div className="rounded border border-black/10 bg-[#f9faf9] p-3">
-          <label className="text-[10px] font-bold uppercase tracking-[.1em] text-neutral-600">
+          <label className="text-xs font-bold text-neutral-600">
             {ar ? "محيط الخصر (سم)" : "Waist (cm)"}
           </label>
           <div className="mt-2 flex items-center gap-2">
             <input
               name="waistMinCm"
+
+              aria-label={ar ? "الخصر (الأدنى)" : "Waist minimum"}
               type="number"
               step="0.5"
               defaultValue={entry.waistMinCm}
               required
-              className="h-9 w-full border bg-white px-2 text-xs font-semibold"
+              className="h-11 w-full border bg-white px-2 text-sm font-semibold"
               placeholder="Min"
             />
             <span className="text-xs text-neutral-400">–</span>
             <input
               name="waistMaxCm"
+
+              aria-label={ar ? "الخصر (الأقصى)" : "Waist maximum"}
               type="number"
               step="0.5"
               defaultValue={entry.waistMaxCm}
               required
-              className="h-9 w-full border bg-white px-2 text-xs font-semibold"
+              className="h-11 w-full border bg-white px-2 text-sm font-semibold"
               placeholder="Max"
             />
           </div>
@@ -298,27 +306,31 @@ function SizeRowForm({
 
         {/* Hip Range */}
         <div className="rounded border border-black/10 bg-[#f9faf9] p-3">
-          <label className="text-[10px] font-bold uppercase tracking-[.1em] text-neutral-600">
+          <label className="text-xs font-bold text-neutral-600">
             {ar ? "محيط الأرداف (سم)" : "Hips (cm)"}
           </label>
           <div className="mt-2 flex items-center gap-2">
             <input
               name="hipMinCm"
+
+              aria-label={ar ? "الأرداف (الأدنى)" : "Hip minimum"}
               type="number"
               step="0.5"
               defaultValue={entry.hipMinCm}
               required
-              className="h-9 w-full border bg-white px-2 text-xs font-semibold"
+              className="h-11 w-full border bg-white px-2 text-sm font-semibold"
               placeholder="Min"
             />
             <span className="text-xs text-neutral-400">–</span>
             <input
               name="hipMaxCm"
+
+              aria-label={ar ? "الأرداف (الأقصى)" : "Hip maximum"}
               type="number"
               step="0.5"
               defaultValue={entry.hipMaxCm}
               required
-              className="h-9 w-full border bg-white px-2 text-xs font-semibold"
+              className="h-11 w-full border bg-white px-2 text-sm font-semibold"
               placeholder="Max"
             />
           </div>
@@ -326,25 +338,27 @@ function SizeRowForm({
 
         {/* Inseam & Garment Length */}
         <div className="rounded border border-black/10 bg-[#f9faf9] p-3">
-          <label className="text-[10px] font-bold uppercase tracking-[.1em] text-neutral-600">
+          <label className="text-xs font-bold text-neutral-600">
             {ar ? "الطول الداخلي / طول القميص (سم)" : "Inseam / Length (cm)"}
           </label>
           <div className="mt-2 flex items-center gap-2">
             <input
               name="inseamCm"
+              aria-label={ar ? "طول الساق الداخلي" : "Inseam length"}
               type="number"
               step="0.5"
               defaultValue={entry.inseamCm ?? ""}
-              className="h-9 w-full border bg-white px-2 text-xs font-semibold"
+              className="h-11 w-full border bg-white px-2 text-sm font-semibold"
               placeholder={ar ? "الداخلي" : "Inseam"}
             />
             <span className="text-xs text-neutral-400">/</span>
             <input
               name="garmentLengthCm"
+              aria-label={ar ? "طول القطعة" : "Garment length"}
               type="number"
               step="0.5"
               defaultValue={entry.garmentLengthCm ?? ""}
-              className="h-9 w-full border bg-white px-2 text-xs font-semibold"
+              className="h-11 w-full border bg-white px-2 text-sm font-semibold"
               placeholder={ar ? "القميص" : "Length"}
             />
           </div>
@@ -353,26 +367,28 @@ function SizeRowForm({
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div>
-          <label className="text-[10px] font-bold uppercase tracking-[.1em] text-neutral-400">
+          <label className="text-xs font-bold text-neutral-400">
             {ar ? "ملاحظة المقاس (إنجليزي)" : "Fit note (English)"}
           </label>
           <input
             name="noteEn"
+            aria-label={ar ? "ملاحظة بالإنجليزية" : "Note in English"}
             defaultValue={entry.noteEn ?? ""}
             maxLength={200}
-            className="mt-1 h-8 w-full border border-black/10 bg-white px-2 text-xs text-neutral-600"
+            className="mt-1 h-11 w-full border border-black/10 bg-white px-2 text-xs text-neutral-600"
             placeholder="e.g. Tailored slim fit across shoulders"
           />
         </div>
         <div>
-          <label className="text-[10px] font-bold uppercase tracking-[.1em] text-neutral-400">
+          <label className="text-xs font-bold text-neutral-400">
             {ar ? "ملاحظة المقاس (عربي)" : "Fit note (Arabic)"}
           </label>
           <input
             name="noteAr"
+            aria-label={ar ? "ملاحظة بالعربية" : "Note in Arabic"}
             defaultValue={entry.noteAr ?? ""}
             maxLength={200}
-            className="mt-1 h-8 w-full border border-black/10 bg-white px-2 text-xs text-neutral-600"
+            className="mt-1 h-11 w-full border border-black/10 bg-white px-2 text-xs text-neutral-600"
             placeholder="مثال: قصة مريحة متناسقة مع مرونة كاملة"
           />
         </div>

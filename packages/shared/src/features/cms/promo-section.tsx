@@ -92,7 +92,7 @@ function PromoBlock({
               {subtitle}
             </p>
           )}
-          <h2 className="mt-5 font-serif text-5xl leading-[.98] md:text-7xl">
+          <h2 className="mt-5 font-serif text-4xl leading-[1.1] wrap-break-word md:text-6xl">
             {title}
           </h2>
           {body && (
@@ -103,7 +103,7 @@ function PromoBlock({
           {ctaText && banner.ctaUrl && (
             <Link
               href={banner.ctaUrl as Route}
-              className="mt-9 inline-flex items-center gap-2 border-b border-current pb-1 text-[10px] font-bold uppercase tracking-[.15em]"
+              className="mt-9 inline-flex items-center gap-2 border-b border-current pb-1 text-xs font-bold"
             >
               {ctaText}
               <ArrowUpRight size={14} />

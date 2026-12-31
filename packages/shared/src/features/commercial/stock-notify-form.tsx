@@ -102,7 +102,7 @@ export function StockNotifyForm({
         />
         <button
           disabled={status === "sending" || status === "success"}
-          className="h-12 bg-[#073b36] px-5 text-xs font-bold uppercase tracking-[.12em] text-white disabled:opacity-60"
+          className="h-12 bg-[#073b36] px-5 text-xs font-bold text-white disabled:opacity-60"
         >
           {status === "sending"
             ? ar

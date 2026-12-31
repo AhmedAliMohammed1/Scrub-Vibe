@@ -20,7 +20,7 @@ import {
   updateCartItemQuantityAction,
 } from "@/features/cart/actions";
 import { trackStoreEvent } from "@/lib/analytics";
-import { createClient } from "@/lib/supabase/client";
+import { loadClient } from "@/lib/supabase/lazy";
 import { hasSupabaseEnvironment } from "@/lib/supabase/config";
 
 export type { CartLine };
@@ -71,6 +71,9 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   const wishlistRef = useRef(wishlist);
   const lastSyncedUserIdRef = useRef<string | null>(null);
   const isSyncingRef = useRef<boolean>(false);
+  // Goes up on sign-out so a slow sync cannot bring that account's bag back.
+  const authGenerationRef = useRef(0);
+  const signedInUserRef = useRef<string | null>(null);
   const cartMutationQueueRef = useRef<Promise<void>>(Promise.resolve());
 
   const queueCartMutation = useCallback(
@@ -123,11 +126,12 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!hasSupabaseEnvironment()) return;
     let active = true;
-    const supabase = createClient();
+    let unsubscribe: (() => void) | undefined;
 
     const doSync = async (userId: string, isInitialMerge: boolean) => {
       if (isSyncingRef.current) return;
       isSyncingRef.current = true;
+      const generation = authGenerationRef.current;
       try {
         // Only ingest local cart lines on initial transition from guest -> authenticated
         const localCart = isInitialMerge
@@ -139,7 +143,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
         const localWishlist = isInitialMerge ? wishlistRef.current : [];
 
         const res = await syncCartAndWishlistAction(localCart, localWishlist);
-        if (res && active) {
+        if (res && active && generation === authGenerationRef.current) {
           lastSyncedUserIdRef.current = userId;
           cartItemsRef.current = res.cart;
           wishlistRef.current = res.wishlist;
@@ -150,10 +154,16 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
         console.error("[cart/sync] Synchronization failed", err);
       } finally {
         isSyncingRef.current = false;
+        // Someone signed back in while this was running: their sync was skipped, so run it now.
+        const waiting = signedInUserRef.current;
+        if (active && waiting && generation !== authGenerationRef.current) {
+          void doSync(waiting, true);
+        }
       }
     };
 
     const handleAuthUser = (userId: string) => {
+      signedInUserRef.current = userId;
       setIsAuthenticated(true);
       const isNewUser = lastSyncedUserIdRef.current !== userId;
       if (isNewUser) {
@@ -161,6 +171,8 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
+    void loadClient().then((supabase) => {
+    if (!active) return;
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!active) return;
       if (session?.user) {
@@ -181,6 +193,8 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       ) {
         handleAuthUser(session.user.id);
       } else if (event === "SIGNED_OUT") {
+        authGenerationRef.current += 1;
+        signedInUserRef.current = null;
         setIsAuthenticated(false);
         lastSyncedUserIdRef.current = null;
         cartItemsRef.current = [];
@@ -195,9 +209,12 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       }
     });
 
+    unsubscribe = () => subscription.unsubscribe();
+    }).catch((err) => console.error("[cart/sync] Could not start", err));
+
     return () => {
       active = false;
-      subscription.unsubscribe();
+      unsubscribe?.();
     };
   }, []);
 

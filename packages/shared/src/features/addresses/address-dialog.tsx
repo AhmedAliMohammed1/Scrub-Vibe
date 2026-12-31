@@ -114,7 +114,7 @@ export function AddressDialog({
       <div className="relative z-10 max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-none border border-black/10 bg-white p-6 shadow-2xl md:p-8">
         <div className="flex items-center justify-between border-b border-black/10 pb-4">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-[.14em] text-[#0e7468]">
+            <span className="text-xs font-bold text-[#0e7468]">
               {isAr ? "إدارة العناوين" : "ADDRESS MANAGEMENT"}
             </span>
             <h2 id="address-dialog-title" className="mt-1 font-serif text-2xl md:text-3xl">
@@ -460,10 +460,10 @@ function AddressForm({
       <div>
         <div className="rounded-xs border border-black/10 bg-neutral-50 p-3">
           <div className="mb-2 flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-[.14em] text-neutral-500">
+            <span className="text-xs font-bold text-neutral-500">
               {isAr ? "طريقة كتابة العنوان" : "Address Format Preference"}
             </span>
-            <span className="text-[11px] text-neutral-500">
+            <span className="text-xs text-neutral-500">
               {isAr ? "اختر ما يناسبك" : "Select preferred format"}
             </span>
           </div>
@@ -528,7 +528,7 @@ function AddressForm({
                   : "Full address details (single field)"}
               </span>
               <span
-                className={`text-[10px] font-mono ${
+                className={`text-xs font-mono ${
                   plainAddress.length > 280
                     ? "font-bold text-[#a5472f]"
                     : "text-neutral-500"
@@ -551,7 +551,7 @@ function AddressForm({
                 : "Enter street, building, floor, clinic/apt & landmark...\ne.g. 15 Mustafa El-Nahas St, Doctors Tower, 4th floor, Clinic 402, next to El-Salam Mosque"
             }
           />
-          <p className="mt-1.5 text-[11px] leading-normal text-neutral-500">
+          <p className="mt-1.5 text-xs leading-normal text-neutral-500">
             {isAr
               ? "💡 يمكنك كتابة أو لصق عنوانك كاملاً هنا بكل سهولة دون الحاجة لتعبئة خانات منفصلة."
               : "💡 Enter your complete address at once without filling separate fields for building, floor, and apartment."}
@@ -665,14 +665,14 @@ function AddressForm({
           type="button"
           onClick={onClose}
           disabled={busy}
-          className="h-11 border border-black/20 px-5 text-xs font-bold uppercase tracking-wider text-neutral-700 transition hover:bg-neutral-50"
+          className="h-11 border border-black/20 px-5 text-xs font-bold tracking-wider text-neutral-700 transition hover:bg-neutral-50"
         >
           {isAr ? "إلغاء" : "Cancel"}
         </button>
         <button
           type="submit"
           disabled={busy}
-          className="flex h-11 min-w-32 items-center justify-center gap-2 bg-[#073b36] px-6 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-[#0e7468] disabled:opacity-50"
+          className="flex h-11 min-w-32 items-center justify-center gap-2 bg-[#073b36] px-6 text-xs font-bold tracking-wider text-white transition hover:bg-[#0e7468] disabled:opacity-50"
         >
           {busy ? (
             <Loader2 size={16} className="animate-spin" />

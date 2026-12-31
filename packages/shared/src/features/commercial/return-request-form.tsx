@@ -185,7 +185,7 @@ export function ReturnRequestForm({
       )}
       <button
         disabled={status === "submitting"}
-        className="min-h-12 bg-[#073b36] px-7 text-xs font-bold uppercase tracking-[.12em] text-white disabled:opacity-60"
+        className="min-h-12 bg-[#073b36] px-7 text-sm font-bold text-white disabled:opacity-60"
       >
         {status === "submitting"
           ? ar

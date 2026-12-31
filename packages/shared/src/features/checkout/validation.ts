@@ -31,8 +31,15 @@ export const customerNameSchema = z
     }
   });
 
+/** Arabic keyboards type ٠-٩ (or ۰-۹); the rest of the code expects 0-9. */
+export function toAsciiDigits(value: string) {
+  return value.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (digit) =>
+    String(digit.charCodeAt(0) & 0xf),
+  );
+}
+
 export function normalizeEgyptianPhone(value: string) {
-  let phone = value.replace(/[^\d+]/g, "");
+  let phone = toAsciiDigits(value).replace(/[^\d+]/g, "");
   if (phone.startsWith("0020")) phone = `+20${phone.slice(4)}`;
   else if (phone.startsWith("20")) phone = `+${phone}`;
   else if (phone.startsWith("0")) phone = `+20${phone.slice(1)}`;
@@ -47,8 +54,8 @@ export function matchEgyptianPhone(
   const normA = normalizeEgyptianPhone(a);
   const normB = normalizeEgyptianPhone(b);
   if (normA && normB) return normA === normB;
-  const digA = a.replace(/\D/g, "").slice(-10);
-  const digB = b.replace(/\D/g, "").slice(-10);
+  const digA = toAsciiDigits(a).replace(/\D/g, "").slice(-10);
+  const digB = toAsciiDigits(b).replace(/\D/g, "").slice(-10);
   return digA.length >= 9 && digA === digB;
 }
 
@@ -70,7 +77,8 @@ export const otpVerifySchema = otpRequestSchema.extend({
   code: z
     .string()
     .trim()
-    .regex(/^\d{4,8}$/),
+    .transform(toAsciiDigits)
+    .pipe(z.string().regex(/^\d{4,8}$/)),
 });
 
 export const checkoutOrderSchema = z

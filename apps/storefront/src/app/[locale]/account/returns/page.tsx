@@ -67,7 +67,7 @@ export default async function ReturnsPage({
     <main className="mx-auto min-h-[70vh] max-w-5xl px-5 py-12 md:px-10 md:py-18">
       <Link
         href={`/${locale}/account`}
-        className="inline-flex min-h-11 items-center text-xs font-semibold underline underline-offset-4"
+        className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
       >
         ← {ar ? "الحساب" : "Account"}
       </Link>
@@ -126,7 +126,7 @@ export default async function ReturnsPage({
               >
                 <header className="flex flex-wrap items-start justify-between gap-4 bg-[#f3f7f5] p-5 sm:p-6">
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#0e7468]">
+                    <p className="text-xs font-bold text-[#0e7468]">
                       {row.request_type === "exchange"
                         ? ar
                           ? "طلب استبدال"
@@ -144,7 +144,7 @@ export default async function ReturnsPage({
                     </p>
                   </div>
                   <span
-                    className={`rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.08em] ${
+                    className={`rounded-full px-3 py-1.5 text-xs font-bold ${
                       row.status === "rejected" || row.status === "cancelled"
                         ? "bg-[#f6e6e1] text-[#8f3520]"
                         : row.status === "completed"
@@ -160,7 +160,7 @@ export default async function ReturnsPage({
                   <div>
                     {row.staff_note && (
                       <section className="rounded-xs border-s-4 border-[#0e7468] bg-[#edf5f2] p-4">
-                        <h3 className="text-xs font-bold uppercase tracking-[.1em] text-[#073b36]">
+                        <h3 className="text-xs font-bold text-[#073b36]">
                           {ar ? "آخر رسالة من فريقنا" : "Latest team update"}
                         </h3>
                         <p className="mt-2 text-sm leading-6 text-[#263936]">
@@ -170,7 +170,7 @@ export default async function ReturnsPage({
                     )}
 
                     <section className="mt-5">
-                      <h3 className="text-xs font-bold uppercase tracking-[.1em] text-neutral-700">
+                      <h3 className="text-xs font-bold text-neutral-700">
                         {ar ? "المنتجات" : "Items"}
                       </h3>
                       <div className="mt-3 divide-y divide-black/10 border-y border-black/10">
@@ -219,7 +219,7 @@ export default async function ReturnsPage({
 
                     <section className="mt-5 grid gap-3 sm:grid-cols-2">
                       <div className="rounded-xs border border-black/10 p-4">
-                        <p className="text-[10px] font-bold uppercase tracking-[.1em] text-neutral-500">
+                        <p className="text-xs font-bold text-neutral-500">
                           {ar ? "سبب الطلب" : "Request reason"}
                         </p>
                         <p className="mt-2 text-sm font-semibold">
@@ -232,7 +232,7 @@ export default async function ReturnsPage({
                         )}
                       </div>
                       <div className="rounded-xs border border-black/10 p-4">
-                        <p className="text-[10px] font-bold uppercase tracking-[.1em] text-neutral-500">
+                        <p className="text-xs font-bold text-neutral-500">
                           {ar ? "طريقة التسوية" : "Resolution"}
                         </p>
                         <p className="mt-2 text-sm font-semibold">
@@ -286,7 +286,7 @@ export default async function ReturnsPage({
                   <section
                     aria-label={ar ? "سجل حالة الطلب" : "Return status history"}
                   >
-                    <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.1em] text-neutral-700">
+                    <h3 className="flex items-center gap-2 text-xs font-bold text-neutral-700">
                       <Clock3 className="size-4" aria-hidden="true" />
                       {ar ? "سجل الحالة" : "Status timeline"}
                     </h3>
@@ -308,7 +308,7 @@ export default async function ReturnsPage({
                               <strong className="text-sm">
                                 {returnStatusLabel(entry.status, locale)}
                               </strong>
-                              <p className="mt-1 text-[11px] text-neutral-500">
+                              <p className="mt-1 text-xs text-neutral-500">
                                 {formatDate(entry.created_at, locale)}
                               </p>
                               {entry.note &&

@@ -132,16 +132,8 @@ export async function updateBannerAction(
 
     let imagePath = existing?.imagePath ?? null;
     if (imageFile && imageFile.size > 0) {
-      // Delete old image if replacing
-      if (existing?.imagePath) {
-        await deleteBannerImage(supabase, existing.imagePath);
-      }
       imagePath = await uploadBannerImage(supabase, imageFile, imageFile.name);
-    }
-
-    // Handle explicit image removal
-    if (formData.get("removeImage") === "true" && existing?.imagePath) {
-      await deleteBannerImage(supabase, existing.imagePath);
+    } else if (formData.get("removeImage") === "true") {
       imagePath = null;
     }
 
@@ -166,6 +158,10 @@ export async function updateBannerAction(
       starts_at: parsed.data.startsAt || null,
       ends_at: parsed.data.endsAt || null,
     });
+    // The old picture goes only once the banner no longer points at it.
+    if (existing?.imagePath && existing.imagePath !== imagePath) {
+      await deleteBannerImage(supabase, existing.imagePath);
+    }
 
     invalidateBannerCaches();
     return { success: true };
@@ -175,6 +171,61 @@ export async function updateBannerAction(
       success: false,
       error: error instanceof Error ? error.message : "update_failed",
     };
+  }
+}
+
+// ─── Home page photo ────────────────────────────────────────────────────────
+
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"];
+
+export async function saveHeroImageAction(formData: FormData): Promise<ActionResult> {
+  const { supabase } = await requireRoles(["admin", "super_admin"]);
+
+  const file = formData.get("image");
+  const image = file instanceof File && file.size > 0 ? file : null;
+  if (image && (!IMAGE_TYPES.includes(image.type) || image.size > 5 * 1024 * 1024)) {
+    return { success: false, error: "invalid_image" };
+  }
+  const title = (key: string) => String(formData.get(key) ?? "").trim().slice(0, 200);
+  const bannerId = Number(formData.get("bannerId") ?? 0);
+
+  try {
+    const existing = Number.isInteger(bannerId) && bannerId > 0 ? await getBannerById(supabase, bannerId) : null;
+    if (existing && existing.type !== "hero") return { success: false, error: "invalid_banner_id" };
+    if (!existing && !image) return { success: false, error: "image_required" };
+
+    const changes = {
+      title_en: title("titleEn"),
+      title_ar: title("titleAr"),
+      image_path: image ? await uploadBannerImage(supabase, image, image.name) : existing!.imagePath,
+      is_active: true,
+      starts_at: null,
+      ends_at: null,
+    };
+
+    if (existing) {
+      await updateBanner(supabase, existing.id, changes);
+      if (image && existing.imagePath) await deleteBannerImage(supabase, existing.imagePath);
+    } else {
+      await createBanner(supabase, {
+        ...changes,
+        type: "hero",
+        position: 0,
+        overlay_opacity: 55,
+        cta_text_en: "Shop scrubs",
+        cta_text_ar: "تسوق السكراب",
+        cta_url: "/shop",
+        secondary_cta_text_en: "Find your size",
+        secondary_cta_text_ar: "اعرف مقاسك",
+        secondary_cta_url: "/help/sizing",
+      });
+    }
+
+    invalidateBannerCaches();
+    return { success: true };
+  } catch (error) {
+    console.error("[cms/actions] saveHeroImageAction error:", error);
+    return { success: false, error: "save_failed" };
   }
 }
 

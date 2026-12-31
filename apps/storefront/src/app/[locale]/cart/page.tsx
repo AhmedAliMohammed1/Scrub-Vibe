@@ -40,18 +40,15 @@ export default function CartPage({
     : `Hello Scrub Vibe, I would like to complete this order:\n${orderLines.join("\n")}`;
 
   return (
-    <main className="mx-auto min-h-[70vh] max-w-[1440px] px-5 py-10 sm:px-6 md:px-10 md:py-16">
+    <main className="mx-auto min-h-[70vh] max-w-[1440px] px-4 py-5 sm:px-6 md:py-10 lg:px-8">
       {/* Header */}
-      <p className="eyebrow text-[#0e7468]">
-        {ar ? "حقيبة سكراب فايب" : "SCRUB VIBE BAG"}
-      </p>
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-6">
-        <h1 className="font-serif text-3xl sm:text-4xl md:text-6xl text-[var(--text-strong)]">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-serif text-2xl md:text-4xl">
           {ar ? "حقيبة التسوق" : "Your bag"}
         </h1>
         {cart > 0 && (
           <span className="rounded-full bg-[#f0f5f3] px-3.5 py-1 text-xs font-bold text-[#073b36]">
-            {cart} {ar ? "قطع مختارة" : `item${cart === 1 ? "" : "s"}`}
+            {ar ? (cart === 1 ? "قطعة واحدة" : `${cart} قطع`) : `${cart} item${cart === 1 ? "" : "s"}`}
           </span>
         )}
       </div>
@@ -72,7 +69,7 @@ export default function CartPage({
           </p>
           <Link
             href={`/${locale}/shop` as Route}
-            className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-xs bg-[#073b36] px-8 text-xs font-bold uppercase tracking-[.14em] text-white shadow-xs hover:bg-[#0e7468]"
+            className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-xs bg-[#073b36] px-8 text-sm font-bold text-white shadow-xs hover:bg-[#0e7468]"
           >
             {ar ? "ابدأ التسوق الآن" : "Start shopping now"}
             <ArrowRight
@@ -84,7 +81,7 @@ export default function CartPage({
         </section>
       ) : (
         /* Cart Items and Checkout Column */
-        <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_380px] lg:items-start xl:gap-12">
+        <div className="mt-4 grid gap-5 pb-24 lg:grid-cols-[1fr_380px] lg:items-start lg:pb-0 xl:gap-10">
           {/* Items Section */}
           <section
             aria-label={ar ? "منتجات الحقيبة" : "Bag items"}
@@ -213,7 +210,7 @@ export default function CartPage({
                   },
                 })
               }
-              className="mt-6 flex min-h-12 w-full items-center justify-center rounded-xs bg-[#073b36] px-6 text-xs font-bold uppercase tracking-[.14em] text-white shadow-xs transition hover:bg-[#0e7468]"
+              className="mt-6 flex min-h-12 w-full items-center justify-center rounded-xs bg-[#073b36] px-6 text-sm font-bold text-white shadow-xs transition hover:bg-[#0e7468]"
             >
               {ar ? "متابعة الدفع الآمن" : "Proceed to secure checkout"}
             </Link>
@@ -235,18 +232,35 @@ export default function CartPage({
               href={`https://wa.me/201096733209?text=${encodeURIComponent(message)}`}
               target="_blank"
               rel="noreferrer"
-              className="mt-3 flex min-h-11 items-center justify-center text-center text-xs font-semibold text-[var(--text-strong)] underline underline-offset-4 hover:text-[#0e7468]"
+              className="mt-3 flex min-h-11 items-center justify-center text-center text-sm font-semibold text-[var(--text-strong)] underline underline-offset-4 hover:text-[#0e7468]"
             >
               {ar ? "طلب عبر الواتساب مباشرة؟" : "Order via WhatsApp directly?"}
             </a>
 
             <Link
               href={`/${locale}/shop` as Route}
-              className="flex min-h-11 items-center justify-center text-center text-xs font-medium text-[var(--text-muted)] hover:text-[#073b36]"
+              className="flex min-h-11 items-center justify-center text-center text-sm font-medium text-[var(--text-muted)] hover:text-[#073b36]"
             >
               {ar ? "مواصلة التسوق" : "Continue shopping"}
             </Link>
           </aside>
+
+          <div className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-subtle)] bg-white px-4 pt-3 shadow-[var(--shadow-float)] lg:hidden">
+            <div className="mx-auto flex max-w-xl items-center gap-3">
+              <p className="min-w-0 flex-1 leading-tight">
+                <span className="block text-xs text-[var(--text-muted)]">{ar ? "المجموع الفرعي" : "Subtotal"}</span>
+                <strong className="block text-lg font-extrabold">{formatMoney(subtotal, locale)}</strong>
+              </p>
+              <Link
+                href={`/${locale}/checkout` as Route}
+                onClick={() => trackStoreEvent("begin_checkout", { metadata: { cart_items: cart, cart_lines: cartItems.length } })}
+                className="flex min-h-12 items-center gap-2 rounded-full bg-[var(--brand-950)] px-7 text-base font-bold text-white"
+              >
+                {ar ? "إتمام الطلب" : "Checkout"}
+                <ArrowRight size={18} className="rtl:rotate-180" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
         </div>
       )}
     </main>

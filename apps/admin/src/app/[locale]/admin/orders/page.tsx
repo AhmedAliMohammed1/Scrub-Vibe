@@ -77,6 +77,14 @@ const paymentStatuses: TrackedOrder["payment_status"][] = [
   "cod_collected",
   "refunded",
 ];
+const arabicStatus = {
+  payment_review: "مراجعة الدفع",
+  confirmed: "مؤكد",
+  processing: "قيد التجهيز",
+  shipped: "تم الشحن",
+  delivered: "تم التسليم",
+} as const;
+
 const ORDERS_PER_PAGE = 10;
 
 export default async function AdminOrdersPage({
@@ -174,34 +182,9 @@ export default async function AdminOrdersPage({
   ).length;
 
   return (
-    <main className="min-h-screen bg-[#eef2ef]">
-      <header className="bg-[#062f2b] text-white">
-        <div className="mx-auto max-w-[1500px] px-5 py-10 md:px-10">
-          <div className="flex flex-wrap items-end justify-between gap-5">
-            <div>
-              <p className="eyebrow text-[#81c5b8]">SCRUB VIBE · OPERATIONS</p>
-              <h1 className="mt-3 font-serif text-5xl md:text-7xl">
-                {ar ? "الطلبات والمدفوعات" : "Orders & payments"}
-              </h1>
-            </div>
-            <div className="flex gap-2">
-              <Link
-                href={`/${locale}/admin` as Route}
-                className="border border-white/25 px-4 py-3 text-[10px] font-bold uppercase tracking-[.14em]"
-              >
-                {ar ? "لوحة التحكم" : "Dashboard"}
-              </Link>
-              <Link
-                href={`/${locale}/admin/banners` as Route}
-                className="border border-white/25 px-4 py-3 text-[10px] font-bold uppercase tracking-[.14em]"
-              >
-                {ar ? "البانرات" : "Banners"}
-              </Link>
-            </div>
-          </div>
-        </div>
-      </header>
-      <div className="mx-auto max-w-[1500px] px-5 py-8 md:px-10 md:py-12">
+    <main className="min-w-0">
+      <div className="mx-auto max-w-[1400px] px-4 py-5 lg:px-8">
+        <h1 className="mb-4 font-serif text-2xl md:text-3xl">{ar ? "الطلبات والمدفوعات" : "Orders & payments"}</h1>
         {query.error && (
           <aside className="mb-6 border border-rose-300 bg-rose-50 p-4 text-xs font-semibold text-rose-900">
             ⚠️ {query.error}
@@ -212,7 +195,7 @@ export default async function AdminOrdersPage({
             ✓ {query.success}
           </aside>
         )}
-        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           <Metric
             icon={CircleDollarSign}
             label={ar ? "إيراد الصفحة" : "Page revenue"}
@@ -238,148 +221,21 @@ export default async function AdminOrdersPage({
             value={fulfilmentQueue.toString()}
           />
         </section>
-        <p className="mt-2 text-[11px] text-neutral-500">
+        <p className="mt-2 text-xs text-neutral-500">
           {ar
             ? "تعكس مؤشرات الطلبات أعلاه الطلبات الظاهرة في الصفحة الحالية."
             : "Order metrics above reflect the records visible on this page."}
         </p>
 
-        <section className="mt-5 border border-[#0e7468]/30 bg-white p-5 md:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 pb-4">
-            <div className="flex items-center gap-2">
-              <ShoppingCart size={20} className="text-[#0e7468]" />
-              <h2 className="font-serif text-2xl text-[#062f2b]">
-                {ar ? "استعادة السلات المتروكة" : "Abandoned cart recovery"}
-              </h2>
-            </div>
-            <span className="bg-[#dce9e5] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#073b36]">
-              {ar
-                ? `نسبة الاستعادة: ${recoveryStats.recoveryRatePercent}٪`
-                : `Recovery rate: ${recoveryStats.recoveryRatePercent}%`}
-            </span>
-          </div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="border border-black/5 bg-[#f4f7f4] p-4">
-              <p className="text-[10px] font-bold uppercase text-neutral-500">
-                {ar ? "تذكيرات مرسلة" : "Reminders sent"}
-              </p>
-              <strong className="mt-1 block font-serif text-2xl text-[#062f2b]">
-                {recoveryStats.totalSent}
-              </strong>
-            </div>
-            <div className="border border-black/5 bg-[#f4f7f4] p-4">
-              <p className="text-[10px] font-bold uppercase text-neutral-500">
-                {ar ? "سلات مستعادة" : "Carts recovered"}
-              </p>
-              <strong className="mt-1 block font-serif text-2xl text-[#0e7468]">
-                {recoveryStats.totalRecovered}
-              </strong>
-            </div>
-            <div className="border border-black/5 bg-[#f4f7f4] p-4">
-              <p className="text-[10px] font-bold uppercase text-neutral-500">
-                {ar ? "إيراد مسترد" : "Recovered revenue"}
-              </p>
-              <strong className="mt-1 block font-serif text-2xl text-[#062f2b]">
-                {formatMoney(recoveryStats.recoveredRevenueMinor, locale)}
-              </strong>
-            </div>
-            <div className="border border-black/5 bg-[#f4f7f4] p-4">
-              <p className="text-[10px] font-bold uppercase text-neutral-500">
-                {ar ? "المراحل" : "Stage breakdown"}
-              </p>
-              <p className="mt-1 text-[11px] leading-5 text-neutral-600">
-                1st (2h): {recoveryStats.byStage.firstReminder.sent} · 2nd
-                (24h): {recoveryStats.byStage.secondReminder.sent} · 3rd (48h):{" "}
-                {recoveryStats.byStage.discountOffer.sent}
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section
-          className={`mt-5 border p-5 ${paymobStatus.configured ? "border-emerald-300 bg-emerald-50" : "border-amber-300 bg-amber-50"}`}
-        >
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[.14em] text-neutral-500">
-                Paymob
-              </p>
-              <h2 className="mt-2 font-serif text-3xl">
-                {paymobStatus.configured
-                  ? ar
-                    ? "جاهز للاختبار"
-                    : "Ready for testing"
-                  : ar
-                    ? "متوقف بأمان"
-                    : "Safely on hold"}
-              </h2>
-              <p className="mt-2 text-xs text-neutral-600">
-                {paymobStatus.configured
-                  ? ar
-                    ? "كل الإعدادات موجودة. أكمل اختبار Paymob التجريبي قبل استقبال مدفوعات حقيقية."
-                    : "All settings are present. Complete a Paymob sandbox acceptance test before taking live payments."
-                  : ar
-                    ? "لن يظهر Paymob للعملاء حتى تكتمل كل المفاتيح المطلوبة."
-                    : "Paymob stays hidden from customers until every required setting is present."}
-              </p>
-            </div>
-            {!paymobStatus.configured && (
-              <div className="max-w-xl text-xs">
-                <strong>{ar ? "الإعدادات الناقصة" : "Missing settings"}</strong>
-                <p className="mt-1 font-mono text-[10px] leading-5">
-                  {paymobStatus.missing.join(" · ")}
-                </p>
-              </div>
-            )}
-          </div>
-          {webhookEvents.length > 0 && (
-            <div className="mt-5 border-t border-black/10 pt-4">
-              <p className="text-[10px] font-bold uppercase tracking-[.12em]">
-                {ar ? "آخر إشعارات Paymob" : "Recent Paymob callbacks"}
-              </p>
-              <div className="mt-2 grid gap-2">
-                {webhookEvents.map((event) => (
-                  <p
-                    key={event.id}
-                    className="flex flex-wrap justify-between gap-2 text-[10px]"
-                  >
-                    <span className="font-mono">
-                      {event.transaction_id ?? event.provider_event_id}
-                    </span>
-                    <span>
-                      {event.outcome}
-                      {event.error_code ? ` · ${event.error_code}` : ""} ·{" "}
-                      {new Intl.DateTimeFormat(locale, {
-                        dateStyle: "short",
-                        timeStyle: "short",
-                      }).format(new Date(event.received_at))}
-                    </span>
-                  </p>
-                ))}
-              </div>
-            </div>
-          )}
-        </section>
-        <nav className="mt-8 flex flex-wrap gap-2">
-          <Link
-            href={`/${locale}/admin/orders` as Route}
-            className="border border-black/10 bg-white px-3 py-2 text-[10px] font-bold uppercase"
-          >
-            {ar ? "الكل" : "All"}
-          </Link>
-          {[
-            "payment_review",
-            "confirmed",
-            "processing",
-            "shipped",
-            "delivered",
-          ].map((status) => (
+        <nav aria-label={ar ? "حالة الطلب" : "Order status"} className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:px-0">
+          {([null, "payment_review", "confirmed", "processing", "shipped", "delivered"] as const).map((status) => (
             <Link
-              key={status}
-              href={`/${locale}/admin/orders?status=${status}` as Route}
-              className="border border-black/10 bg-white px-3 py-2 text-[10px] font-bold uppercase"
+              key={status ?? "all"}
+              href={`/${locale}/admin/orders${status ? `?status=${status}` : ""}` as Route}
+              aria-current={selectedStatus === status ? "page" : undefined}
+              className={`flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold capitalize ${selectedStatus === status ? "bg-[#073b36] text-white" : "border border-[var(--border-subtle)] bg-white"}`}
             >
-              {status.replaceAll("_", " ")}
+              {status ? (ar ? arabicStatus[status] : status.replaceAll("_", " ")) : ar ? "الكل" : "All"}
             </Link>
           ))}
         </nav>
@@ -426,7 +282,7 @@ export default async function AdminOrdersPage({
               </div>
               <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1fr_320px]">
                 <section>
-                  <h3 className="text-[10px] font-bold uppercase tracking-[.14em] text-neutral-500">
+                  <h3 className="text-xs font-bold text-neutral-500">
                     {ar ? "المنتجات" : "Items"}
                   </h3>
                   <div className="mt-3 divide-y divide-black/10">
@@ -450,7 +306,7 @@ export default async function AdminOrdersPage({
                   </div>
                 </section>
                 <section className="text-xs leading-5">
-                  <h3 className="text-[10px] font-bold uppercase tracking-[.14em] text-neutral-500">
+                  <h3 className="text-xs font-bold text-neutral-500">
                     {ar ? "التوصيل والدفع" : "Delivery & payment"}
                   </h3>
                   <address className="mt-3 not-italic">
@@ -493,7 +349,7 @@ export default async function AdminOrdersPage({
                       {formatMoney(order.discount_minor, locale)}
                     </p>
                   )}
-                  <p className="mt-3 font-bold uppercase">
+                  <p className="mt-3 font-bold">
                     {order.payment_method.replaceAll("_", " ")}
                   </p>
                   {order.payment_method === "cod" && (
@@ -534,7 +390,7 @@ export default async function AdminOrdersPage({
                             />
                           )}
                         </div>
-                        <span className="mt-2 block text-[10px] font-bold uppercase underline">
+                        <span className="mt-2 block text-xs font-bold underline">
                           {ar ? "فتح إيصال الدفع" : "Open payment proof"} ·{" "}
                           {formatMoney(proof.amount_minor, locale)} ·{" "}
                           {proof.status}
@@ -564,24 +420,24 @@ export default async function AdminOrdersPage({
                     order.status,
                   ) ? (
                     <div className="grid gap-1">
-                      <span className="text-[10px] font-bold uppercase">
+                      <span className="text-xs font-bold">
                         {ar ? "حالة الطلب" : "Order status"}
                       </span>
                       <input type="hidden" name="status" value={order.status} />
                       <div className="flex h-10 items-center justify-between border border-neutral-300 bg-neutral-200/60 px-2 text-xs font-semibold text-neutral-700">
                         <span>{order.status}</span>
-                        <span className="text-[10px] font-bold uppercase text-amber-800">
+                        <span className="text-xs font-bold text-amber-800">
                           {ar ? "حالة نهائية (مغلق)" : "Terminal (Locked)"}
                         </span>
                       </div>
-                      <span className="text-[10px] leading-3 text-neutral-500">
+                      <span className="text-xs leading-3 text-neutral-500">
                         {ar
                           ? "تم تحرير المخزون تلقائياً. لا يمكن إعادة فتح الطلب الملغى."
                           : "Stock was released to inventory. This order cannot be reopened."}
                       </span>
                     </div>
                   ) : (
-                    <label className="grid gap-1 text-[10px] font-bold uppercase">
+                    <label className="grid gap-1 text-xs font-bold">
                       {ar ? "حالة الطلب" : "Order status"}
                       <select
                         name="status"
@@ -594,7 +450,7 @@ export default async function AdminOrdersPage({
                       </select>
                     </label>
                   )}
-                  <label className="grid gap-1 text-[10px] font-bold uppercase">
+                  <label className="grid gap-1 text-xs font-bold">
                     {ar ? "حالة الدفع" : "Payment status"}
                     <select
                       name="paymentStatus"
@@ -606,7 +462,7 @@ export default async function AdminOrdersPage({
                       ))}
                     </select>
                   </label>
-                  <label className="grid gap-1 text-[10px] font-bold uppercase">
+                  <label className="grid gap-1 text-xs font-bold">
                     {ar ? "قرار الإيصال" : "Proof decision"}
                     <select
                       name="proofStatus"
@@ -633,7 +489,7 @@ export default async function AdminOrdersPage({
                         : "A proof decision sets the correct payment and order statuses automatically."}
                     </span>
                   </label>
-                  <label className="grid gap-1 text-[10px] font-bold uppercase">
+                  <label className="grid gap-1 text-xs font-bold">
                     {ar ? "شركة الشحن" : "Courier"}
                     <input
                       name="courier"
@@ -641,7 +497,7 @@ export default async function AdminOrdersPage({
                       className="h-10 border bg-white px-2 text-xs"
                     />
                   </label>
-                  <label className="grid gap-1 text-[10px] font-bold uppercase">
+                  <label className="grid gap-1 text-xs font-bold">
                     {ar ? "رقم الشحنة" : "Shipment number"}
                     <input
                       name="shipmentNumber"
@@ -649,7 +505,7 @@ export default async function AdminOrdersPage({
                       className="h-10 border bg-white px-2 text-xs"
                     />
                   </label>
-                  <label className="grid gap-1 text-[10px] font-bold uppercase">
+                  <label className="grid gap-1 text-xs font-bold">
                     {ar ? "رابط التتبع" : "Tracking URL"}
                     <input
                       name="trackingUrl"
@@ -658,7 +514,7 @@ export default async function AdminOrdersPage({
                       className="h-10 border bg-white px-2 text-xs"
                     />
                   </label>
-                  <label className="grid gap-1 text-[10px] font-bold uppercase">
+                  <label className="grid gap-1 text-xs font-bold">
                     {ar ? "ملاحظة للعميل" : "Customer update"}
                     <textarea
                       name="note"
@@ -666,7 +522,7 @@ export default async function AdminOrdersPage({
                       className="min-h-16 border bg-white p-2 text-xs"
                     />
                   </label>
-                  <button className="mt-1 flex h-11 items-center justify-center gap-2 bg-[#073b36] text-[10px] font-bold uppercase tracking-[.12em] text-white">
+                  <button className="mt-1 flex h-11 items-center justify-center gap-2 bg-[#073b36] text-xs font-bold text-white">
                     <Truck size={14} />
                     {ar ? "حفظ التحديث" : "Save update"}
                   </button>
@@ -692,6 +548,129 @@ export default async function AdminOrdersPage({
           hideWhenSinglePage
           className="mt-6"
         />
+        <details className="mt-6 rounded-xs border border-[var(--border-subtle)] bg-[var(--brand-surface)] px-4">
+          <summary className="flex min-h-12 cursor-pointer items-center text-sm font-bold">
+            {ar ? "استعادة السلات المتروكة وإعدادات Paymob" : "Abandoned cart recovery and Paymob status"}
+          </summary>
+          <div className="pb-4">
+        <section className="mt-5 border border-[#0e7468]/30 bg-white p-5 md:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 pb-4">
+            <div className="flex items-center gap-2">
+              <ShoppingCart size={20} className="text-[#0e7468]" />
+              <h2 className="font-serif text-2xl text-[#062f2b]">
+                {ar ? "استعادة السلات المتروكة" : "Abandoned cart recovery"}
+              </h2>
+            </div>
+            <span className="bg-[#dce9e5] px-3 py-1 text-xs font-bold tracking-wider text-[#073b36]">
+              {ar
+                ? `نسبة الاستعادة: ${recoveryStats.recoveryRatePercent}٪`
+                : `Recovery rate: ${recoveryStats.recoveryRatePercent}%`}
+            </span>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="border border-black/5 bg-[#f4f7f4] p-4">
+              <p className="text-xs font-bold text-neutral-500">
+                {ar ? "تذكيرات مرسلة" : "Reminders sent"}
+              </p>
+              <strong className="mt-1 block font-serif text-2xl text-[#062f2b]">
+                {recoveryStats.totalSent}
+              </strong>
+            </div>
+            <div className="border border-black/5 bg-[#f4f7f4] p-4">
+              <p className="text-xs font-bold text-neutral-500">
+                {ar ? "سلات مستعادة" : "Carts recovered"}
+              </p>
+              <strong className="mt-1 block font-serif text-2xl text-[#0e7468]">
+                {recoveryStats.totalRecovered}
+              </strong>
+            </div>
+            <div className="border border-black/5 bg-[#f4f7f4] p-4">
+              <p className="text-xs font-bold text-neutral-500">
+                {ar ? "إيراد مسترد" : "Recovered revenue"}
+              </p>
+              <strong className="mt-1 block font-serif text-2xl text-[#062f2b]">
+                {formatMoney(recoveryStats.recoveredRevenueMinor, locale)}
+              </strong>
+            </div>
+            <div className="border border-black/5 bg-[#f4f7f4] p-4">
+              <p className="text-xs font-bold text-neutral-500">
+                {ar ? "المراحل" : "Stage breakdown"}
+              </p>
+              <p className="mt-1 text-xs leading-5 text-neutral-600">
+                1st (2h): {recoveryStats.byStage.firstReminder.sent} · 2nd
+                (24h): {recoveryStats.byStage.secondReminder.sent} · 3rd (48h):{" "}
+                {recoveryStats.byStage.discountOffer.sent}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section
+          className={`mt-5 border p-5 ${paymobStatus.configured ? "border-emerald-300 bg-emerald-50" : "border-amber-300 bg-amber-50"}`}
+        >
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold text-neutral-500">
+                Paymob
+              </p>
+              <h2 className="mt-2 font-serif text-3xl">
+                {paymobStatus.configured
+                  ? ar
+                    ? "جاهز للاختبار"
+                    : "Ready for testing"
+                  : ar
+                    ? "متوقف بأمان"
+                    : "Safely on hold"}
+              </h2>
+              <p className="mt-2 text-xs text-neutral-600">
+                {paymobStatus.configured
+                  ? ar
+                    ? "كل الإعدادات موجودة. أكمل اختبار Paymob التجريبي قبل استقبال مدفوعات حقيقية."
+                    : "All settings are present. Complete a Paymob sandbox acceptance test before taking live payments."
+                  : ar
+                    ? "لن يظهر Paymob للعملاء حتى تكتمل كل المفاتيح المطلوبة."
+                    : "Paymob stays hidden from customers until every required setting is present."}
+              </p>
+            </div>
+            {!paymobStatus.configured && (
+              <div className="max-w-xl text-xs">
+                <strong>{ar ? "الإعدادات الناقصة" : "Missing settings"}</strong>
+                <p className="mt-1 font-mono text-xs leading-5">
+                  {paymobStatus.missing.join(" · ")}
+                </p>
+              </div>
+            )}
+          </div>
+          {webhookEvents.length > 0 && (
+            <div className="mt-5 border-t border-black/10 pt-4">
+              <p className="text-xs font-bold">
+                {ar ? "آخر إشعارات Paymob" : "Recent Paymob callbacks"}
+              </p>
+              <div className="mt-2 grid gap-2">
+                {webhookEvents.map((event) => (
+                  <p
+                    key={event.id}
+                    className="flex flex-wrap justify-between gap-2 text-xs"
+                  >
+                    <span className="font-mono">
+                      {event.transaction_id ?? event.provider_event_id}
+                    </span>
+                    <span>
+                      {event.outcome}
+                      {event.error_code ? ` · ${event.error_code}` : ""} ·{" "}
+                      {new Intl.DateTimeFormat(locale, {
+                        dateStyle: "short",
+                        timeStyle: "short",
+                      }).format(new Date(event.received_at))}
+                    </span>
+                  </p>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+          </div>
+        </details>
       </div>
     </main>
   );
@@ -710,13 +689,13 @@ function Metric({
 }) {
   return (
     <article
-      className={`border p-5 ${alert ? "border-amber-300 bg-amber-50" : "border-black/10 bg-white"}`}
+      className={`rounded-xs border p-4 ${alert ? "border-amber-300 bg-amber-50" : "border-black/10 bg-white"}`}
     >
       <Icon size={19} className="text-[#0e7468]" />
-      <p className="mt-5 text-[10px] font-bold uppercase tracking-[.12em] text-neutral-500">
+      <p className="mt-2 text-xs font-bold text-neutral-500">
         {label}
       </p>
-      <strong className="mt-2 block font-serif text-3xl font-normal">
+      <strong className="mt-1 block font-serif text-2xl">
         {value}
       </strong>
     </article>
@@ -724,7 +703,7 @@ function Metric({
 }
 function Tag({ value }: { value: string }) {
   return (
-    <span className="bg-[#dce9e5] px-2 py-1 text-[9px] font-bold uppercase text-[#073b36]">
+    <span className="bg-[#dce9e5] px-2 py-1 text-xs font-bold text-[#073b36]">
       {value.replaceAll("_", " ")}
     </span>
   );

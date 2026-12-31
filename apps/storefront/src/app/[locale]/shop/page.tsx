@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata, Route } from "next";
-import { Sparkles } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { ProductCard } from "@/components/store/product-card";
 import { CatalogFilterForm } from "@/features/catalog/catalog-filter-form";
 import {
@@ -151,103 +151,117 @@ export default async function ShopPage({
     },
   ];
 
+  // One-tap removal of whatever is narrowing the list.
+  const chips = [
+    ...(filters.query ? [{ key: "q", label: `“${filters.query}”` }] : []),
+    ...filters.sizes.map((size) => ({ key: "size", value: size, label: size })),
+    ...filters.colors.map((code) => ({
+      key: "color",
+      value: code,
+      label:
+        allProducts.flatMap((product) => product.colors).find((colour) => colour.code === code)?.name[locale] ?? code,
+    })),
+    ...(filters.price ? [{ key: "price", label: ar ? "نطاق السعر" : "Price range" }] : []),
+    ...(filters.inStockOnly ? [{ key: "stock", label: ar ? "المتوفر فقط" : "In stock" }] : []),
+  ] as { key: string; value?: string; label: string }[];
+  const without = (key: string, value?: string) => {
+    const next = new URLSearchParams();
+    for (const [name, raw] of Object.entries(query)) {
+      if (name === "page" || raw === undefined) continue;
+      for (const item of Array.isArray(raw) ? raw : [raw]) {
+        if (name === key && (value === undefined || item === value)) continue;
+        if (item) next.append(name, item);
+      }
+    }
+    const qs = next.toString();
+    return `/${locale}/shop${qs ? `?${qs}` : ""}` as Route;
+  };
+
+  const pagination = {
+    locale,
+    pathname: `/${locale}/shop`,
+    searchParams: query,
+    currentPage: pagedProducts.pagination.currentPage,
+    totalItems: products.length,
+    pageSize: PRODUCTS_PER_PAGE,
+    anchor: "catalog-grid",
+    itemLabel: { en: "items", ar: "قطعة" },
+  };
+
   return (
-    <main className="mx-auto max-w-[1440px] px-5 py-10 sm:px-6 md:px-10 md:py-16">
-      {/* Header breadcrumb & title */}
-      <div>
-        <p className="eyebrow text-[#0e7468]">{t.collection}</p>
-        <div className="mt-3 flex flex-wrap items-end justify-between gap-4 pb-4">
-          <div>
-            <h1 className="font-serif text-3xl md:text-5xl lg:text-6xl text-[var(--text-strong)]">
-              {heading}
-            </h1>
-            <p className="mt-3 text-xs font-semibold text-[var(--text-muted)]">
-              {products.length} {products.length === 1 ? t.piece : t.pieces}{" "}
-              {ar ? "متوفرة" : "available"}
-            </p>
-          </div>
-        </div>
+    <main className="mx-auto max-w-[1440px] px-4 pb-10 pt-4 sm:px-6 md:pt-8 lg:px-8">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h1 className="font-serif text-2xl md:text-4xl">{heading}</h1>
+        <p className="text-sm text-[var(--text-muted)]" role="status">
+          {products.length} {products.length === 1 ? t.piece : t.pieces}
+        </p>
       </div>
 
-      {/* Category Quick Pills */}
-      <div className="mt-4 flex flex-wrap gap-2 overflow-x-auto pb-2">
-        {categoryPills.map((pill) => (
-          <Link
-            key={pill.label}
-            href={pill.href as Route}
-            className={`inline-flex min-h-10 items-center justify-center rounded-xs px-4 text-xs font-bold uppercase tracking-[.12em] transition ${
-              pill.active
-                ? "bg-[#073b36] text-white shadow-xs"
-                : "border border-[var(--border-subtle)] bg-white text-[var(--text-strong)] hover:border-[#0e7468] hover:text-[#0e7468]"
-            }`}
-          >
-            {pill.label}
-          </Link>
-        ))}
-      </div>
-
-      {/* Interactive Filter Drawer */}
       <CatalogFilterForm
+        key={JSON.stringify(filters)}
         locale={locale}
         filters={filters}
         products={allProducts}
       />
 
-      {/* Product Catalog Grid */}
+      {/* Categories stay on one swipeable line. */}
+      <nav aria-label={ar ? "الأقسام" : "Categories"} className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 py-1 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
+        {categoryPills.map((pill) => (
+          <Link
+            key={pill.label}
+            href={pill.href as Route}
+            aria-current={pill.active ? "page" : undefined}
+            className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold transition-colors ${
+              pill.active
+                ? "bg-[var(--brand-950)] text-white"
+                : "border border-[var(--border-subtle)] bg-white hover:border-[var(--brand-700)]"
+            }`}
+          >
+            {pill.label}
+          </Link>
+        ))}
+      </nav>
+
+      {chips.length > 0 && (
+        <ul aria-label={ar ? "الفلاتر المفعلة" : "Active filters"} className="mt-2 flex flex-wrap gap-2">
+          {chips.map((chip) => (
+            <li key={`${chip.key}-${chip.value ?? ""}`}>
+              <Link
+                href={without(chip.key, chip.value)}
+                aria-label={`${ar ? "إزالة" : "Remove"} ${chip.label}`}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[var(--brand-100)] px-3.5 text-sm font-semibold text-[var(--brand-950)]"
+              >
+                <bdi>{chip.label}</bdi>
+                <X size={15} aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+
       {products.length > 0 ? (
         <>
-          <PaginationNav
-            locale={locale}
-            pathname={`/${locale}/shop`}
-            searchParams={query}
-            currentPage={pagedProducts.pagination.currentPage}
-            totalItems={products.length}
-            pageSize={PRODUCTS_PER_PAGE}
-            anchor="catalog-grid"
-            itemLabel={{ en: "items", ar: "قطعة" }}
-            className="mt-6"
-          />
           <div
             id="catalog-grid"
-            className="grid scroll-mt-6 grid-cols-2 gap-x-4 gap-y-12 py-8 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4 lg:gap-8"
+            className="grid scroll-mt-20 grid-cols-2 gap-x-3 gap-y-8 py-5 sm:gap-x-5 md:grid-cols-3 lg:grid-cols-4"
           >
             {pagedProducts.items.map((product, index) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                locale={locale}
-                priority={index < 4}
-              />
+              <ProductCard key={product.id} product={product} locale={locale} priority={index < 2} />
             ))}
           </div>
-          <PaginationNav
-            locale={locale}
-            pathname={`/${locale}/shop`}
-            searchParams={query}
-            currentPage={pagedProducts.pagination.currentPage}
-            totalItems={products.length}
-            pageSize={PRODUCTS_PER_PAGE}
-            anchor="catalog-grid"
-            itemLabel={{ en: "items", ar: "قطعة" }}
-            hideWhenSinglePage
-          />
+          <PaginationNav {...pagination} hideWhenSinglePage />
         </>
       ) : (
-        /* Empty Results State */
-        <section className="my-12 rounded-xs border border-[var(--border-subtle)] bg-white px-6 py-20 text-center shadow-xs">
-          <div className="mx-auto grid size-16 place-items-center rounded-full bg-[#f0f5f3] text-[#073b36]">
-            <Sparkles size={28} strokeWidth={1.6} aria-hidden="true" />
+        <section className="my-8 rounded-2xl border border-[var(--border-subtle)] bg-white px-6 py-14 text-center">
+          <div className="mx-auto grid size-14 place-items-center rounded-full bg-[var(--brand-surface)] text-[var(--brand-950)]">
+            <Search size={26} strokeWidth={1.6} aria-hidden="true" />
           </div>
-          <h2 className="mt-6 font-serif text-2xl md:text-3xl text-[var(--text-strong)]">
-            {t.empty}
-          </h2>
-          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[var(--text-muted)]">
-            {t.emptyBody}
-          </p>
+          <h2 className="mt-4 font-serif text-2xl">{t.empty}</h2>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[var(--text-muted)]">{t.emptyBody}</p>
           {hasCatalogFilters(filters) && (
             <Link
               href={`/${locale}/shop`}
-              className="mt-8 inline-flex min-h-12 items-center justify-center rounded-xs bg-[#073b36] px-8 text-xs font-bold uppercase tracking-[.14em] text-white shadow-xs hover:bg-[#0e7468]"
+              className="mt-6 inline-flex min-h-12 items-center justify-center rounded-full bg-[var(--brand-950)] px-8 text-base font-bold text-white hover:bg-[var(--brand-700)]"
             >
               {t.clear}
             </Link>

@@ -1,6 +1,5 @@
 import { storefrontUrl } from "@/lib/application-urls";
-import type { Metadata, Route } from "next";
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { requireRoles } from "@/server/auth/roles";
@@ -27,39 +26,27 @@ export default async function AdminSizesPage({
   const ar = locale === "ar";
 
   return (
-    <main className="min-h-screen bg-[#eef2ef]">
-      <header className="bg-[#062f2b] text-white">
-        <div className="mx-auto max-w-[1600px] px-5 py-10 md:px-10 md:py-14">
+    <main className="min-w-0">
+      <header className="border-b border-[var(--border-subtle)] bg-white">
+        <div className="mx-auto max-w-[1600px] px-5 py-4 md:px-8 md:py-5">
           <div className="flex flex-wrap items-end justify-between gap-5">
             <div>
-              <p className="eyebrow text-[#81c5b8]">
+              <p className="eyebrow text-[#0e7468]">
                 SCRUB VIBE · SIZING CONTROL
               </p>
-              <h1 className="mt-3 font-serif text-5xl md:text-7xl">
+              <h1 className="mt-1 font-serif text-2xl md:text-3xl">
                 {ar ? "دليل المقاسات والقياسات" : "Sizes & measurements"}
               </h1>
-              <p className="mt-4 max-w-2xl text-sm leading-6 text-white/65">
+              <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--text-muted)]">
                 {ar
                   ? "تحكم في أبعاد كل مقاس (الصدر، الخصر، الأرداف، الطول) للمجموعات المختلفة أو خصص مقاسات فريدة لمنتج محدد."
                   : "Control exact chest, waist, hip, and length dimensions for collections, or customize unique measurements for specific products."}
               </p>
             </div>
             <div className="flex gap-2">
-              <Link
-                href={`/${locale}/admin` as Route}
-                className="border border-white/25 px-4 py-3 text-[10px] font-bold uppercase tracking-[.14em]"
-              >
-                {ar ? "لوحة الإدارة" : "Dashboard"}
-              </Link>
-              <Link
-                href={`/${locale}/admin/banners` as Route}
-                className="border border-white/25 px-4 py-3 text-[10px] font-bold uppercase tracking-[.14em]"
-              >
-                {ar ? "البانرات" : "Banners"}
-              </Link>
               <a
                 href={storefrontUrl(locale, "/shop")}
-                className="bg-white px-4 py-3 text-[10px] font-bold uppercase tracking-[.14em] text-[#062f2b]"
+                className="inline-flex min-h-11 items-center rounded-full border border-[var(--border-control)] px-5 text-sm font-bold"
               >
                 {ar ? "معاينة المتجر" : "Storefront"}
               </a>
@@ -68,7 +55,7 @@ export default async function AdminSizesPage({
         </div>
       </header>
 
-      <div className="mx-auto max-w-[1600px] px-5 py-8 md:px-10 md:py-12">
+      <div className="mx-auto max-w-[1600px] px-4 py-5 md:px-8">
         {query.error && (
           <aside className="mb-6 border border-rose-300 bg-rose-50 p-4 text-xs font-semibold text-rose-900">
             ⚠️ {query.error}

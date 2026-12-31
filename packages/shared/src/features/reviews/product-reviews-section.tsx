@@ -180,7 +180,7 @@ export function ProductReviewsSection({
               {!snapshot.viewer.authenticated && (
                 <Link
                   href={`/${locale}/account` as Route}
-                  className="mt-4 inline-flex min-h-11 shrink-0 items-center justify-center rounded-xs border border-[#0e7468] px-5 text-xs font-bold uppercase tracking-[.1em] text-[#0e7468] hover:bg-[#0e7468] hover:text-white sm:mt-0"
+                  className="mt-4 inline-flex min-h-11 shrink-0 items-center justify-center rounded-xs border border-[#0e7468] px-5 text-sm font-bold text-[#0e7468] hover:bg-[#0e7468] hover:text-white sm:mt-0"
                 >
                   {ar ? "تسجيل الدخول" : "Sign in"}
                 </Link>
@@ -261,7 +261,7 @@ export function ProductReviewsSection({
                     </div>
                     {review.admin_response && (
                       <div className="mt-5 border-s-2 border-[#81c5b8] bg-[#f3f8f6] px-4 py-3">
-                        <strong className="text-xs font-bold uppercase tracking-[.1em] text-[#0e7468]">
+                        <strong className="text-xs font-bold text-[#0e7468]">
                           {ar ? "رد سكراب فايب" : "Scrub Vibe response"}
                         </strong>
                         <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">

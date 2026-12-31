@@ -19,6 +19,7 @@ import { requireRoles } from "@/server/auth/roles";
 import { isLocale } from "@/lib/i18n";
 import { signOutAction } from "@/features/auth/actions";
 import { canManageUserRoles } from "@/server/auth/policy";
+import { AdminNav } from "@/features/admin/admin-nav";
 
 export default async function AdminLayout({
   children,
@@ -36,7 +37,7 @@ export default async function AdminLayout({
     [LayoutDashboard, ar ? "الرئيسية" : "Overview", `/${locale}/admin`],
     [ShoppingBag, ar ? "الطلبات" : "Orders", `/${locale}/admin/orders`],
     [MessageSquareText, ar ? "التقييمات" : "Reviews", `/${locale}/admin/reviews`],
-    [Package, ar ? "المنتجات" : "Products", `/${locale}/admin#products`],
+    [Package, ar ? "المنتجات" : "Products", `/${locale}/admin/products`],
     [FolderTree, ar ? "الأقسام" : "Categories", `/${locale}/admin/categories`],
     [Truck, ar ? "الشحن" : "Shipping", `/${locale}/admin/shipping`],
     [BadgePercent, ar ? "الخصومات" : "Discounts", `/${locale}/admin/discounts`],
@@ -48,64 +49,57 @@ export default async function AdminLayout({
     [ImageIcon, ar ? "المحتوى" : "Content", `/${locale}/admin/banners`],
     [Ruler, ar ? "المقاسات" : "Sizes", `/${locale}/admin/sizes`],
     ...(canManageUserRoles(roles) ? [[ShieldCheck, ar ? "صلاحيات المستخدمين" : "User roles", `/${locale}/admin/users`] as const] : []),
-  ] as const).filter((item) => elevated || item[2].endsWith("/commercial") || (item[2].endsWith("/orders") && roles.some(role => ["support", "warehouse"].includes(role))) || (item[2].endsWith("/reviews") && roles.some(role => ["content_editor", "product_manager"].includes(role))) || (item[2].endsWith("/categories") && roles.includes("product_manager")) || (item[2].includes("#products") && roles.includes("product_manager")));
+  ] as const).filter((item) => elevated || item[2].endsWith("/commercial") || (item[2].endsWith("/orders") && roles.some(role => ["support", "warehouse"].includes(role))) || (item[2].endsWith("/reviews") && roles.some(role => ["content_editor", "product_manager"].includes(role))) || (item[2].endsWith("/categories") && roles.includes("product_manager")) || (item[2].endsWith("/products") && roles.includes("product_manager")));
+  const navItems = items.map(([Icon, label, href]) => ({
+    href,
+    label,
+    icon: <Icon size={18} aria-hidden="true" />,
+  }));
+  const home = `/${locale}/admin${elevated ? "" : "/commercial"}` as Route;
+  const brand = (
+    <Link href={home} dir="ltr" className="flex min-h-11 shrink-0 items-center text-base font-black tracking-[-.04em]">
+      SCRUB <span className="ms-1 font-light text-[#81c5b8]">VIBE</span>
+    </Link>
+  );
+
   return (
-    <div className="min-h-screen bg-[#eef2ef]">
-      <header className="sticky top-0 z-50 border-b border-white/10 bg-[#052c28] text-white shadow-sm">
-        <div className="mx-auto flex min-h-14 max-w-[1600px] items-center justify-between gap-4 px-4 md:px-8 lg:min-h-16 lg:justify-start lg:gap-5">
-          <Link
-            href={`/${locale}/admin${elevated ? "" : "/commercial"}` as Route}
-            className="flex min-h-11 shrink-0 items-center text-sm font-black tracking-[-.04em] lg:border-e lg:border-white/15 lg:pe-5"
-          >
-            SCRUB <span className="font-light text-[#81c5b8]">VIBE</span>
-            <span className="ms-2 text-[9px] font-semibold uppercase tracking-[.14em] text-white/50">
-              Admin
-            </span>
-          </Link>
-          <nav
-            className="hidden min-h-16 min-w-0 flex-1 items-stretch overflow-x-auto lg:flex"
-            aria-label={ar ? "تنقل لوحة الإدارة" : "Admin navigation"}
-          >
-            {items.map(([Icon, label, href]) => (
-              <Link
-                key={href}
-                href={href as Route}
-                className="flex min-w-max items-center gap-2 px-3 text-[10px] font-bold uppercase tracking-[.1em] text-white/68 hover:bg-white/8 hover:text-white"
-              >
-                <Icon size={15} aria-hidden="true" />
-                {label}
-              </Link>
-            ))}
-          </nav>
-          <Link
-            href={storefrontUrl(locale) as Route}
-            className="ms-auto inline-flex min-h-11 shrink-0 items-center px-2 text-[10px] font-bold uppercase tracking-[.1em] text-[#81c5b8] hover:text-white"
-          >
-            {ar ? "عرض المتجر" : "View store"}
-          </Link>
-          <form action={signOutAction} className="shrink-0"><input type="hidden" name="locale" value={locale}/><button type="submit" className="min-h-11 px-2 text-xs text-white/80 hover:text-white">{ar ? "خروج" : "Sign out"}</button></form>
-        </div>
-        <nav
-          className="overflow-x-auto border-t border-white/10 lg:hidden"
-          aria-label={
-            ar ? "تنقل لوحة الإدارة للموبايل" : "Admin mobile navigation"
-          }
-        >
-          <div className="mx-auto flex min-w-max items-stretch px-2">
-            {items.map(([Icon, label, href]) => (
-              <Link
-                key={href}
-                href={href as Route}
-                className="flex min-h-12 min-w-max items-center gap-2 px-3 text-[10px] font-bold uppercase tracking-[.08em] text-white/68 hover:bg-white/8 hover:text-white"
-              >
-                <Icon size={15} aria-hidden="true" />
-                {label}
-              </Link>
-            ))}
+    <div className="admin-shell min-h-screen bg-[var(--surface-canvas)] lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
+      <aside className="hidden bg-[#052c28] text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:gap-3 lg:p-3">
+        <div className="px-3">{brand}</div>
+        <AdminNav
+          items={navItems}
+          label={ar ? "تنقل لوحة الإدارة" : "Admin navigation"}
+          className="hidden min-h-0 flex-1 gap-1 overflow-y-auto lg:flex lg:flex-col"
+          itemClassName="flex min-h-11 items-center gap-3 rounded-full px-4 text-sm font-semibold transition-colors"
+        />
+      </aside>
+
+      <div className="min-w-0">
+        <header className="sticky top-0 z-40 bg-[#052c28] text-white lg:border-b lg:border-[var(--border-subtle)] lg:bg-white lg:text-[var(--text-strong)]">
+          <div className="flex min-h-14 items-center gap-2 px-4 lg:px-8">
+            <div className="lg:hidden">{brand}</div>
+            <Link
+              href={storefrontUrl(locale) as Route}
+              className="ms-auto inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm font-semibold hover:underline"
+            >
+              {ar ? "عرض المتجر" : "View store"}
+            </Link>
+            <form action={signOutAction} className="shrink-0">
+              <input type="hidden" name="locale" value={locale} />
+              <button type="submit" className="min-h-11 rounded-full px-3 text-sm font-semibold opacity-85 hover:opacity-100">
+                {ar ? "خروج" : "Sign out"}
+              </button>
+            </form>
           </div>
-        </nav>
-      </header>
-      {children}
+          <AdminNav
+            items={navItems}
+            label={ar ? "تنقل لوحة الإدارة للموبايل" : "Admin mobile navigation"}
+            className="no-scrollbar flex gap-1 overflow-x-auto px-2 pb-2 lg:hidden"
+            itemClassName="flex min-h-11 shrink-0 items-center gap-2 rounded-full px-3.5 text-sm font-semibold"
+          />
+        </header>
+        {children}
+      </div>
     </div>
   );
 }

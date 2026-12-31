@@ -158,7 +158,7 @@ export function AdminCategoriesManager({
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xs border border-[var(--border-subtle)] bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between text-[var(--text-muted)]">
-            <span className="text-[11px] font-bold uppercase tracking-[.14em]">
+            <span className="text-xs font-bold">
               {ar ? "إجمالي الأقسام" : "Total Categories"}
             </span>
             <FolderTree size={16} className="text-[var(--brand-700)]" />
@@ -170,7 +170,7 @@ export function AdminCategoriesManager({
 
         <div className="rounded-xs border border-[var(--border-subtle)] bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between text-[var(--text-muted)]">
-            <span className="text-[11px] font-bold uppercase tracking-[.14em]">
+            <span className="text-xs font-bold">
               {ar ? "الأقسام النشطة" : "Active On Store"}
             </span>
             <CheckCircle2 size={16} className="text-emerald-600" />
@@ -182,7 +182,7 @@ export function AdminCategoriesManager({
 
         <div className="rounded-xs border border-[var(--border-subtle)] bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between text-[var(--text-muted)]">
-            <span className="text-[11px] font-bold uppercase tracking-[.14em]">
+            <span className="text-xs font-bold">
               {ar ? "الأقسام المعطلة" : "Inactive Categories"}
             </span>
             <XCircle size={16} className="text-neutral-400" />
@@ -194,7 +194,7 @@ export function AdminCategoriesManager({
 
         <div className="rounded-xs border border-[var(--border-subtle)] bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between text-[var(--text-muted)]">
-            <span className="text-[11px] font-bold uppercase tracking-[.14em]">
+            <span className="text-xs font-bold">
               {ar ? "المنتجات المصنفة" : "Classified Products"}
             </span>
             <Package size={16} className="text-[var(--brand-700)]" />
@@ -258,7 +258,7 @@ export function AdminCategoriesManager({
         <button
           type="button"
           onClick={handleOpenCreate}
-          className="inline-flex items-center justify-center gap-2 rounded-xs bg-[var(--brand-950)] px-4 py-2.5 text-xs font-bold uppercase tracking-[.12em] text-white hover:bg-[var(--brand-800)] transition focus:ring-2 focus:ring-[var(--brand-700)] shadow-xs"
+          className="inline-flex items-center justify-center gap-2 rounded-xs bg-[var(--brand-950)] px-4 py-2.5 text-xs font-bold text-white hover:bg-[var(--brand-800)] transition focus:ring-2 focus:ring-[var(--brand-700)] shadow-xs"
         >
           <Plus size={16} />
           {ar ? "إضافة قسم جديد" : "Add Category"}
@@ -270,7 +270,7 @@ export function AdminCategoriesManager({
         <div className="overflow-x-auto">
           <table className="w-full text-start text-xs border-collapse">
             <thead>
-              <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-canvas)] text-[10px] font-bold uppercase tracking-[.14em] text-[var(--text-muted)]">
+              <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-canvas)] text-xs font-bold text-[var(--text-muted)]">
                 <th className="px-4 py-3.5 text-start w-16">
                   {ar ? "الترتيب" : "Pos"}
                 </th>
@@ -335,7 +335,7 @@ export function AdminCategoriesManager({
                       className="hover:bg-neutral-50/70 transition-colors"
                     >
                       {/* Position */}
-                      <td className="px-4 py-4 font-mono text-[11px] text-neutral-500">
+                      <td className="px-4 py-4 font-mono text-xs text-neutral-500">
                         #{cat.position}
                       </td>
 
@@ -344,7 +344,7 @@ export function AdminCategoriesManager({
                         <div className="font-bold text-sm text-[var(--brand-950)]">
                           {primaryName}
                         </div>
-                        <div className="text-[11px] text-[var(--text-muted)]">
+                        <div className="text-xs text-[var(--text-muted)]">
                           {secondaryName}
                         </div>
                       </td>
@@ -370,7 +370,7 @@ export function AdminCategoriesManager({
                           type="button"
                           onClick={() => handleToggleActive(cat)}
                           disabled={isPending}
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition ${
                             cat.is_active
                               ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200"
                               : "bg-neutral-200 text-neutral-600 hover:bg-neutral-300"

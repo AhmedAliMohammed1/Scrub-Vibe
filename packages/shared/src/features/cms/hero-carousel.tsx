@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, Pause, Play } from "lucide-react";
+import { Pause, Play } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
 import type { CmsBanner } from "./types";
 import {
@@ -14,6 +14,7 @@ import {
   getBannerCtaText,
   getBannerSecondaryCtaText,
   getBannerImageUrl,
+  localizeBannerUrl,
 } from "./types";
 
 interface HeroCarouselProps {
@@ -61,143 +62,104 @@ export function HeroCarousel({ banners, locale }: HeroCarouselProps) {
   const banner = banners[current];
   if (!banner) return null;
 
+  const ar = locale === "ar";
   const title = getBannerTitle(banner, locale);
   const subtitle = getBannerSubtitle(banner, locale);
   const body = getBannerBody(banner, locale);
   const ctaText = getBannerCtaText(banner, locale);
   const secondaryCtaText = getBannerSecondaryCtaText(banner, locale);
   const imageUrl = getBannerImageUrl(banner.imagePath);
+  const ctaUrl = localizeBannerUrl(banner.ctaUrl, locale);
+  const secondaryCtaUrl = localizeBannerUrl(banner.secondaryCtaUrl, locale);
+  // No headline means the photo speaks for itself; any smaller text is kept but not shown.
+  const hasText = Boolean(title);
+  const shade = `${banner.bgColor}${Math.round(banner.overlayOpacity * 2.55).toString(16).padStart(2, "0")}`;
+  const fallbackTitle = ar ? "ملابس سكراب فايب الطبية" : "Scrub Vibe medical scrubs";
 
   return (
     <section
-      className="relative min-h-[620px] overflow-hidden md:min-h-[760px]"
-      style={{ backgroundColor: banner.bgColor }}
+      className="mx-auto max-w-[1440px] px-3 pt-3 sm:px-6 lg:px-8 lg:pt-4"
       aria-roledescription="carousel"
-      aria-label={locale === "ar" ? "عروض سكراب فايب" : "Scrub Vibe highlights"}
+      aria-label={ar ? "عروض سكراب فايب" : "Scrub Vibe highlights"}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false); }}
     >
-      {/* Background image */}
-      {imageUrl && (
-        <Image
-          src={imageUrl}
-          alt={title}
-          fill
-          preload
-          sizes="100vw"
-          className="object-cover object-[55%_58%] md:object-[60%_55%]"
-        />
-      )}
-
-      {/* Gradient overlay */}
       <div
-        className="absolute inset-0 bg-gradient-to-r rtl:bg-gradient-to-l"
-        style={{
-          backgroundImage: `linear-gradient(to right, ${banner.bgColor}${Math.round(banner.overlayOpacity * 2.55)
-            .toString(16)
-            .padStart(2, "0")}, ${banner.bgColor}88, transparent)`,
-        }}
-      />
+        className="relative isolate h-[min(125vw,620px)] overflow-hidden rounded-3xl md:h-[clamp(420px,48vw,680px)]"
+        style={{ backgroundColor: banner.bgColor }}
+      >
+        {imageUrl && (
+          <Image
+            src={imageUrl}
+            alt={title || fallbackTitle}
+            fill
+            preload
+            fetchPriority="high"
+            sizes="(min-width: 1440px) 1376px, 100vw"
+            className="-z-10 object-cover object-[50%_18%]"
+          />
+        )}
 
-      {/* Content */}
-      <div className="relative mx-auto flex min-h-[620px] max-w-[1440px] items-center px-5 py-20 md:min-h-[760px] md:px-12">
-        <div className="max-w-2xl" style={{ color: banner.textColor }}>
-          {subtitle && (
-            <p className="eyebrow mb-7" style={{ color: banner.textColor }}>
-              {subtitle}
-            </p>
-          )}
-          <h1 className="hero-title max-w-xl text-balance">{title}</h1>
-          {body && (
-            <p className="mt-7 max-w-md text-sm leading-6 md:text-base">
-              {body}
-            </p>
-          )}
-          {(ctaText || secondaryCtaText) && (
-            <div className="mt-9 flex flex-wrap gap-3">
-              {ctaText && banner.ctaUrl && (
-                <Link
-                  href={banner.ctaUrl as Route}
-                  className="px-6 py-4 text-[11px] font-bold uppercase tracking-[.14em]"
-                  style={{
-                    backgroundColor: banner.textColor,
-                    color: banner.bgColor,
-                  }}
-                >
-                  {ctaText}
-                </Link>
-              )}
-              {secondaryCtaText && banner.secondaryCtaUrl && (
-                <Link
-                  href={banner.secondaryCtaUrl as Route}
-                  className="border px-6 py-4 text-[11px] font-bold uppercase tracking-[.14em]"
-                  style={{ borderColor: banner.textColor }}
-                >
-                  {secondaryCtaText}
-                </Link>
-              )}
+        {hasText ? (
+          <>
+            {/* Shade from below on phones, from the text side on wider screens. */}
+            <div className="absolute inset-0 -z-10 md:hidden" style={{ backgroundImage: `linear-gradient(to top, ${shade}, ${banner.bgColor}55 45%, transparent 70%)` }} />
+            <div className="absolute inset-0 -z-10 hidden md:block" style={{ backgroundImage: `linear-gradient(to ${ar ? "left" : "right"}, ${shade}, ${banner.bgColor}66 45%, transparent 70%)` }} />
+            <div className="flex h-full items-end p-5 pb-14 sm:p-8 sm:pb-16 md:items-center md:p-14">
+              <div className="max-w-xl" style={{ color: banner.textColor }}>
+                {subtitle && <p className="eyebrow mb-2" style={{ color: banner.textColor }}>{subtitle}</p>}
+                <h1 className="hero-title">{title}</h1>
+                {body && <p className="mt-3 line-clamp-3 max-w-md text-base leading-relaxed md:mt-5 md:text-lg">{body}</p>}
+                <div className="mt-5 flex flex-wrap gap-3 md:mt-7">
+                  {ctaText && ctaUrl && (
+                    <Link href={ctaUrl as Route} className="inline-flex min-h-12 items-center rounded-full px-7 text-base font-bold transition-transform hover:scale-[1.03]" style={{ backgroundColor: banner.textColor, color: banner.bgColor }}>
+                      {ctaText}
+                    </Link>
+                  )}
+                  {secondaryCtaText && secondaryCtaUrl && (
+                    <Link href={secondaryCtaUrl as Route} className="inline-flex min-h-12 items-center rounded-full border border-white/40 bg-white/15 px-6 text-base font-bold backdrop-blur-md hover:bg-white/25">
+                      {secondaryCtaText}
+                    </Link>
+                  )}
+                </div>
+              </div>
             </div>
-          )}
-        </div>
+          </>
+        ) : (
+          <Link href={(ctaUrl ?? `/${locale}/shop`) as Route} className="absolute inset-0">
+            <h1 className="sr-only">{fallbackTitle}</h1>
+          </Link>
+        )}
 
-        <ArrowDown
-          className="absolute bottom-7 start-1/2"
-          style={{ color: banner.textColor }}
-          size={20}
-          aria-hidden="true"
-        />
+        {total > 1 && (
+          <div className="absolute bottom-3 end-3 z-10 flex items-center rounded-full bg-black/35 px-1 text-white backdrop-blur-md">
+            {!reducedMotion && (
+              <button
+                type="button"
+                onClick={() => setAutoPlay((value) => !value)}
+                aria-label={ar ? (autoPlay ? "إيقاف العرض التلقائي" : "تشغيل العرض التلقائي") : autoPlay ? "Pause slideshow" : "Start slideshow"}
+                className="grid size-11 place-items-center"
+              >
+                {autoPlay ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+              </button>
+            )}
+            {banners.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => goTo(i)}
+                aria-label={ar ? `الشريحة ${i + 1}` : `Slide ${i + 1}`}
+                aria-pressed={i === current}
+                className="grid h-11 min-w-6 place-items-center px-1"
+              >
+                <span aria-hidden="true" className={`h-2 rounded-full transition-all ${i === current ? "w-6 bg-white" : "w-2 bg-white/50"}`} />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
-
-      {/* Carousel controls */}
-      {total > 1 && (
-        <div className="absolute bottom-8 start-1/2 z-10 flex -translate-x-1/2 items-center rtl:translate-x-1/2">
-          {!reducedMotion && (
-            <button
-              type="button"
-              onClick={() => setAutoPlay((value) => !value)}
-              aria-label={
-                locale === "ar"
-                  ? autoPlay
-                    ? "إيقاف العرض التلقائي"
-                    : "تشغيل العرض التلقائي"
-                  : autoPlay
-                    ? "Pause slideshow"
-                    : "Start slideshow"
-              }
-              className="grid size-11 place-items-center text-white/80 hover:text-white"
-            >
-              {autoPlay ? (
-                <Pause size={14} aria-hidden="true" />
-              ) : (
-                <Play size={14} aria-hidden="true" />
-              )}
-            </button>
-          )}
-          {banners.map((_, i) => (
-            <button
-              key={i}
-              type="button"
-              onClick={() => goTo(i)}
-              aria-label={
-                locale === "ar" ? `الشريحة ${i + 1}` : `Slide ${i + 1}`
-              }
-              aria-pressed={i === current}
-              className="group/dot grid h-11 min-w-6 place-items-center px-1"
-            >
-              <span
-                aria-hidden="true"
-                className={`h-2 rounded-full transition-all ${
-                  i === current
-                    ? "w-8 bg-white"
-                    : "w-2 bg-white/50 group-hover/dot:bg-white/75"
-                }`}
-              />
-            </button>
-          ))}
-        </div>
-      )}
     </section>
   );
 }

@@ -104,6 +104,21 @@ export function getBannerSecondaryCtaText(
     : banner.secondaryCtaTextEn;
 }
 
+// Site links are stored once; shoppers stay in the language they are reading.
+export function localizeBannerUrl(url: string | null, locale: Locale): string | null {
+  if (!url) return null;
+  if (!url.startsWith("/") || url.startsWith("//")) return url;
+  const path = url.replace(/^\/(en|ar)(?=\/|\?|#|$)/, "");
+  return `/${locale}${path === "/" ? "" : path}`;
+}
+
+// A date picker shows local time, so a saved date has to be converted before it is shown.
+export function toDateTimeInput(value: string | null | undefined): string {
+  if (!value) return "";
+  const date = new Date(value);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
 // ─── Image URL helper ───────────────────────────────────────────────────────
 
 const SUPABASE_URL =

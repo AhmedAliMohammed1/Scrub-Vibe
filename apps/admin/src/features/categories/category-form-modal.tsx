@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
+import { useDialogFocus } from "@/components/ui/use-dialog-focus";
 import { X, Loader2 } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
 import type { CategoryWithTranslations } from "./types";
@@ -39,6 +40,9 @@ export function CategoryFormModal({
   );
   const modalRef = useRef<HTMLDivElement>(null);
   const slugInputRef = useRef<HTMLInputElement>(null);
+
+  const focusRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(focusRef, isOpen);
 
   // Close on Escape
   useEffect(() => {
@@ -79,6 +83,7 @@ export function CategoryFormModal({
 
   return (
     <div
+      ref={focusRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="category-modal-title"
@@ -136,7 +141,7 @@ export function CategoryFormModal({
           <div>
             <label
               htmlFor="category-slug"
-              className="block text-[11px] font-bold uppercase tracking-[.14em] text-[var(--text-strong)]"
+              className="block text-xs font-bold text-[var(--text-strong)]"
             >
               {ar ? "المعرّف (Slug)" : "URL Slug"}
               <span className="text-red-500 ms-1">*</span>
@@ -152,7 +157,7 @@ export function CategoryFormModal({
               pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$"
               className="mt-2 block w-full rounded-xs border border-[var(--border-control)] bg-white px-3.5 py-2.5 text-xs text-[var(--text-strong)] outline-hidden transition focus:border-[var(--brand-700)] focus:ring-2 focus:ring-[var(--brand-700)]/20"
             />
-            <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+            <p className="mt-1 text-xs text-[var(--text-muted)]">
               {ar
                 ? "أحرف إنجليزية صغيرة وأرقام وشرطات فقط بدون مسافات."
                 : "Lowercase letters, numbers, and hyphens only (e.g. lab-coats)."}
@@ -169,7 +174,7 @@ export function CategoryFormModal({
             <div>
               <label
                 htmlFor="category-name-en"
-                className="block text-[11px] font-bold uppercase tracking-[.14em] text-[var(--text-strong)]"
+                className="block text-xs font-bold text-[var(--text-strong)]"
               >
                 {ar ? "الاسم بالإنجليزية" : "English Name"}
                 <span className="text-red-500 ms-1">*</span>
@@ -193,7 +198,7 @@ export function CategoryFormModal({
             <div>
               <label
                 htmlFor="category-name-ar"
-                className="block text-[11px] font-bold uppercase tracking-[.14em] text-[var(--text-strong)]"
+                className="block text-xs font-bold text-[var(--text-strong)]"
               >
                 {ar ? "الاسم بالعربية" : "Arabic Name"}
                 <span className="text-red-500 ms-1">*</span>
@@ -221,7 +226,7 @@ export function CategoryFormModal({
             <div>
               <label
                 htmlFor="category-desc-en"
-                className="block text-[11px] font-bold uppercase tracking-[.14em] text-[var(--text-strong)]"
+                className="block text-xs font-bold text-[var(--text-strong)]"
               >
                 {ar ? "الوصف بالإنجليزية (اختياري)" : "English Description"}
               </label>
@@ -238,7 +243,7 @@ export function CategoryFormModal({
             <div>
               <label
                 htmlFor="category-desc-ar"
-                className="block text-[11px] font-bold uppercase tracking-[.14em] text-[var(--text-strong)]"
+                className="block text-xs font-bold text-[var(--text-strong)]"
               >
                 {ar ? "الوصف بالعربية (اختياري)" : "Arabic Description"}
               </label>
@@ -259,7 +264,7 @@ export function CategoryFormModal({
             <div>
               <label
                 htmlFor="category-position"
-                className="block text-[11px] font-bold uppercase tracking-[.14em] text-[var(--text-strong)]"
+                className="block text-xs font-bold text-[var(--text-strong)]"
               >
                 {ar ? "ترتيب الظهور" : "Display Position"}
               </label>
@@ -271,7 +276,7 @@ export function CategoryFormModal({
                 defaultValue={category?.position ?? 0}
                 className="mt-2 block w-full rounded-xs border border-[var(--border-control)] bg-white px-3.5 py-2.5 text-xs text-[var(--text-strong)] outline-hidden transition focus:border-[var(--brand-700)] focus:ring-2 focus:ring-[var(--brand-700)]/20"
               />
-              <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
                 {ar
                   ? "الأرقام الأصغر تظهر أولاً."
                   : "Lower numbers appear first."}
@@ -299,14 +304,14 @@ export function CategoryFormModal({
               type="button"
               onClick={onClose}
               disabled={isPending}
-              className="rounded-xs border border-[var(--border-control)] px-4 py-2.5 text-xs font-bold uppercase tracking-[.1em] text-[var(--text-strong)] hover:bg-neutral-50 transition"
+              className="rounded-xs border border-[var(--border-control)] px-4 py-2.5 text-xs font-bold text-[var(--text-strong)] hover:bg-neutral-50 transition"
             >
               {ar ? "إلغاء" : "Cancel"}
             </button>
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-2 rounded-xs bg-[var(--brand-950)] px-5 py-2.5 text-xs font-bold uppercase tracking-[.14em] text-white hover:bg-[var(--brand-800)] transition focus:ring-2 focus:ring-[var(--brand-700)] focus:ring-offset-2 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xs bg-[var(--brand-950)] px-5 py-2.5 text-xs font-bold text-white hover:bg-[var(--brand-800)] transition focus:ring-2 focus:ring-[var(--brand-700)] focus:ring-offset-2 disabled:opacity-50"
             >
               {isPending && <Loader2 size={14} className="animate-spin" />}
               {isEditing

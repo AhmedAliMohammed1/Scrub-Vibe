@@ -9,7 +9,7 @@ export function Button({ className, variant = "solid", ...props }: Props) {
   return (
     <button
       className={cn(
-        "inline-flex min-h-12 items-center justify-center gap-2 rounded-xs border px-6 text-[11px] font-bold uppercase tracking-[.14em] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0e7468] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45 active:scale-[0.99]",
+        "inline-flex min-h-12 items-center justify-center gap-2 rounded-full border px-6 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0e7468] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45 active:scale-[0.99]",
         variant === "solid" &&
           "border-[#073b36] bg-[#073b36] text-white hover:border-[#0e7468] hover:bg-[#0e7468]",
         variant === "secondary" &&

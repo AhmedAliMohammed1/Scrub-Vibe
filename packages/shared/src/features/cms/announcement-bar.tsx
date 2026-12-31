@@ -21,7 +21,7 @@ export async function AnnouncementBar({ locale }: { locale: Locale }) {
   // Fallback: render the existing static announcement
   if (!announcements.length) {
     return (
-      <div className="bg-neutral-950 px-4 py-2 text-center text-[10px] font-medium uppercase tracking-[.18em] text-white">
+      <div className="bg-[var(--brand-950)] px-3 py-2 text-center text-xs font-medium text-white">
         {copy[locale].freeShipping}
       </div>
     );
@@ -37,7 +37,7 @@ export async function AnnouncementBar({ locale }: { locale: Locale }) {
 
     return (
       <div
-        className="px-4 py-2 text-center text-[10px] font-medium uppercase tracking-[.18em]"
+        className="px-4 py-2 text-center text-xs font-medium"
         style={{
           backgroundColor: banner.bgColor,
           color: banner.textColor,
@@ -61,7 +61,7 @@ export async function AnnouncementBar({ locale }: { locale: Locale }) {
 
   return (
     <div
-      className="relative overflow-hidden px-4 py-2 text-center text-[10px] font-medium uppercase tracking-[.18em]"
+      className="relative overflow-hidden px-4 py-2 text-center text-xs font-medium"
       style={{
         backgroundColor: announcements[0].bgColor,
         color: announcements[0].textColor,

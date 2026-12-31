@@ -3,11 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Check, Heart, Plus, Star } from "lucide-react";
+import { Check, Heart, Plus, Star, X } from "lucide-react";
 import type { Product } from "@/features/catalog/types";
 import { discountPercent, formatMoney } from "@/lib/money";
 import type { Locale } from "@/lib/i18n";
-import { Button } from "@/components/ui/button";
 import { useShop } from "./cart-provider";
 
 export function ProductCard({
@@ -21,8 +20,9 @@ export function ProductCard({
 }) {
   const { addToCart, toggleWishlist, wishlist } = useShop();
   const [added, setAdded] = useState(false);
-  const [feedbackVersion, setFeedbackVersion] = useState(0);
+  const [pickingSize, setPickingSize] = useState(false);
   const feedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const quickButtonRef = useRef<HTMLButtonElement>(null);
   const wished = wishlist.includes(product.id);
   const discount = discountPercent(product.price, product.compareAt);
   const ar = locale === "ar";
@@ -32,7 +32,7 @@ export function ProductCard({
   const selectedColour = product.colors.find(
     (colour) => colour.code === selectedColourCode,
   );
-  // Until a swatch is chosen, quick add keeps using the first colour in stock.
+  // Until a swatch is chosen, quick add uses the first colour in stock.
   const quickColour = selectedColour
     ? selectedColour.inStock
       ? selectedColour
@@ -56,204 +56,216 @@ export function ProductCard({
     [],
   );
 
-  const handleQuickAdd = () => {
-    addToCart(product, { colourCode: quickColour?.code });
-    setAdded(true);
-    setFeedbackVersion((version) => version + 1);
+  // The picker's buttons unmount on close, so focus goes back to the "+" first.
+  const closePicker = () => {
+    quickButtonRef.current?.focus();
+    setPickingSize(false);
+  };
 
+  const add = (size?: string) => {
+    addToCart(product, { colourCode: quickColour?.code, ...(size && { size }) });
+    closePicker();
+    setAdded(true);
     if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
-    feedbackTimer.current = setTimeout(() => setAdded(false), 1400);
+    feedbackTimer.current = setTimeout(() => setAdded(false), 1800);
+  };
+
+  // Ask for the size whenever there is more than one to choose from.
+  const handleQuickAdd = () => {
+    const sizes = quickColour?.sizes ?? [];
+    if (sizes.length > 1) setPickingSize(true);
+    else add(sizes[0]);
   };
 
   const quickAddLabel = ar ? "إضافة سريعة" : "Quick add";
   const addedLabel = ar ? "تمت الإضافة للحقيبة" : "Added to bag";
 
   return (
-    <article className="group flex flex-col justify-between overflow-hidden">
-      <div>
-        {/* Media Frame */}
-        <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xs border border-[var(--border-subtle)] bg-[#ebe9e4]">
-          <Link
-            href={productHref}
-            tabIndex={-1}
-            className="relative block size-full"
-          >
-            <Image
-              src={cardImage.src}
-              alt={cardImage.alt[locale]}
-              fill
-              preload={priority}
-              sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
-              className="object-cover transition duration-500 ease-out group-hover:scale-[1.03]"
-            />
-          </Link>
+    <article className="group flex min-w-0 flex-col">
+      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-3xl bg-[#ebe9e4]">
+        <Link href={productHref} tabIndex={-1} className="relative block size-full">
+          <Image
+            src={cardImage.src}
+            alt={cardImage.alt[locale]}
+            fill
+            preload={priority}
+            sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
+            className="object-cover transition duration-500 ease-out group-hover:scale-[1.03]"
+          />
+        </Link>
 
-          {/* Status Badge */}
-          <div className="absolute start-2.5 top-2.5 z-10 flex flex-col gap-1 sm:start-3 sm:top-3">
-            {product.badge === "sale" && discount ? (
-              <span className="rounded-xs bg-[#a5472f] px-2 py-0.5 text-[9px] font-bold uppercase tracking-[.14em] text-white shadow-xs sm:text-[10px]">
-                -{discount}%
-              </span>
-            ) : product.badge === "low" ? (
-              <span className="rounded-xs bg-[#f0f5f3] px-2 py-0.5 text-[9px] font-bold uppercase tracking-[.14em] text-[#073b36] shadow-xs sm:text-[10px]">
-                {ar ? "كمية محدودة" : "Low stock"}
-              </span>
-            ) : (
-              <span className="rounded-xs bg-white/95 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[.14em] text-[#073b36] shadow-xs sm:text-[10px]">
-                {ar ? "جديد" : "New in"}
-              </span>
-            )}
-          </div>
-
-          {/* Wishlist Button */}
-          <button
-            type="button"
-            onClick={() => toggleWishlist(product.id)}
-            className={`absolute end-2.5 top-2.5 z-10 grid size-11 place-items-center rounded-full bg-white/95 shadow-xs transition hover:scale-105 sm:end-3 sm:top-3 ${
-              wished
-                ? "text-[#a5472f]"
-                : "text-[var(--text-strong)] hover:text-[#073b36]"
-            }`}
-            aria-label={
-              wished
-                ? ar
-                  ? "إزالة من قائمة الأمنيات"
-                  : "Remove from wishlist"
-                : ar
-                  ? "إضافة إلى قائمة الأمنيات"
-                  : "Add to wishlist"
-            }
-          >
-            <Heart
-              size={18}
-              strokeWidth={1.8}
-              fill={wished ? "currentColor" : "none"}
-              aria-hidden="true"
-            />
-          </button>
-
-          {/* Quick Add Button */}
-          <Button
-            type="button"
-            onClick={handleQuickAdd}
-            disabled={!quickColour}
-            aria-label={added ? addedLabel : quickAddLabel}
-            className={`absolute inset-x-2 bottom-2 z-10 min-h-11 px-3 text-[10px] tracking-[.12em] shadow-sm transition-all duration-200 sm:inset-x-3 sm:bottom-3 sm:text-[11px] lg:translate-y-2 lg:opacity-0 lg:group-hover:translate-y-0 lg:group-hover:opacity-100 lg:focus-visible:translate-y-0 lg:focus-visible:opacity-100 ${
-              added
-                ? "border-[#18794e] bg-[#18794e] text-white hover:bg-[#18794e]"
-                : "border-[var(--border-subtle)] bg-white/98 text-[#073b36] hover:border-[#0e7468] hover:bg-[#f0f5f3]"
-            }`}
-          >
-            <span
-              key={feedbackVersion}
-              className={
-                added ? "quick-add-confirm" : "flex items-center gap-2"
-              }
-              aria-hidden="true"
-            >
-              {added ? (
-                <Check size={16} strokeWidth={2.5} />
-              ) : (
-                <Plus size={15} />
-              )}
-              {added ? addedLabel : quickAddLabel}
-            </span>
-          </Button>
-          <span className="sr-only" aria-live="polite" aria-atomic="true">
-            {added
-              ? ar
-                ? `تمت إضافة ${product.title.ar} إلى الحقيبة`
-                : `${product.title.en} added to bag`
-              : ""}
+        {product.badge === "sale" && discount ? (
+          <span className="absolute start-2 top-2 rounded-full bg-[var(--accent-warm)] px-2.5 py-1 text-xs font-bold text-white">
+            <bdi>-{discount}%</bdi>
           </span>
-        </div>
+        ) : product.badge === "low" ? (
+          <span className="absolute start-2 top-2 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-[var(--accent-warm)]">
+            {ar ? "كمية محدودة" : "Low stock"}
+          </span>
+        ) : product.badge === "new" ? (
+          <span className="absolute start-2 top-2 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-[var(--brand-950)]">
+            {ar ? "جديد" : "New"}
+          </span>
+        ) : null}
 
-        {/* Product Meta */}
-        <div className="pt-3.5 sm:pt-4">
-          <Link
-            href={productHref}
-            className="line-clamp-2 text-sm font-semibold leading-snug text-[var(--text-strong)] transition-colors hover:text-[#0e7468]"
-          >
-            {product.title[locale]}
-          </Link>
+        <button
+          type="button"
+          onClick={() => toggleWishlist(product.id)}
+          className={`absolute end-2 top-2 grid size-11 place-items-center rounded-full bg-white/95 transition hover:scale-105 ${
+            wished ? "text-[var(--accent-warm)]" : "text-[var(--text-strong)]"
+          }`}
+          aria-label={
+            wished
+              ? ar
+                ? "إزالة من قائمة الأمنيات"
+                : "Remove from wishlist"
+              : ar
+                ? "إضافة إلى قائمة الأمنيات"
+                : "Add to wishlist"
+          }
+        >
+          <Heart size={19} strokeWidth={1.8} fill={wished ? "currentColor" : "none"} aria-hidden="true" />
+        </button>
 
-          {product.rating && product.rating.count > 0 && (
-            <Link
-              href={`${productHref}#reviews`}
-              aria-label={
-                ar
-                  ? `${product.rating.average} من 5، ${product.rating.count} تقييم`
-                  : `${product.rating.average} out of 5, ${product.rating.count} reviews`
-              }
-              className="mt-2 flex min-h-6 w-fit items-center gap-1.5 text-[11px] font-semibold text-[var(--text-muted)] hover:text-[#0e7468]"
-            >
-              <Star size={13} fill="currentColor" className="text-[#bd6b2c]" aria-hidden="true" />
-              <span>{product.rating.average.toFixed(1)}</span>
-              <span className="text-black/35">({product.rating.count})</span>
-            </Link>
-          )}
+        <button
+          ref={quickButtonRef}
+          type="button"
+          onClick={handleQuickAdd}
+          disabled={!quickColour}
+          aria-label={added ? addedLabel : quickAddLabel}
+          aria-expanded={pickingSize}
+          className={`absolute bottom-2 end-2 flex size-11 items-center justify-center gap-2 rounded-full shadow-[var(--shadow-float)] transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 lg:w-auto lg:min-w-11 lg:px-3 ${
+            added
+              ? "bg-[var(--status-success)] text-white"
+              : "bg-[var(--brand-950)] text-white hover:bg-[var(--brand-700)]"
+          }`}
+        >
+          {added ? <Check size={20} strokeWidth={2.5} aria-hidden="true" /> : <Plus size={20} aria-hidden="true" />}
+          <span className="hidden text-sm font-semibold lg:inline" aria-hidden="true">
+            {added ? addedLabel : quickAddLabel}
+          </span>
+        </button>
 
-          {/* Color swatches */}
+        {pickingSize && quickColour && (
           <div
             role="group"
-            className="mt-1.5 flex min-h-7 flex-wrap items-center"
-            aria-label={`${product.colors.length} ${ar ? "ألوان" : "colours"}`}
+            aria-label={ar ? "اختر المقاس" : "Choose a size"}
+            onKeyDown={(event) => event.key === "Escape" && closePicker()}
+            className="absolute inset-x-0 bottom-0 z-10 flex max-h-full flex-col rounded-t-xl bg-white p-2.5 shadow-[var(--shadow-float)]"
           >
-            {product.colors.slice(0, 5).map((colour) => (
+            <div className="flex items-center justify-between ps-1">
+              <p className="text-sm font-bold">{ar ? "اختر المقاس" : "Choose a size"}</p>
               <button
-                key={colour.code}
                 type="button"
-                onClick={() => setSelectedColourCode(colour.code)}
-                aria-pressed={selectedColour?.code === colour.code}
-                aria-label={
-                  colour.inStock
-                    ? colour.name[locale]
-                    : `${colour.name[locale]} (${ar ? "نفد المخزون" : "Out of stock"})`
-                }
-                title={colour.name[locale]}
-                className="grid size-7 place-items-center rounded-full first:-ms-1.5"
+                onClick={closePicker}
+                className="grid size-11 place-items-center rounded-full text-[var(--text-muted)] hover:bg-[var(--brand-surface)]"
+                aria-label={ar ? "إغلاق" : "Close"}
               >
-                <span
-                  aria-hidden="true"
-                  className={`size-3.5 rounded-full border border-black/20 shadow-2xs ${
-                    colour.inStock ? "" : "opacity-30"
-                  } ${
-                    selectedColour?.code === colour.code
-                      ? "ring-2 ring-[#0e7468] ring-offset-2"
-                      : ""
-                  }`}
-                  style={{ backgroundColor: colour.swatch }}
-                />
+                <X size={18} aria-hidden="true" />
               </button>
-            ))}
-            {product.colors.length > 5 && (
-              <span className="text-[10px] font-semibold text-[var(--text-muted)]">
-                +{product.colors.length - 5}
-              </span>
-            )}
+            </div>
+            <div className="grid min-h-0 grid-cols-3 gap-1.5 overflow-y-auto">
+              {quickColour.sizes.map((size, index) => (
+                <button
+                  key={size}
+                  type="button"
+                  autoFocus={index === 0}
+                  onClick={() => add(size)}
+                  className="min-h-11 rounded-xs border border-[var(--border-subtle)] text-sm font-bold hover:border-[var(--brand-950)] hover:bg-[var(--brand-950)] hover:text-white"
+                >
+                  <bdi>{size}</bdi>
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
+        <span className="sr-only" aria-live="polite" aria-atomic="true">
+          {added
+            ? ar
+              ? `تمت إضافة ${product.title.ar} إلى الحقيبة`
+              : `${product.title.en} added to bag`
+            : ""}
+        </span>
       </div>
 
-      {/* Pricing and size info */}
-      <div className="mt-2 pt-1">
-        <div className="flex flex-wrap items-baseline gap-2">
-          <strong className="text-sm font-bold text-[var(--text-strong)] sm:text-base">
+      <div className="flex flex-col gap-1 pt-3">
+        <Link
+          href={productHref}
+          className="line-clamp-2 text-sm font-semibold leading-snug text-[var(--text-strong)] hover:text-[var(--brand-700)] sm:text-base"
+        >
+          {product.title[locale]}
+        </Link>
+
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          <strong className="text-base font-extrabold text-[var(--text-strong)]">
             {formatMoney(product.price, locale)}
           </strong>
           {product.compareAt && (
-            <span className="text-xs text-[var(--text-muted)] line-through">
+            <span className="text-sm text-[var(--text-muted)] line-through">
               {formatMoney(product.compareAt, locale)}
             </span>
           )}
         </div>
-        <p className="mt-1 truncate text-xs text-[var(--text-muted)]">
-          {product.availabilityPending
-            ? ar
-              ? "المقاسات والتوفر في انتظار التأكيد"
-              : "Sizes and availability to be confirmed"
-            : `${product.sizes.length} ${ar ? "مقاسات متاحة" : "sizes available"}`}
-        </p>
+
+        {product.rating && product.rating.count > 0 && (
+          <Link
+            href={`${productHref}#reviews`}
+            aria-label={
+              ar
+                ? `${product.rating.average} من 5، ${product.rating.count} تقييم`
+                : `${product.rating.average} out of 5, ${product.rating.count} reviews`
+            }
+            className="flex min-h-6 w-fit items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)]"
+          >
+            <Star size={14} fill="currentColor" className="text-[#bd6b2c]" aria-hidden="true" />
+            <span>{product.rating.average.toFixed(1)}</span>
+            <span>({product.rating.count})</span>
+          </Link>
+        )}
+
+        {product.availabilityPending && (
+          <p className="text-xs text-[var(--text-muted)]">
+            {ar ? "المقاسات والتوفر في انتظار التأكيد" : "Sizes and availability to be confirmed"}
+          </p>
+        )}
+
+        <div
+          role="group"
+          className="flex min-h-8 flex-wrap items-center"
+          aria-label={`${product.colors.length} ${ar ? "ألوان" : "colours"}`}
+        >
+          {product.colors.slice(0, 4).map((colour) => (
+            <button
+              key={colour.code}
+              type="button"
+              onClick={() => {
+                setSelectedColourCode(colour.code);
+                setPickingSize(false);
+              }}
+              aria-pressed={selectedColour?.code === colour.code}
+              aria-label={
+                colour.inStock
+                  ? colour.name[locale]
+                  : `${colour.name[locale]} (${ar ? "نفد المخزون" : "Out of stock"})`
+              }
+              title={colour.name[locale]}
+              className="grid size-8 place-items-center rounded-full first:-ms-1.5"
+            >
+              <span
+                aria-hidden="true"
+                className={`size-4 rounded-full border border-black/25 ${colour.inStock ? "" : "opacity-30"} ${
+                  selectedColour?.code === colour.code ? "ring-2 ring-[var(--brand-700)] ring-offset-2" : ""
+                }`}
+                style={{ backgroundColor: colour.swatch }}
+              />
+            </button>
+          ))}
+          {product.colors.length > 4 && (
+            <span className="text-xs font-semibold text-[var(--text-muted)]">
+              <bdi>+{product.colors.length - 4}</bdi>
+            </span>
+          )}
+        </div>
       </div>
     </article>
   );

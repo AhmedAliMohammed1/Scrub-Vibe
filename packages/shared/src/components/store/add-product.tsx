@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { BellRing, Check, Heart, Ruler, ShoppingBag } from "lucide-react";
 import type { Product } from "@/features/catalog/types";
 import type { Locale } from "@/lib/i18n";
@@ -10,10 +10,13 @@ import type {
 } from "@/features/catalog/size-guide-types";
 import { Button } from "@/components/ui/button";
 import { useShop } from "./cart-provider";
-import { SizeGuideDialog } from "./size-guide-dialog";
-import { StockNotifyDialog } from "./stock-notify-dialog";
+import dynamic from "next/dynamic";
 import { trackProductInteraction } from "@/lib/analytics";
 import { formatMoney } from "@/lib/money";
+
+// The dialogs are only needed after a tap, so they stay out of the first load.
+const SizeGuideDialog = dynamic(() => import("./size-guide-dialog").then((m) => m.SizeGuideDialog));
+const StockNotifyDialog = dynamic(() => import("./stock-notify-dialog").then((m) => m.StockNotifyDialog));
 
 export function AddProduct({
   product,
@@ -76,11 +79,25 @@ export function AddProduct({
     : (allSizes[0] ?? "");
 
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
+  // Load the guide on first use, then keep it so typed measurements survive.
+  const [guideUsed, setGuideUsed] = useState(false);
+  if (isSizeGuideOpen && !guideUsed) setGuideUsed(true);
   const [isNotifyDialogOpen, setIsNotifyDialogOpen] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
   const { addToCart, toggleWishlist, wishlist } = useShop();
   const wished = wishlist.includes(product.id);
   const ar = locale === "ar";
+  // On phones the purchase button follows the shopper once it scrolls away.
+  const actionsRef = useRef<HTMLDivElement>(null);
+  const [actionsVisible, setActionsVisible] = useState(true);
+  useEffect(() => {
+    const node = actionsRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setActionsVisible(entry.isIntersecting));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
   function persistSelection(colour: string, nextSize: string) {
     const url = new URL(window.location.href);
     url.searchParams.set("colour", colour);
@@ -116,7 +133,7 @@ export function AddProduct({
       {/* Color Swatches */}
       <div>
         <div className="mb-3 flex items-center justify-between text-xs">
-          <strong className="font-bold uppercase tracking-[.14em] text-[var(--text-strong)]">
+          <strong className="font-bold text-[var(--text-strong)]">
             {ar ? "اللون المختار" : "Selected colour"}:{" "}
             <span className="font-normal text-[#0e7468]">
               {selectedColour?.name[locale]}
@@ -206,11 +223,11 @@ export function AddProduct({
       {/* Size Selection */}
       {!product.availabilityPending && (<div>
         <div className="mb-3 flex items-center justify-between text-xs">
-          <strong className="font-bold uppercase tracking-[.14em] text-[var(--text-strong)]">
+          <strong className="font-bold text-[var(--text-strong)]">
             {ar ? "المقاس" : "Size"}:{" "}
             <span className="font-normal text-[#0e7468]">{size}</span>
             {!isCurrentSelectionInStock && size && (
-              <span className="ms-2 rounded-xs border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+              <span className="ms-2 rounded-xs border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-xs font-bold text-amber-800">
                 {ar ? "غير متوفر" : "Sold out"}
               </span>
             )}
@@ -218,7 +235,7 @@ export function AddProduct({
           <button
             type="button"
             onClick={() => { setIsSizeGuideOpen(true); trackProductInteraction("view_size_guide", product.id); }}
-            className="flex items-center gap-1.5 font-bold uppercase tracking-[.12em] text-[#073b36] underline underline-offset-4 transition hover:text-[#0e7468]"
+            className="flex items-center gap-1.5 font-bold text-[#073b36] underline underline-offset-4 transition hover:text-[#0e7468]"
           >
             <Ruler size={14} aria-hidden="true" />
             {ar ? "دليل وحاسبة المقاسات" : "Interactive size guide"}
@@ -247,7 +264,7 @@ export function AddProduct({
                       ? "غير متوفر حالياً"
                       : "Currently out of stock"
                 }
-                className={`relative min-h-12 overflow-hidden rounded-xs border text-xs font-bold transition ${
+                className={`relative min-h-12 overflow-hidden rounded-xs border text-sm font-bold transition ${
                   isSelected
                     ? inStock
                       ? "border-[#073b36] bg-[#073b36] text-white shadow-xs"
@@ -270,16 +287,16 @@ export function AddProduct({
         </div>
       </div>)}
 
-      {product.availabilityPending && <div className="mt-5 text-sm"><button type="button" onClick={() => setIsSizeGuideOpen(true)} className="inline-flex min-h-11 items-center gap-2 border-b border-current pb-1 text-xs font-bold uppercase tracking-[.14em]"><Ruler size={16} aria-hidden="true"/>{ar ? "دليل وحاسبة المقاسات" : "Interactive size guide"}</button><p className="mt-2 text-xs text-[var(--text-muted)]">{ar ? "قياسات عامة للفئة؛ مقاسات هذا المنتج ومخزونه لم يتم تأكيدها بعد." : "General category measurements; this product’s sizes and stock are awaiting confirmation."}</p></div>}
+      {product.availabilityPending && <div className="mt-5 text-sm"><button type="button" onClick={() => setIsSizeGuideOpen(true)} className="inline-flex min-h-11 items-center gap-2 border-b border-current pb-1 text-sm font-bold"><Ruler size={16} aria-hidden="true"/>{ar ? "دليل وحاسبة المقاسات" : "Interactive size guide"}</button><p className="mt-2 text-sm text-[var(--text-muted)]">{ar ? "قياسات عامة للفئة؛ مقاسات هذا المنتج ومخزونه لم يتم تأكيدها بعد." : "General category measurements; this product’s sizes and stock are awaiting confirmation."}</p></div>}
 
       {/* Primary Action Buttons */}
-      <div className="mt-8 space-y-3">
-        {product.availabilityPending ? <div role="status" className="surface-card p-5 text-sm"><p>{ar ? "تفاصيل المقاسات والمخزون لم تُنشر بعد. الشراء غير متاح حتى تأكيدها." : "Sizes and stock have not been published yet. Ordering is unavailable until they are confirmed."}</p><p className="mt-3">{ar ? "مقدم الدفع عند الاستلام" : "COD deposit"}: <strong>{formatMoney(product.codDeposit, locale)}</strong></p><a href="https://wa.me/201096733209" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 border-b border-current pb-1 text-xs font-bold uppercase tracking-[.14em] mt-4">{ar ? "اسأل عن التوفر" : "Ask about availability"}</a></div> : isCurrentSelectionInStock ? (
+      <div ref={actionsRef} className="mt-6 space-y-3">
+        {product.availabilityPending ? <div role="status" className="surface-card p-5 text-sm"><p>{ar ? "تفاصيل المقاسات والمخزون لم تُنشر بعد. الشراء غير متاح حتى تأكيدها." : "Sizes and stock have not been published yet. Ordering is unavailable until they are confirmed."}</p><p className="mt-3">{ar ? "مقدم الدفع عند الاستلام" : "COD deposit"}: <strong>{formatMoney(product.codDeposit, locale)}</strong></p><a href="https://wa.me/201096733209" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 border-b border-current pb-1 text-sm font-bold mt-4">{ar ? "اسأل عن التوفر" : "Ask about availability"}</a></div> : isCurrentSelectionInStock ? (
           <Button
             type="button"
             disabled={!size}
             onClick={handleAddToCart}
-            className={`w-full text-xs tracking-[.14em] shadow-sm ${
+            className={`w-full text-xs shadow-sm ${
               isAdding ? "bg-[#18794e] hover:bg-[#18794e]" : ""
             }`}
           >
@@ -300,14 +317,14 @@ export function AddProduct({
             <button
               type="button"
               onClick={() => setIsNotifyDialogOpen(true)}
-              className="flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xs bg-[#062f2b] px-6 text-xs font-bold uppercase tracking-[.14em] text-white shadow-xs transition hover:bg-[#0e7468] focus:ring-2 focus:ring-[#0e7468]/30"
+              className="flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xs bg-[#062f2b] px-6 text-sm font-bold text-white shadow-xs transition hover:bg-[#0e7468] focus:ring-2 focus:ring-[#0e7468]/30"
             >
               <BellRing size={17} className="text-emerald-300" />
               <span>
                 {ar ? "أخبرني عند توفر هذا المقاس" : "Notify me when available"}
               </span>
             </button>
-            <p className="text-center text-[11px] text-neutral-500">
+            <p className="text-center text-xs text-neutral-500">
               {ar
                 ? "هذا المقاس أو اللون غير متوفر حالياً. اضغط أعلاه لتصلك رسالة فور توفره."
                 : "This size or colour is currently out of stock. Tap above to get alerted the moment it arrives."}
@@ -319,7 +336,7 @@ export function AddProduct({
           type="button"
           onClick={() => toggleWishlist(product.id)}
           aria-pressed={wished}
-          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xs border border-[var(--border-subtle)] bg-white text-xs font-bold uppercase tracking-[.14em] text-[var(--text-strong)] transition hover:border-[#0e7468] hover:bg-[#f0f5f3]"
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xs border border-[var(--border-subtle)] bg-white text-sm font-bold text-[var(--text-strong)] transition hover:border-[#0e7468] hover:bg-[#f0f5f3]"
         >
           <Heart
             size={18}
@@ -338,8 +355,33 @@ export function AddProduct({
         </button>
       </div>
 
+      {!actionsVisible && !product.availabilityPending && (
+        <div className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-subtle)] bg-white px-4 pt-3 shadow-[var(--shadow-float)] lg:hidden">
+          <div className="mx-auto flex max-w-xl items-center gap-3">
+            <p className="min-w-0 flex-1 leading-tight">
+              <strong className="block text-base font-extrabold">{formatMoney(product.price, locale)}</strong>
+              <span className="block truncate text-xs text-[var(--text-muted)]">
+                {selectedColour?.name[locale]} · <bdi>{size}</bdi>
+              </span>
+            </p>
+            <Button
+              type="button"
+              onClick={isCurrentSelectionInStock ? handleAddToCart : () => setIsNotifyDialogOpen(true)}
+              className={isAdding ? "border-[var(--status-success)] bg-[var(--status-success)]" : ""}
+            >
+              {isAdding ? <Check size={18} aria-hidden="true" /> : isCurrentSelectionInStock ? <ShoppingBag size={18} aria-hidden="true" /> : <BellRing size={18} aria-hidden="true" />}
+              {isAdding
+                ? ar ? "تمت الإضافة" : "Added"
+                : isCurrentSelectionInStock
+                  ? ar ? "أضف للحقيبة" : "Add to bag"
+                  : ar ? "نبهني" : "Notify me"}
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Size Guide Modal */}
-      <SizeGuideDialog
+      {guideUsed && <SizeGuideDialog
         isOpen={isSizeGuideOpen}
         onClose={() => setIsSizeGuideOpen(false)}
         entries={sizeChartEntries}
@@ -350,7 +392,7 @@ export function AddProduct({
         locale={locale}
         currentSize={size}
         onSelectSize={product.availabilityPending ? undefined : (newSize) => setSelectedSize(newSize)}
-      />
+      />}
 
       {/* Stock Notification Modal */}
       {isNotifyDialogOpen && (

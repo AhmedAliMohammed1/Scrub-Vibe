@@ -77,16 +77,26 @@ describe("product card colour selection", () => {
     },
   );
 
-  it("quick adds the first available colour, then the chosen one", () => {
+  it("asks for a size, then adds the first available colour or the chosen one", () => {
     render(<ProductCard product={product} locale="en" />);
+    const size = base.colors[0].sizes[1];
     fireEvent.click(screen.getByRole("button", { name: "Quick add" }));
+    expect(addToCart).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: size }));
+    // Keyboard users land back on the button that opened the picker.
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Added to bag" }));
     expect(addToCart).toHaveBeenLastCalledWith(product, {
       colourCode: "black",
+      size,
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Blue" }));
     fireEvent.click(screen.getByRole("button", { name: "Added to bag" }));
-    expect(addToCart).toHaveBeenLastCalledWith(product, { colourCode: "blue" });
+    fireEvent.click(screen.getByRole("button", { name: size }));
+    expect(addToCart).toHaveBeenLastCalledWith(product, {
+      colourCode: "blue",
+      size,
+    });
   });
 
   it("never quick adds a different colour when the chosen one is sold out", () => {

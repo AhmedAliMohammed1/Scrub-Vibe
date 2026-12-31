@@ -19,7 +19,7 @@ export default function NotFound() {
         </p>
         <Link
           href={`/${lang}/shop`}
-          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xs bg-[var(--brand-950)] px-8 text-xs font-bold uppercase tracking-[.14em] text-white transition hover:bg-[var(--brand-700)] mt-8"
+          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xs bg-[var(--brand-950)] px-8 text-sm font-bold text-white transition hover:bg-[var(--brand-700)] mt-8"
         >
           {ar ? "اكتشف التشكيلة" : "Explore the collection"}
         </Link>

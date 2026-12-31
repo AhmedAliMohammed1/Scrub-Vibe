@@ -5,8 +5,9 @@ import Image from "next/image";
 import { Upload, X } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
 import { createBannerAction, updateBannerAction } from "@/features/cms/actions";
+import { prepareImage } from "@/features/cms/prepare-image";
 import type { BannerType, CmsBanner } from "@/features/cms/types";
-import { BANNER_TYPES, getBannerImageUrl, TYPE_LABELS } from "@/features/cms/types";
+import { toDateTimeInput, BANNER_TYPES, getBannerImageUrl, TYPE_LABELS } from "@/features/cms/types";
 
 interface BannerFormProps {
   locale: Locale;
@@ -51,6 +52,8 @@ export function BannerForm({
   const handleRemoveImage = () => {
     setImagePreview(null);
     setRemoveImage(true);
+    const field = document.getElementById("banner-image") as HTMLInputElement | null;
+    if (field) field.value = "";
   };
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -62,7 +65,17 @@ export function BannerForm({
       formData.set("removeImage", "true");
     }
 
+    // The date pickers give local time; the server expects it with a time zone.
+    for (const key of ["startsAt", "endsAt"]) {
+      const value = String(formData.get(key) ?? "");
+      if (value) formData.set(key, new Date(value).toISOString());
+    }
+
     startTransition(async () => {
+      const image = formData.get("image");
+      if (image instanceof File && image.size > 0) {
+        formData.set("image", await prepareImage(image));
+      }
       const result = isEditing && banner
         ? await updateBannerAction(banner.id, formData)
         : await createBannerAction(formData);
@@ -106,7 +119,7 @@ export function BannerForm({
         <form onSubmit={handleSubmit} className="mt-5 space-y-5">
           {/* Type selector */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700">
+            <label className="block text-xs font-bold tracking-wider text-neutral-700">
               {ar ? "نوع البانر" : "Banner type"}
             </label>
             <div className="mt-2 grid grid-cols-3 gap-2">
@@ -132,24 +145,24 @@ export function BannerForm({
           {/* Bilingual titles */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700">
+              <label className="block text-xs font-bold tracking-wider text-neutral-700">
                 {ar ? "العنوان (بالإنجليزية) *" : "Title (English) *"}
               </label>
               <input
                 name="titleEn"
-                required
+                required={type !== "hero"}
                 defaultValue={banner?.titleEn ?? ""}
                 placeholder="Confidence for every shift"
                 className="mt-1.5 w-full rounded-md border border-neutral-300 p-2.5 text-sm focus:border-[#073b36] focus:outline-hidden"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700">
+              <label className="block text-xs font-bold tracking-wider text-neutral-700">
                 {ar ? "العنوان (بالعربية) *" : "Title (Arabic) *"}
               </label>
               <input
                 name="titleAr"
-                required
+                required={type !== "hero"}
                 dir="rtl"
                 defaultValue={banner?.titleAr ?? ""}
                 placeholder="ثقة في كل شيفت"
@@ -162,7 +175,7 @@ export function BannerForm({
           {type !== "announcement" && (
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700">
+                <label className="block text-xs font-bold tracking-wider text-neutral-700">
                   {ar ? "العنوان الفرعي (EN)" : "Subtitle / Eyebrow (EN)"}
                 </label>
                 <input
@@ -173,7 +186,7 @@ export function BannerForm({
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700">
+                <label className="block text-xs font-bold tracking-wider text-neutral-700">
                   {ar ? "العنوان الفرعي (AR)" : "Subtitle / Eyebrow (AR)"}
                 </label>
                 <input
@@ -191,7 +204,7 @@ export function BannerForm({
           {type !== "announcement" && (
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700">
+                <label className="block text-xs font-bold tracking-wider text-neutral-700">
                   {ar ? "نص الوصف (EN)" : "Body text (EN)"}
                 </label>
                 <textarea
@@ -203,7 +216,7 @@ export function BannerForm({
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700">
+                <label className="block text-xs font-bold tracking-wider text-neutral-700">
                   {ar ? "نص الوصف (AR)" : "Body text (AR)"}
                 </label>
                 <textarea
@@ -220,12 +233,12 @@ export function BannerForm({
 
           {/* Primary CTA */}
           <div className="rounded-md border border-neutral-200 bg-neutral-50/50 p-4">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-800">
+            <h4 className="text-xs font-bold tracking-wider text-neutral-800">
               {ar ? "زر الإجراء الرئيسي (Primary CTA)" : "Primary Call-to-Action"}
             </h4>
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
               <div>
-                <label className="block text-[10px] font-bold uppercase text-neutral-500">
+                <label className="block text-xs font-bold text-neutral-500">
                   {ar ? "النص (EN)" : "Text (EN)"}
                 </label>
                 <input
@@ -236,7 +249,7 @@ export function BannerForm({
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold uppercase text-neutral-500">
+                <label className="block text-xs font-bold text-neutral-500">
                   {ar ? "النص (AR)" : "Text (AR)"}
                 </label>
                 <input
@@ -248,7 +261,7 @@ export function BannerForm({
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold uppercase text-neutral-500">
+                <label className="block text-xs font-bold text-neutral-500">
                   {ar ? "الرابط" : "Link URL"}
                 </label>
                 <input
@@ -264,12 +277,12 @@ export function BannerForm({
           {/* Secondary CTA (hero/promo only) */}
           {type !== "announcement" && (
             <div className="rounded-md border border-neutral-200 bg-neutral-50/50 p-4">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-800">
+              <h4 className="text-xs font-bold tracking-wider text-neutral-800">
                 {ar ? "زر الإجراء الثانوي (Secondary CTA)" : "Secondary Call-to-Action"}
               </h4>
               <div className="mt-3 grid gap-3 sm:grid-cols-3">
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-neutral-500">
+                  <label className="block text-xs font-bold text-neutral-500">
                     {ar ? "النص (EN)" : "Text (EN)"}
                   </label>
                   <input
@@ -280,7 +293,7 @@ export function BannerForm({
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-neutral-500">
+                  <label className="block text-xs font-bold text-neutral-500">
                     {ar ? "النص (AR)" : "Text (AR)"}
                   </label>
                   <input
@@ -292,7 +305,7 @@ export function BannerForm({
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-neutral-500">
+                  <label className="block text-xs font-bold text-neutral-500">
                     {ar ? "الرابط" : "Link URL"}
                   </label>
                   <input
@@ -309,10 +322,19 @@ export function BannerForm({
           {/* Image upload (hero / promo) */}
           {type !== "announcement" && (
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700">
+              <label className="block text-xs font-bold tracking-wider text-neutral-700">
                 {ar ? "صورة البانر" : "Banner Image"}
               </label>
               <div className="mt-2 flex items-center gap-4">
+                {/* Stays mounted: removing it after the preview would drop the chosen file. */}
+                <input
+                  id="banner-image"
+                  type="file"
+                  name="image"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleImageChange}
+                  className="sr-only"
+                />
                 {imagePreview ? (
                   <div className="relative size-24 overflow-hidden rounded-md border border-neutral-200">
                     <Image
@@ -330,24 +352,17 @@ export function BannerForm({
                     </button>
                   </div>
                 ) : (
-                  <label className="flex h-24 w-32 cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-neutral-300 bg-neutral-50 text-neutral-500 hover:bg-neutral-100">
+                  <label htmlFor="banner-image" className="flex h-24 w-32 cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-neutral-300 bg-neutral-50 text-neutral-500 hover:bg-neutral-100">
                     <Upload size={20} />
-                    <span className="mt-1 text-[10px] font-bold uppercase">
+                    <span className="mt-1 text-xs font-bold">
                       {ar ? "رفع صورة" : "Upload"}
                     </span>
-                    <input
-                      type="file"
-                      name="image"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={handleImageChange}
-                      className="hidden"
-                    />
                   </label>
                 )}
                 <div className="text-xs text-neutral-500">
                   <p>{ar ? "الحد الأقصى: 5 ميجابايت" : "Max size: 5 MB"}</p>
                   <p>{ar ? "الصيغ: JPEG, PNG, WebP" : "Formats: JPEG, PNG, WebP"}</p>
-                  <p className="text-[10px] text-neutral-400">
+                  <p className="text-xs text-neutral-400">
                     {type === "hero"
                       ? ar
                         ? "المقاس المقترح: 1920×1080 بكسل"
@@ -364,7 +379,7 @@ export function BannerForm({
           {/* Visual styling: background & text colors */}
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700">
+              <label className="block text-xs font-bold tracking-wider text-neutral-700">
                 {ar ? "لون الخلفية" : "Background color"}
               </label>
               <div className="mt-1.5 flex items-center gap-2">
@@ -378,13 +393,13 @@ export function BannerForm({
                   name="bgColor"
                   value={bgColor}
                   onChange={(e) => setBgColor(e.target.value)}
-                  className="w-full rounded-md border border-neutral-300 p-2 text-xs uppercase"
+                  className="w-full rounded-md border border-neutral-300 p-2 text-xs"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700">
+              <label className="block text-xs font-bold tracking-wider text-neutral-700">
                 {ar ? "لون النص" : "Text color"}
               </label>
               <div className="mt-1.5 flex items-center gap-2">
@@ -398,14 +413,14 @@ export function BannerForm({
                   name="textColor"
                   value={textColor}
                   onChange={(e) => setTextColor(e.target.value)}
-                  className="w-full rounded-md border border-neutral-300 p-2 text-xs uppercase"
+                  className="w-full rounded-md border border-neutral-300 p-2 text-xs"
                 />
               </div>
             </div>
 
             {type === "hero" && (
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700">
+                <label className="block text-xs font-bold tracking-wider text-neutral-700">
                   {ar ? `شفافية التظليل (${overlayOpacity}%)` : `Overlay opacity (${overlayOpacity}%)`}
                 </label>
                 <input
@@ -424,31 +439,27 @@ export function BannerForm({
           {/* Schedule */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700">
+              <label className="block text-xs font-bold tracking-wider text-neutral-700">
                 {ar ? "تاريخ البدء (اختياري)" : "Starts at (optional)"}
               </label>
               <input
                 type="datetime-local"
                 name="startsAt"
                 defaultValue={
-                  banner?.startsAt
-                    ? new Date(banner.startsAt).toISOString().slice(0, 16)
-                    : ""
+                  toDateTimeInput(banner?.startsAt)
                 }
                 className="mt-1.5 w-full rounded-md border border-neutral-300 p-2 text-xs"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700">
+              <label className="block text-xs font-bold tracking-wider text-neutral-700">
                 {ar ? "تاريخ الانتهاء (اختياري)" : "Ends at (optional)"}
               </label>
               <input
                 type="datetime-local"
                 name="endsAt"
                 defaultValue={
-                  banner?.endsAt
-                    ? new Date(banner.endsAt).toISOString().slice(0, 16)
-                    : ""
+                  toDateTimeInput(banner?.endsAt)
                 }
                 className="mt-1.5 w-full rounded-md border border-neutral-300 p-2 text-xs"
               />
@@ -475,14 +486,14 @@ export function BannerForm({
               type="button"
               onClick={onClose}
               disabled={isPending}
-              className="rounded-md border border-neutral-300 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-neutral-700 hover:bg-neutral-50"
+              className="rounded-md border border-neutral-300 px-4 py-2.5 text-xs font-bold tracking-wider text-neutral-700 hover:bg-neutral-50"
             >
               {ar ? "إلغاء" : "Cancel"}
             </button>
             <button
               type="submit"
               disabled={isPending}
-              className="rounded-md bg-[#073b36] px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#062f2b] disabled:opacity-50"
+              className="rounded-md bg-[#073b36] px-6 py-2.5 text-xs font-bold tracking-wider text-white hover:bg-[#062f2b] disabled:opacity-50"
             >
               {isPending
                 ? ar

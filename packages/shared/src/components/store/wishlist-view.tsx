@@ -55,7 +55,7 @@ export function WishlistView({
         {savedProducts.length > 0 && (
           <Link
             href={`/${locale}/shop` as Route}
-            className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[.14em] text-[#073b36] transition hover:text-[#0e7468]"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#073b36] transition hover:text-[#0e7468]"
           >
             {ar ? "متابعة التسوق" : "Continue shopping"}
             <ArrowRight
@@ -118,7 +118,7 @@ export function WishlistView({
             </p>
             <Link
               href={`/${locale}/shop` as Route}
-              className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-xs bg-[#073b36] px-8 text-xs font-bold uppercase tracking-[.14em] text-white shadow-xs hover:bg-[#0e7468]"
+              className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-xs bg-[#073b36] px-8 text-sm font-bold text-white shadow-xs hover:bg-[#0e7468]"
             >
               <ShoppingBag size={16} aria-hidden="true" />
               {ar ? "استكشف التشكيلة الطبية" : "Explore collection"}

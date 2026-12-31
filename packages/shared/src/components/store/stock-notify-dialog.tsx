@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo , useRef } from "react";
+import { useDialogFocus } from "@/components/ui/use-dialog-focus";
 import Image from "next/image";
 import { X, BellRing, CheckCircle2, AlertCircle, LoaderCircle } from "lucide-react";
 import type { Product } from "@/features/catalog/types";
@@ -72,6 +73,9 @@ export function StockNotifyDialog({
       // Ignore if unauthenticated or offline
     }
   }, [isOpen, email]);
+
+  const focusRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(focusRef, isOpen);
 
   // Close on Escape key
   useEffect(() => {
@@ -150,6 +154,7 @@ export function StockNotifyDialog({
 
   return (
     <div
+      ref={focusRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="stock-notify-title"
@@ -218,7 +223,7 @@ export function StockNotifyDialog({
               <button
                 type="button"
                 onClick={onClose}
-                className="mt-6 inline-flex h-11 items-center justify-center rounded-xs bg-[#073b36] px-8 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-[#0e7468]"
+                className="mt-6 inline-flex h-11 items-center justify-center rounded-xs bg-[#073b36] px-8 text-xs font-bold tracking-wider text-white transition hover:bg-[#0e7468]"
               >
                 {ar ? "تم، شكراً لك" : "Done, thank you"}
               </button>
@@ -250,7 +255,7 @@ export function StockNotifyDialog({
                         <span>{activeOption.colourName}</span>
                       </span>
                       <span>·</span>
-                      <span className="rounded-xs border border-black/15 bg-white px-1.5 py-0.5 font-mono text-[11px] font-bold">
+                      <span className="rounded-xs border border-black/15 bg-white px-1.5 py-0.5 font-mono text-xs font-bold">
                         {activeOption.size}
                       </span>
                     </div>
@@ -261,7 +266,7 @@ export function StockNotifyDialog({
               {/* Variant choice */}
               {outOfStockOptions.length > 1 && (
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1.5">
+                  <label className="block text-xs font-bold tracking-wider text-neutral-700 mb-1.5">
                     {ar ? "اللون والمقاس المطلوب" : "Select Sold-out Colour & Size"}
                   </label>
                   <select
@@ -282,7 +287,7 @@ export function StockNotifyDialog({
               <div>
                 <label
                   htmlFor="stock-notify-email"
-                  className="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1.5"
+                  className="block text-xs font-bold tracking-wider text-neutral-700 mb-1.5"
                 >
                   {ar ? "عنوان بريدك الإلكتروني" : "Your Email Address"}
                 </label>
@@ -295,7 +300,7 @@ export function StockNotifyDialog({
                   placeholder="doctor@example.com"
                   className="h-11 w-full rounded-xs border border-black/20 bg-white px-3.5 text-sm text-neutral-900 placeholder:text-neutral-400 outline-hidden transition focus:border-[#0e7468] focus:ring-2 focus:ring-[#0e7468]/15"
                 />
-                <p className="mt-1.5 text-[11px] text-neutral-500">
+                <p className="mt-1.5 text-xs text-neutral-500">
                   {ar
                     ? "سنرسل لك رسالة واحدة فقط فور توفر هذا المقاس واللون في المخزون."
                     : "We’ll send one email the moment this exact selection is back in stock."}
@@ -316,14 +321,14 @@ export function StockNotifyDialog({
                   type="button"
                   onClick={onClose}
                   disabled={isSubmitting}
-                  className="h-11 rounded-xs border border-black/15 bg-white px-5 text-xs font-bold uppercase tracking-wider text-neutral-700 transition hover:bg-neutral-50 disabled:opacity-50"
+                  className="h-11 rounded-xs border border-black/15 bg-white px-5 text-xs font-bold tracking-wider text-neutral-700 transition hover:bg-neutral-50 disabled:opacity-50"
                 >
                   {ar ? "إلغاء" : "Cancel"}
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting || !email.trim()}
-                  className="flex h-11 items-center justify-center gap-2 rounded-xs bg-[#073b36] px-6 text-xs font-bold uppercase tracking-wider text-white shadow-xs transition hover:bg-[#0e7468] disabled:opacity-50"
+                  className="flex h-11 items-center justify-center gap-2 rounded-xs bg-[#073b36] px-6 text-xs font-bold tracking-wider text-white shadow-xs transition hover:bg-[#0e7468] disabled:opacity-50"
                 >
                   {isSubmitting ? (
                     <>
