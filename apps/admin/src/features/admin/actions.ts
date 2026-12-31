@@ -335,16 +335,23 @@ export async function setProductStatusAction(formData: FormData) {
   revalidateCatalogue(locale);
 }
 
-export async function adjustInventoryAction(formData: FormData) {
+export async function adjustStockAction(
+  _state: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
   const locale = formData.get("locale") === "ar" ? "ar" : "en";
-  const parsed = z
-    .object({
-      variantId: z.coerce.number().int().positive(),
-      onHand: z.coerce.number().int().nonnegative(),
-      reason: z.string().trim().min(3).max(240),
-    })
-    .safeParse(Object.fromEntries(formData));
-  if (!parsed.success) throw new Error("Enter valid stock and a short reason.");
+  const quantity = z.coerce.number().int().nonnegative().max(1_000_000);
+  const changes: { variantId: number; onHand: number }[] = [];
+  for (const [name, value] of formData.entries()) {
+    const variantId = Number(/^stock_(\d+)$/.exec(name)?.[1]);
+    // Untouched boxes are skipped, so a sale made meanwhile is not overwritten.
+    if (!variantId || value === formData.get(`was_${variantId}`)) continue;
+    const onHand = quantity.safeParse(value === "" ? undefined : value);
+    if (!onHand.success) {
+      return { status: "error", message: message(locale, "Enter whole numbers only.", "اكتب أرقاماً صحيحة فقط.") };
+    }
+    changes.push({ variantId, onHand: onHand.data });
+  }
 
   const { supabase } = await requireRoles([
     "warehouse",
@@ -352,13 +359,29 @@ export async function adjustInventoryAction(formData: FormData) {
     "admin",
     "super_admin",
   ]);
-  const { error } = await supabase.rpc("admin_adjust_inventory", {
-    p_variant_id: parsed.data.variantId,
-    p_new_on_hand: parsed.data.onHand,
-    p_reason: parsed.data.reason,
-  });
-  if (error) throw new Error("Unable to adjust inventory.");
+  if (!changes.length) {
+    return { status: "success", message: message(locale, "Nothing changed.", "لم يتغير شيء.") };
+  }
+  let failed = 0;
+  for (const change of changes) {
+    const { error } = await supabase.rpc("admin_adjust_inventory", {
+      p_variant_id: change.variantId,
+      p_new_on_hand: change.onHand,
+      p_reason: "Stock count updated in admin",
+    });
+    if (error) failed += 1;
+  }
   revalidateCatalogue(locale);
+  return failed
+    ? {
+        status: "error",
+        message: message(
+          locale,
+          "Some sizes were not saved. Stock cannot be lower than what is already ordered.",
+          "لم تُحفظ بعض المقاسات. لا يمكن أن يقل المخزون عن الكمية المطلوبة بالفعل.",
+        ),
+      }
+    : { status: "success", message: message(locale, "Stock saved.", "تم حفظ المخزون.") };
 }
 
 export async function updateProductAction(

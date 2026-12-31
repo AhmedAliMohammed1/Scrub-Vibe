@@ -43,6 +43,35 @@ type FetchResult =
   | { state: "locked"; order: null; lockedInfo: LockedInfo }
   | { state: "error"; order: null; lockedInfo: null };
 
+const historyNames: Record<string, [string, string]> = {
+  awaiting_payment: ["Waiting for payment", "بانتظار الدفع"],
+  payment_review: ["Checking the payment", "جارٍ مراجعة الدفع"],
+  confirmed: ["Confirmed", "تم التأكيد"],
+  processing: ["Preparing", "قيد التجهيز"],
+  ready_to_ship: ["Ready", "جاهز للشحن"],
+  shipped: ["Shipped", "تم الشحن"],
+  out_for_delivery: ["Out for delivery", "خرج للتوصيل"],
+  delivered: ["Delivered", "تم التوصيل"],
+  cancelled: ["Cancelled", "ملغي"],
+  returned: ["Returned", "تم الإرجاع"],
+  partially_returned: ["Partly returned", "تم إرجاع جزء"],
+};
+
+// Notes the database writes itself. Anything staff typed is shown as written.
+const systemNotes: Record<string, [string, string]> = {
+  "Order created after phone verification": ["Order received", "تم استلام الطلب"],
+  "COD deposit submitted for review": ["Deposit sent, waiting to be checked", "تم إرسال المقدم وبانتظار المراجعة"],
+  "Payment window expired": ["The time to pay ran out", "انتهت مهلة الدفع"],
+};
+
+function historyLabel(status: string, ar: boolean) {
+  return historyNames[status]?.[ar ? 1 : 0] ?? status.replaceAll("_", " ");
+}
+
+function systemNote(note: string, ar: boolean) {
+  return systemNotes[note]?.[ar ? 1 : 0] ?? note;
+}
+
 function storedToken(orderNumber: string) {
   try {
     const saved = JSON.parse(
@@ -895,7 +924,7 @@ export function OrderTracker({
               className="border-s-2 border-[#0e7468] ps-4 text-xs"
             >
               <strong className="block font-bold text-[var(--text-strong)]">
-                {entry.status.replaceAll("_", " ")}
+                {historyLabel(entry.status, ar)}
               </strong>
               <p className="mt-1 text-xs text-[var(--text-muted)]">
                 {new Intl.DateTimeFormat(locale, {
@@ -905,7 +934,7 @@ export function OrderTracker({
               </p>
               {entry.note && (
                 <p className="mt-1.5 text-xs text-[var(--text-strong)]">
-                  {entry.note}
+                  {systemNote(entry.note, ar)}
                 </p>
               )}
             </li>

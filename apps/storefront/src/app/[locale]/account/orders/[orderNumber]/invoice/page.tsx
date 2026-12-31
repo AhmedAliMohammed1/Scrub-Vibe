@@ -4,6 +4,24 @@ import { isLocale } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
 import { requireUser } from "@/server/auth/roles";
 
+// Database codes in everyday words for the printed invoice.
+const paymentText: Record<string, [string, string]> = {
+  cod: ["Cash on delivery", "الدفع عند الاستلام"],
+  vodafone_cash: ["Vodafone Cash", "فودافون كاش"],
+  instapay: ["InstaPay", "إنستاباي"],
+  paymob: ["Card", "بطاقة"],
+  pending: ["Not paid yet", "لم يتم الدفع بعد"],
+  proof_submitted: ["Receipt under review", "الإيصال قيد المراجعة"],
+  paid: ["Paid", "مدفوع"],
+  partially_refunded: ["Partly refunded", "مسترد جزئياً"],
+  rejected: ["Receipt rejected", "الإيصال مرفوض"],
+  failed: ["Payment failed", "فشل الدفع"],
+  cod_due: ["Balance due on delivery", "الباقي عند الاستلام"],
+  cod_collected: ["Cash collected", "تم تحصيل المبلغ"],
+  refunded: ["Refunded", "تم رد المبلغ"],
+};
+const paymentWords = (code: string, ar: boolean) => paymentText[code]?.[ar ? 1 : 0] ?? code.replaceAll("_", " ");
+
 export default async function InvoicePage({
   params,
 }: {
@@ -70,8 +88,7 @@ export default async function InvoicePage({
           </h2>
           <p className="mt-2 text-sm leading-6">{address}</p>
           <p className="mt-2 text-xs text-neutral-500">
-            {order.payment_method.replaceAll("_", " ")} ·{" "}
-            {order.payment_status.replaceAll("_", " ")}
+            {paymentWords(order.payment_method, ar)} · {paymentWords(order.payment_status, ar)}
           </p>
         </div>
       </section>
@@ -80,9 +97,9 @@ export default async function InvoicePage({
           <thead>
             <tr className="border-b border-black/20 text-xs text-neutral-500">
               <th className="py-4 text-start">{ar ? "المنتج" : "Item"}</th>
-              <th className="py-4 text-center">{ar ? "الكمية" : "Qty"}</th>
-              <th className="py-4 text-end">{ar ? "السعر" : "Price"}</th>
-              <th className="py-4 text-end">{ar ? "الإجمالي" : "Total"}</th>
+              <th className="px-2 py-4 text-center">{ar ? "الكمية" : "Qty"}</th>
+              <th className="py-4 ps-4 text-end">{ar ? "السعر" : "Price"}</th>
+              <th className="py-4 ps-4 text-end">{ar ? "الإجمالي" : "Total"}</th>
             </tr>
           </thead>
           <tbody>
@@ -97,11 +114,11 @@ export default async function InvoicePage({
                     {item.sku}
                   </small>
                 </td>
-                <td className="py-4 text-center">{item.quantity}</td>
-                <td className="py-4 text-end">
+                <td className="px-2 py-4 text-center">{item.quantity}</td>
+                <td className="py-4 ps-4 text-end">
                   {formatMoney(item.unit_price_minor, locale)}
                 </td>
-                <td className="py-4 text-end font-bold">
+                <td className="py-4 ps-4 text-end font-bold">
                   {formatMoney(
                     item.line_total_minor ??
                       item.unit_price_minor * item.quantity,

@@ -56,6 +56,7 @@ export default async function AdminEditProductPage({
           ),
           product_variants(
             id, sku, is_active,
+            product_variant_values(option_value_id),
             inventory(on_hand, reserved, low_stock_threshold)
           )
         `,

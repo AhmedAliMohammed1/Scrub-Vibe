@@ -1,4 +1,4 @@
-import { storefrontUrl } from "@/lib/application-urls";
+import { Fold, PageHeader } from "@/components/admin/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
@@ -105,82 +105,138 @@ export default async function AdminDiscountsPage({
 
   return (
     <main className="min-w-0">
-      <header className="border-b border-[var(--border-subtle)] bg-white">
-        <div className="mx-auto max-w-7xl px-5 py-4 md:px-8 md:py-5">
-          <div className="flex flex-wrap items-end justify-between gap-5">
-            <div>
-              <p className="eyebrow text-[#0e7468]">
-                SCRUB VIBE · GROWTH CONTROL
-              </p>
-              <h1 className="mt-1 font-serif text-2xl md:text-3xl">
-                {ar ? "الخصومات والحملات" : "Discounts & campaigns"}
-              </h1>
-              <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--text-muted)]">
-                {ar
-                  ? "أنشئ حملات قابلة للقياس وأكواد خصم آمنة بحدود وجدولة وميزانيات واضحة."
-                  : "Create measurable campaigns and secure discount codes with schedules, limits and controlled budgets."}
-              </p>
-            </div>
-            <div className="flex gap-2">
-              <a
-                href={storefrontUrl(locale, "/checkout")}
-                className="inline-flex min-h-11 items-center rounded-full border border-[var(--border-control)] px-5 text-sm font-bold"
-              >
-                {ar ? "اختبار الكود" : "Test at checkout"}
-              </a>
-            </div>
-          </div>
-        </div>
-      </header>
+      <div className="mx-auto max-w-5xl px-4 pt-5 md:px-8">
+        <PageHeader title={ar ? "أكواد الخصم" : "Discounts"} hint={ar ? "الكود الذي يكتبه العميل عند الدفع ليحصل على خصم." : "A code the customer types at checkout to pay less."} />
+      </div>
 
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-5 md:px-8">
-        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          <Metric
-            icon={BarChart3}
-            label={ar ? "الحملات النشطة" : "Active campaigns"}
-            value={String(activeCampaigns)}
+      <div className="mx-auto grid max-w-5xl gap-4 px-4 py-5 md:px-8">
+        <Fold title={ar ? "أضف كود خصم" : "New discount code"} hint={ar ? "اختر الكود والخصم ثم احفظ." : "Choose the word and how much it takes off."}>
+          <DiscountCodeForm locale={locale} campaigns={campaigns} />
+        </Fold>
+
+        <section>
+          <h2 className="font-serif text-xl md:text-2xl">{ar ? "أكوادك" : "Your codes"}</h2>
+          <PaginationNav
+            locale={locale}
+            pathname={`/${locale}/admin/discounts`}
+            searchParams={query}
+            currentPage={pagedCodes.pagination.currentPage}
+            totalItems={codes.length}
+            pageSize={RECORDS_PER_PAGE}
+            pageParam="codePage"
+            anchor="discount-code-list"
+            itemLabel={{ en: "codes", ar: "كود" }}
+            className="mt-5"
           />
-          <Metric
-            icon={BadgePercent}
-            label={ar ? "الأكواد المتاحة" : "Available codes"}
-            value={String(activeCodes)}
-          />
-          <Metric
-            icon={TicketCheck}
-            label={ar ? "مرات الاستخدام" : "Redemptions"}
-            value={redemptions.length.toLocaleString(locale)}
-          />
-          <Metric
-            icon={CircleDollarSign}
-            label={ar ? "تكلفة الخصومات" : "Discount spend"}
-            value={formatMoney(discountSpend, locale)}
-          />
-          <Metric
-            icon={CircleDollarSign}
-            label={
-              ar
-                ? "قيمة الطلبات باستخدام الأكواد"
-                : "Code-attributed order value"
-            }
-            value={formatMoney(attributedRevenue, locale)}
+          <div id="discount-code-list" className="mt-5 grid scroll-mt-6 gap-4">
+            {pagedCodes.items.map((code) => {
+              const used = code.discount_redemptions.length;
+              const spent = code.discount_redemptions.reduce(
+                (sum, item) => sum + item.discount_minor,
+                0,
+              );
+              return (
+                <article
+                  key={code.id}
+                  className="border border-black/10 bg-white p-5 md:p-6"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-mono text-2xl font-bold">
+                          {code.code}
+                        </h3>
+                        <Tag>
+                          {code.is_active
+                            ? ar
+                              ? "نشط"
+                              : "Active"
+                            : ar
+                              ? "متوقف"
+                              : "Paused"}
+                        </Tag>
+                      </div>
+                      <p className="mt-2 text-xs text-neutral-500">
+                        {code.discount_campaigns
+                          ? ar
+                            ? code.discount_campaigns.name_ar
+                            : code.discount_campaigns.name_en
+                          : ar
+                            ? "بدون حملة"
+                            : "Standalone code"}{" "}
+                        ·{" "}
+                        {code.discount_type === "percentage"
+                          ? `${code.value / 100}%`
+                          : formatMoney(code.value, locale)}
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-3 gap-5 text-end text-xs">
+                      <Stat
+                        label={ar ? "استخدام" : "Uses"}
+                        value={`${used}${code.usage_limit ? ` / ${code.usage_limit}` : ""}`}
+                      />
+                      <Stat
+                        label={ar ? "لكل عميل" : "Per customer"}
+                        value={String(code.per_customer_limit)}
+                      />
+                      <Stat
+                        label={ar ? "إجمالي الخصم" : "Discount given"}
+                        value={formatMoney(spent, locale)}
+                      />
+                    </div>
+                  </div>
+                  <p className="mt-4 text-xs text-neutral-500">
+                    {ar ? "حد الطلب" : "Minimum order"}:{" "}
+                    {formatMoney(code.minimum_subtotal_minor, locale)}
+                    {code.maximum_discount_minor
+                      ? ` · ${ar ? "أقصى خصم" : "Maximum discount"}: ${formatMoney(code.maximum_discount_minor, locale)}`
+                      : ""}
+                    {code.starts_on || code.ends_on
+                      ? ` · ${code.starts_on ?? "…"} → ${code.ends_on ?? "…"}`
+                      : ""}
+                  </p>
+                  <details className="mt-4 border-t border-black/10 pt-4">
+                    <summary className="cursor-pointer text-xs font-bold">
+                      {ar ? "تعديل الكود" : "Edit code"}
+                    </summary>
+                    <div className="mt-4">
+                      <DiscountCodeForm
+                        locale={locale}
+                        campaigns={campaigns}
+                        discountCode={code}
+                      />
+                    </div>
+                  </details>
+                </article>
+              );
+            })}
+          </div>
+          {!codes.length && (
+            <Empty>
+              {ar ? "لا توجد أكواد خصم بعد." : "No discount codes yet."}
+            </Empty>
+          )}
+          <PaginationNav
+            locale={locale}
+            pathname={`/${locale}/admin/discounts`}
+            searchParams={query}
+            currentPage={pagedCodes.pagination.currentPage}
+            totalItems={codes.length}
+            pageSize={RECORDS_PER_PAGE}
+            pageParam="codePage"
+            anchor="discount-code-list"
+            itemLabel={{ en: "codes", ar: "كود" }}
+            hideWhenSinglePage
+            className="mt-5"
           />
         </section>
-
-        <section className="grid gap-6 xl:grid-cols-2">
-          <div>
-            <h2 className="mb-3 font-serif text-xl md:text-2xl">
-              {ar ? "إنشاء حملة" : "Create a campaign"}
-            </h2>
+        <Fold
+          title={ar ? "الحملات" : "Campaigns"}
+          hint={ar ? "اختياري: لتجميع الأكواد وتحديد ميزانية." : "Optional: group codes together and give them a budget."}
+          open={query.campaignPage !== undefined}
+        >
+          <div className="grid gap-6">
             <CampaignForm locale={locale} today={today} />
-          </div>
-          <div>
-            <h2 className="mb-3 font-serif text-xl md:text-2xl">
-              {ar ? "إنشاء كود خصم" : "Create a discount code"}
-            </h2>
-            <DiscountCodeForm locale={locale} campaigns={campaigns} />
-          </div>
-        </section>
-
         <section>
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
@@ -342,127 +398,43 @@ export default async function AdminDiscountsPage({
           />
         </section>
 
-        <section>
-          <p className="eyebrow text-[#0e7468]">
-            {ar ? "الأكواد" : "DISCOUNT CODES"}
-          </p>
-          <h2 className="mt-2 font-serif text-xl md:text-2xl">
-            {ar ? "الاستخدام والحدود" : "Usage & limits"}
-          </h2>
-          <PaginationNav
-            locale={locale}
-            pathname={`/${locale}/admin/discounts`}
-            searchParams={query}
-            currentPage={pagedCodes.pagination.currentPage}
-            totalItems={codes.length}
-            pageSize={RECORDS_PER_PAGE}
-            pageParam="codePage"
-            anchor="discount-code-list"
-            itemLabel={{ en: "codes", ar: "كود" }}
-            className="mt-5"
-          />
-          <div id="discount-code-list" className="mt-5 grid scroll-mt-6 gap-4">
-            {pagedCodes.items.map((code) => {
-              const used = code.discount_redemptions.length;
-              const spent = code.discount_redemptions.reduce(
-                (sum, item) => sum + item.discount_minor,
-                0,
-              );
-              return (
-                <article
-                  key={code.id}
-                  className="border border-black/10 bg-white p-5 md:p-6"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-mono text-2xl font-bold">
-                          {code.code}
-                        </h3>
-                        <Tag>
-                          {code.is_active
-                            ? ar
-                              ? "نشط"
-                              : "Active"
-                            : ar
-                              ? "متوقف"
-                              : "Paused"}
-                        </Tag>
-                      </div>
-                      <p className="mt-2 text-xs text-neutral-500">
-                        {code.discount_campaigns
-                          ? ar
-                            ? code.discount_campaigns.name_ar
-                            : code.discount_campaigns.name_en
-                          : ar
-                            ? "بدون حملة"
-                            : "Standalone code"}{" "}
-                        ·{" "}
-                        {code.discount_type === "percentage"
-                          ? `${code.value / 100}%`
-                          : formatMoney(code.value, locale)}
-                      </p>
-                    </div>
-                    <div className="grid grid-cols-3 gap-5 text-end text-xs">
-                      <Stat
-                        label={ar ? "استخدام" : "Uses"}
-                        value={`${used}${code.usage_limit ? ` / ${code.usage_limit}` : ""}`}
-                      />
-                      <Stat
-                        label={ar ? "لكل عميل" : "Per customer"}
-                        value={String(code.per_customer_limit)}
-                      />
-                      <Stat
-                        label={ar ? "إجمالي الخصم" : "Discount given"}
-                        value={formatMoney(spent, locale)}
-                      />
-                    </div>
-                  </div>
-                  <p className="mt-4 text-xs text-neutral-500">
-                    {ar ? "حد الطلب" : "Minimum order"}:{" "}
-                    {formatMoney(code.minimum_subtotal_minor, locale)}
-                    {code.maximum_discount_minor
-                      ? ` · ${ar ? "أقصى خصم" : "Maximum discount"}: ${formatMoney(code.maximum_discount_minor, locale)}`
-                      : ""}
-                    {code.starts_on || code.ends_on
-                      ? ` · ${code.starts_on ?? "…"} → ${code.ends_on ?? "…"}`
-                      : ""}
-                  </p>
-                  <details className="mt-4 border-t border-black/10 pt-4">
-                    <summary className="cursor-pointer text-xs font-bold">
-                      {ar ? "تعديل الكود" : "Edit code"}
-                    </summary>
-                    <div className="mt-4">
-                      <DiscountCodeForm
-                        locale={locale}
-                        campaigns={campaigns}
-                        discountCode={code}
-                      />
-                    </div>
-                  </details>
-                </article>
-              );
-            })}
           </div>
-          {!codes.length && (
-            <Empty>
-              {ar ? "لا توجد أكواد خصم بعد." : "No discount codes yet."}
-            </Empty>
-          )}
-          <PaginationNav
-            locale={locale}
-            pathname={`/${locale}/admin/discounts`}
-            searchParams={query}
-            currentPage={pagedCodes.pagination.currentPage}
-            totalItems={codes.length}
-            pageSize={RECORDS_PER_PAGE}
-            pageParam="codePage"
-            anchor="discount-code-list"
-            itemLabel={{ en: "codes", ar: "كود" }}
-            hideWhenSinglePage
-            className="mt-5"
+        </Fold>
+
+        <Fold title={ar ? "الأرقام" : "Numbers"} hint={ar ? "كم مرة استُخدمت الأكواد وكم كلفت." : "How often codes were used and what they cost."}>
+        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          <Metric
+            icon={BarChart3}
+            label={ar ? "الحملات النشطة" : "Active campaigns"}
+            value={String(activeCampaigns)}
+          />
+          <Metric
+            icon={BadgePercent}
+            label={ar ? "الأكواد المتاحة" : "Available codes"}
+            value={String(activeCodes)}
+          />
+          <Metric
+            icon={TicketCheck}
+            label={ar ? "مرات الاستخدام" : "Redemptions"}
+            value={redemptions.length.toLocaleString(locale)}
+          />
+          <Metric
+            icon={CircleDollarSign}
+            label={ar ? "تكلفة الخصومات" : "Discount spend"}
+            value={formatMoney(discountSpend, locale)}
+          />
+          <Metric
+            icon={CircleDollarSign}
+            label={
+              ar
+                ? "قيمة الطلبات باستخدام الأكواد"
+                : "Code-attributed order value"
+            }
+            value={formatMoney(attributedRevenue, locale)}
           />
         </section>
+
+        </Fold>
       </div>
     </main>
   );

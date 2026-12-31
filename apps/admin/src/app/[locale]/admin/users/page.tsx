@@ -1,7 +1,8 @@
+import { PageHeader } from "@/components/admin/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Search, ShieldCheck, Users } from "lucide-react";
+import { Search, Users } from "lucide-react";
 import { isLocale } from "@/lib/i18n";
 import { requireRoles } from "@/server/auth/roles";
 import { directorySchema } from "@/features/admin/user-roles/model";
@@ -42,27 +43,10 @@ export default async function UserRolesPage({
 
   return (
     <main className="mx-auto max-w-[1440px] px-4 py-5 md:px-8">
-      <header className="mb-8 flex flex-wrap items-start justify-between gap-5 border-b border-[var(--border-subtle)] pb-8">
-        <div>
-          <p className="eyebrow text-[var(--brand-700)]">
-            {ar
-              ? "سكراب فايب / إدارة الوصول"
-              : "SCRUB VIBE / ACCESS MANAGEMENT"}
-          </p>
-          <h1 className="mt-3 font-serif text-xl md:text-2xl">
-            {ar ? "المستخدمون والصلاحيات" : "Users & roles"}
-          </h1>
-          <p className="mt-4 max-w-xl text-sm text-[var(--text-muted)]">
-            {ar
-              ? "امنح كل فرد الصلاحيات المناسبة لدوره. إدارة الصلاحيات متاحة للمدير العام فقط."
-              : "Give each person the access their work needs. Only super admins can manage user roles."}
-          </p>
-        </div>
-        <span className="inline-flex min-h-11 items-center gap-2 border border-[var(--brand-700)] bg-[var(--brand-surface)] px-4 py-2 text-sm font-semibold text-[var(--brand-700)]">
-          <ShieldCheck size={18} aria-hidden="true" />
-          {ar ? "المدير العام فقط" : "Super admin only"}
-        </span>
-      </header>
+      <PageHeader
+        title={ar ? "صلاحيات الفريق" : "Team access"}
+        hint={ar ? "اختر ما يمكن لكل شخص فعله. للمدير العام فقط." : "Choose what each person can do. Super admins only."}
+      />
       <section
         aria-label={ar ? "البحث في المستخدمين" : "Find users"}
         className="mb-7 border border-[var(--border-subtle)] bg-white p-5 md:p-6"

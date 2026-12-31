@@ -14,6 +14,14 @@ import {
   Sparkles,
   Users,
   Plus,
+  CheckCircle2,
+  ChevronRight,
+  ImageIcon,
+  MessageSquareText,
+  Receipt,
+  TriangleAlert,
+  Truck,
+  Undo2,
 } from "lucide-react";
 import { notFound } from "next/navigation";
 import {
@@ -24,6 +32,8 @@ import {
 } from "@/features/admin/product-list";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { requireRoles } from "@/server/auth/roles";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { Fold, PageHeader } from "@/components/admin/ui";
 
 export const metadata: Metadata = {
   title: "Admin dashboard | Scrub Vibe",
@@ -99,11 +109,16 @@ export default async function AdminPage({
     query.period === "7" || query.period === "90" ? Number(query.period) : 30;
   const { supabase } = await requireRoles(["admin", "super_admin"]);
 
+  const admin = createAdminClient();
   const [
     productsResult,
     analyticsResult,
     customerResult,
     subscriberResult,
+    receipts,
+    toShip,
+    returns,
+    reviews,
   ] = await Promise.all([
     supabase
       .from("products")
@@ -115,6 +130,23 @@ export default async function AdminPage({
       .from("newsletter_subscribers")
       .select("id", { count: "exact", head: true })
       .eq("is_active", true),
+    admin
+      .from("orders")
+      .select("id", { count: "exact", head: true })
+      .eq("payment_status", "proof_submitted")
+      .neq("status", "cancelled"),
+    admin
+      .from("orders")
+      .select("id", { count: "exact", head: true })
+      .in("status", ["confirmed", "processing", "ready_to_ship"]),
+    admin
+      .from("return_requests")
+      .select("id", { count: "exact", head: true })
+      .not("status", "in", "(completed,rejected,cancelled)"),
+    admin
+      .from("product_reviews")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "pending"),
   ]);
 
   if (productsResult.error) {
@@ -137,20 +169,72 @@ export default async function AdminPage({
   return (
     <main className="min-w-0">
       <div className="mx-auto grid min-w-0 max-w-[1400px] gap-6 px-4 py-5 lg:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="font-serif text-2xl md:text-3xl">{ar ? "لوحة الإدارة" : "Overview"}</h1>
-          <div className="flex flex-wrap gap-2">
-            <Link href={`/${locale}/admin/orders` as Route} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--border-control)] bg-white px-5 text-sm font-bold">
-              <ShoppingBag size={17} aria-hidden="true" />
-              {ar ? "الطلبات" : "Orders"}
+        <PageHeader
+          title={ar ? "المطلوب منك الآن" : "What needs you now"}
+          hint={ar ? "اضغط على أي سطر لتفتحه." : "Tap a line to open it."}
+        />
+
+        <TodoList
+          locale={locale}
+          items={[
+            {
+              count: receipts.count ?? 0,
+              href: "/orders?status=receipts",
+              label: ar ? "إيصالات دفع تنتظر موافقتك" : "Payment receipts to check",
+              icon: Receipt,
+            },
+            {
+              count: toShip.count ?? 0,
+              href: "/orders?status=to_ship",
+              label: ar ? "طلبات للتجهيز والشحن" : "Orders to pack and send",
+              icon: Truck,
+            },
+            {
+              count: returns.count ?? 0,
+              href: "/commercial",
+              label: ar ? "طلبات استرجاع مفتوحة" : "Returns waiting for you",
+              icon: Undo2,
+            },
+            {
+              count: reviews.count ?? 0,
+              href: "/reviews?status=pending",
+              label: ar ? "تقييمات تنتظر النشر" : "Reviews to approve",
+              icon: MessageSquareText,
+            },
+            {
+              count: catalogue.lowStockVariants,
+              href: "/products?status=low",
+              label: ar ? "مقاسات قاربت على النفاد" : "Sizes running out",
+              icon: TriangleAlert,
+            },
+          ]}
+        />
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          {([
+            ["/products/new", ar ? "أضف منتجاً" : "Add a product", Plus],
+            ["/orders", ar ? "كل الطلبات" : "See all orders", ShoppingBag],
+            ["/banners", ar ? "غيّر صورة الواجهة" : "Change the home photo", ImageIcon],
+          ] as const).map(([path, label, Icon]) => (
+            <Link
+              key={path}
+              href={`/${locale}/admin${path}` as Route}
+              className="flex min-h-16 items-center gap-3 rounded-xs border border-[var(--border-subtle)] bg-white px-4 text-base font-bold hover:border-[#0e7468]"
+            >
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#dce9e5] text-[#073b36]">
+                <Icon size={20} aria-hidden="true" />
+              </span>
+              {label}
             </Link>
-            <Link href={`/${locale}/admin/products/new` as Route} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#073b36] px-5 text-sm font-bold text-white hover:bg-[#0e7468]">
-              <Plus size={17} aria-hidden="true" />
-              {ar ? "منتج جديد" : "New product"}
-            </Link>
-          </div>
+          ))}
         </div>
 
+        <Fold
+          title={ar ? "الزوار والأرقام" : "Visitors and numbers"}
+          hint={ar ? "افتحها عندما تريد معرفة أداء المتجر." : "Open when you want to see how the shop is doing."}
+          open={query.period !== undefined}
+        >
+          <div className="grid min-w-0 gap-6">
         <section>
           <SectionHeading
             eyebrow={ar ? "نظرة عامة" : "PERFORMANCE OVERVIEW"}
@@ -374,8 +458,44 @@ export default async function AdminPage({
             </p>
           </div>
         </section>
+          </div>
+        </Fold>
       </div>
     </main>
+  );
+}
+
+function TodoList({
+  locale,
+  items,
+}: {
+  locale: Locale;
+  items: { count: number; href: string; label: string; icon: typeof Plus }[];
+}) {
+  const waiting = items.filter((item) => item.count > 0);
+  if (!waiting.length)
+    return (
+      <p className="flex min-h-20 items-center gap-3 rounded-xs border border-emerald-200 bg-emerald-50 px-4 text-base font-bold text-emerald-900">
+        <CheckCircle2 size={24} aria-hidden="true" />
+        {locale === "ar" ? "كل شيء تمام. لا يوجد ما ينتظرك." : "All done. Nothing is waiting for you."}
+      </p>
+    );
+  return (
+    <ul className="grid gap-3">
+      {waiting.map(({ count, href, label, icon: Icon }) => (
+        <li key={href}>
+          <Link
+            href={`/${locale}/admin${href}` as Route}
+            className="flex min-h-18 items-center gap-4 rounded-xs border border-amber-300 bg-amber-50 px-4 py-3 hover:border-amber-500"
+          >
+            <Icon size={22} aria-hidden="true" className="shrink-0 text-amber-800" />
+            <span className="min-w-0 flex-1 text-base font-bold">{label}</span>
+            <strong className="font-serif text-3xl">{count}</strong>
+            <ChevronRight size={20} aria-hidden="true" className="shrink-0 rtl:-scale-x-100" />
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 

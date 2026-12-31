@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui";
 import { storefrontUrl } from "@/lib/application-urls";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
@@ -5,8 +6,6 @@ import {
   BadgeCheck,
   MessageSquareText,
   Sparkles,
-  Star,
-  ThumbsUp,
 } from "lucide-react";
 import { notFound } from "next/navigation";
 import { PaginationNav } from "@/components/ui/pagination-nav";
@@ -135,86 +134,15 @@ export default async function AdminReviewsPage({
           : "Pending";
 
   return (
-    <main className="mx-auto max-w-[1500px] px-4 py-8 sm:px-6 md:px-8 lg:py-12">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <p className="text-xs font-bold text-[#0e7468]">
-            {ar ? "الثقة وصوت العميل" : "TRUST & CUSTOMER VOICE"}
-          </p>
-          <h1 className="mt-2 font-serif text-3xl text-[#092f2b] sm:text-4xl">
-            {ar ? "تقييمات المنتجات" : "Product reviews"}
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-neutral-600">
-            {ar
-              ? "راجع الآراء الموثّقة، انشر المحتوى المفيد، واستخدم مؤشرات المقاس والتوصية لتحسين المنتجات والتسويق."
-              : "Moderate verified feedback and use fit, rating and recommendation signals to improve products and campaigns."}
-          </p>
-        </div>
-        <Link
-          href={`/${locale}/admin` as Route}
-          className="inline-flex min-h-11 w-fit items-center rounded-xs border border-[#0e7468]/30 px-5 text-sm font-bold text-[#0e7468] hover:bg-white"
-        >
-          {ar ? "العودة للرئيسية" : "Back to overview"}
-        </Link>
-      </div>
-
-      <section
-        className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-6"
-        aria-label={ar ? "ملخص التقييمات" : "Review summary"}
-      >
-        {[
-          [
-            MessageSquareText,
-            ar ? "الإجمالي" : "Total",
-            Number(summary?.total_count ?? 0),
-          ],
-          [
-            Sparkles,
-            ar ? "بانتظار المراجعة" : "Pending",
-            Number(summary?.pending_count ?? 0),
-          ],
-          [
-            BadgeCheck,
-            ar ? "منشور" : "Published",
-            Number(summary?.approved_count ?? 0),
-          ],
-          [
-            Star,
-            ar ? "متوسط النجوم" : "Avg. rating",
-            Number(summary?.average_rating ?? 0).toFixed(1),
-          ],
-          [
-            ThumbsUp,
-            ar ? "نسبة التوصية" : "Recommend",
-            `${Number(summary?.recommend_percentage ?? 0)}%`,
-          ],
-          [
-            MessageSquareText,
-            ar ? "آخر 30 يوماً" : "Last 30 days",
-            Number(summary?.recent_count ?? 0),
-          ],
-        ].map(([Icon, label, value]) => {
-          const StatIcon = Icon as typeof Star;
-          return (
-            <div
-              key={String(label)}
-              className="rounded-xs border border-black/6 bg-white p-4 shadow-sm"
-            >
-              <StatIcon
-                size={17}
-                className="text-[#0e7468]"
-                aria-hidden="true"
-              />
-              <strong className="mt-3 block text-2xl text-[#092f2b]">
-                {value as string | number}
-              </strong>
-              <span className="mt-1 block text-xs font-bold text-neutral-500">
-                {label as string}
-              </span>
-            </div>
-          );
-        })}
-      </section>
+    <main className="mx-auto w-full min-w-0 max-w-5xl px-4 py-5 md:px-8">
+      <PageHeader
+        title={ar ? "التقييمات" : "Reviews"}
+        hint={
+          ar
+            ? `${Number(summary?.pending_count ?? 0)} بانتظارك · ${Number(summary?.approved_count ?? 0)} منشور · متوسط ${Number(summary?.average_rating ?? 0).toFixed(1)} من 5`
+            : `${Number(summary?.pending_count ?? 0)} waiting for you · ${Number(summary?.approved_count ?? 0)} published · ${Number(summary?.average_rating ?? 0).toFixed(1)} out of 5`
+        }
+      />
 
       <form
         method="get"

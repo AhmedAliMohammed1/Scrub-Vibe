@@ -29,7 +29,7 @@ describe("mobile layout regressions", () => {
     ).toHaveClass("hidden", "lg:flex");
     expect(
       screen.getByRole("navigation", { name: "Admin mobile navigation" }),
-    ).toHaveClass("overflow-x-auto", "lg:hidden");
+    ).toHaveClass("fixed", "bottom-0", "lg:hidden");
     expect(screen.getByRole("link", { name: "View store" })).toHaveClass(
       "min-h-11",
     );

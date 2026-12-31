@@ -1,3 +1,4 @@
+import { Fold, PageHeader } from "@/components/admin/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n";
@@ -8,7 +9,7 @@ import { HeroImageCard } from "@/features/cms/hero-image-card";
 import { getBannerStatus } from "@/features/cms/types";
 
 export const metadata: Metadata = {
-  title: "Storefront Banners & Merchandising | Scrub Vibe Admin",
+  title: "Shop page | Scrub Vibe Admin",
   robots: { index: false, follow: false },
 };
 
@@ -28,33 +29,18 @@ export default async function AdminBannersPage({
 
   return (
     <main className="min-w-0">
-      {/* Admin Header */}
-      <section className="border-b border-[var(--border-subtle)] bg-white">
-        <div className="mx-auto max-w-[1600px] px-5 py-4 md:px-8 md:py-5">
-          <div className="flex flex-wrap items-end justify-between gap-6">
-            <div>
-              <p className="eyebrow text-[#0e7468]">
-                SCRUB VIBE · MERCHANDISING CMS
-              </p>
-              <h1 className="mt-1 font-serif text-2xl md:text-3xl">
-                {ar ? "إدارة البانرات والعروض" : "Banners & merchandising"}
-              </h1>
-              <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--text-muted)]">
-                {ar
-                  ? "تحكم في شريط الإعلانات، وبانرات الواجهة الرئيسية، والأقسام الترويجية مع إمكانية الجدولة واختيار الألوان والصور دون الحاجة لتحديث الكود."
-                  : "Manage announcement tickers, hero carousels, and editorial promo sections with custom colors, images, and scheduling without code redeployments."}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Main CMS Workspace */}
-      <div className="mx-auto max-w-[1600px] px-4 py-5 md:px-8">
-        <div className="mb-8">
-          <HeroImageCard locale={locale} banner={hero} />
-        </div>
-        <AdminBannersManager initialBanners={banners} locale={locale} />
+      <div className="mx-auto grid max-w-5xl gap-4 px-4 py-5 md:px-8">
+        <PageHeader
+          title={ar ? "صفحة المتجر" : "Shop page"}
+          hint={ar ? "الصورة والرسائل التي يراها العملاء أولاً." : "The picture and messages customers see first."}
+        />
+        <HeroImageCard locale={locale} banner={hero} />
+        <Fold
+          title={ar ? "شريط الإعلان والنافذة المنبثقة وكل البانرات" : "Announcement bar, pop-up and all banners"}
+          hint={ar ? "لإضافة إعلان أو عرض أو تعديله أو إيقافه." : "Add, change or switch off a message or offer."}
+        >
+          <AdminBannersManager initialBanners={banners} locale={locale} />
+        </Fold>
       </div>
     </main>
   );

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/admin/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n";
@@ -28,26 +29,12 @@ export default async function AdminCategoriesPage({
 
   return (
     <main className="min-w-0">
-      {/* Admin Header */}
-      <section className="border-b border-[var(--border-subtle)] bg-white">
-        <div className="mx-auto max-w-[1600px] px-5 py-4 md:px-8 md:py-5">
-          <div className="flex flex-wrap items-end justify-between gap-6">
-            <div>
-              <p className="eyebrow text-[#0e7468]">
-                SCRUB VIBE · CATALOG TAXONOMY
-              </p>
-              <h1 className="mt-1 font-serif text-2xl md:text-3xl">
-                {ar ? "إدارة الأقسام والتصنيفات" : "Category Management"}
-              </h1>
-              <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--text-muted)]">
-                {ar
-                  ? "أنشئ وخصص أقسام المتجر الطبية، وتحكم في معرفاتها وترتيب ظهورها وحالة تفعيلها في واجهة المتجر واستمارات المنتجات."
-                  : "Create and customize medical scrub catalog categories, configure bilingual naming, URL slugs, display ordering, and visibility across storefront and product editors."}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <div className="mx-auto max-w-5xl px-4 pt-5 md:px-8">
+        <PageHeader
+          title={ar ? "الأقسام" : "Categories"}
+          hint={ar ? "المجموعات التي يتصفح بها العملاء المتجر." : "The groups customers browse the shop by."}
+        />
+      </div>
 
       {/* Main Content Shell */}
       <div className="mx-auto max-w-[1600px] px-4 py-5 md:px-8">

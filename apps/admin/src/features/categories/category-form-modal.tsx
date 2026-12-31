@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useKeptForm } from "@/lib/use-kept-form";
 import { useDialogFocus } from "@/components/ui/use-dialog-focus";
 import { X, Loader2 } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
@@ -34,12 +35,14 @@ export function CategoryFormModal({
   const isEditing = Boolean(category);
   const actionToUse = isEditing ? updateCategoryAction : createCategoryAction;
 
-  const [state, formAction, isPending] = useActionState(
+  const [state, formAction, isPending, keepTyped] = useKeptForm(
     actionToUse,
     initialState,
   );
+  // The web address is made from the English name, and never changes afterwards.
+  const [slug, setSlug] = useState(category?.slug ?? "");
   const modalRef = useRef<HTMLDivElement>(null);
-  const slugInputRef = useRef<HTMLInputElement>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
 
   const focusRef = useRef<HTMLDivElement>(null);
   useDialogFocus(focusRef, isOpen);
@@ -59,7 +62,7 @@ export function CategoryFormModal({
   useEffect(() => {
     if (isOpen) {
       setTimeout(() => {
-        slugInputRef.current?.focus();
+        nameInputRef.current?.focus();
       }, 50);
     }
   }, [isOpen]);
@@ -131,43 +134,47 @@ export function CategoryFormModal({
           </div>
         )}
 
-        <form action={formAction} className="mt-6 space-y-5">
+        <form action={formAction} ref={keepTyped} className="mt-6 space-y-5">
           <input type="hidden" name="locale" value={locale} />
           {isEditing && category && (
             <input type="hidden" name="id" value={category.id} />
           )}
 
-          {/* Slug */}
-          <div>
-            <label
-              htmlFor="category-slug"
-              className="block text-xs font-bold text-[var(--text-strong)]"
-            >
-              {ar ? "المعرّف (Slug)" : "URL Slug"}
-              <span className="text-red-500 ms-1">*</span>
-            </label>
-            <input
-              ref={slugInputRef}
-              id="category-slug"
-              name="slug"
-              type="text"
-              required
-              defaultValue={category?.slug ?? ""}
-              placeholder="e.g. scrub-sets, lab-coats, accessories"
-              pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$"
-              className="mt-2 block w-full rounded-xs border border-[var(--border-control)] bg-white px-3.5 py-2.5 text-xs text-[var(--text-strong)] outline-hidden transition focus:border-[var(--brand-700)] focus:ring-2 focus:ring-[var(--brand-700)]/20"
-            />
-            <p className="mt-1 text-xs text-[var(--text-muted)]">
-              {ar
-                ? "أحرف إنجليزية صغيرة وأرقام وشرطات فقط بدون مسافات."
-                : "Lowercase letters, numbers, and hyphens only (e.g. lab-coats)."}
-            </p>
-            {state.fieldErrors?.slug && (
-              <p className="mt-1 text-xs font-semibold text-red-600">
-                {state.fieldErrors.slug[0]}
+          {/* Web address: only asked for when the automatic one is refused */}
+          {state.fieldErrors?.slug ? (
+            <div>
+              <label
+                htmlFor="category-slug"
+                className="block text-xs font-bold text-[var(--text-strong)]"
+              >
+                {ar ? "المعرّف (Slug)" : "URL Slug"}
+                <span className="text-red-500 ms-1">*</span>
+              </label>
+              <input
+                id="category-slug"
+                name="slug"
+                type="text"
+                required
+                value={slug}
+                onChange={(event) => setSlug(event.target.value)}
+                placeholder="e.g. scrub-sets, lab-coats, accessories"
+                pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                className="mt-2 block w-full rounded-xs border border-[var(--border-control)] bg-white px-3.5 py-2.5 text-xs text-[var(--text-strong)] outline-hidden transition focus:border-[var(--brand-700)] focus:ring-2 focus:ring-[var(--brand-700)]/20"
+              />
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
+                {ar
+                  ? "أحرف إنجليزية صغيرة وأرقام وشرطات فقط بدون مسافات."
+                  : "Lowercase letters, numbers, and hyphens only (e.g. lab-coats)."}
               </p>
-            )}
-          </div>
+              {state.fieldErrors?.slug && (
+                <p className="mt-1 text-xs font-semibold text-red-600">
+                  {state.fieldErrors.slug[0]}
+                </p>
+              )}
+            </div>
+          ) : (
+            <input type="hidden" name="slug" value={slug} />
+          )}
 
           {/* Bilingual Names */}
           <div className="grid gap-4 sm:grid-cols-2">
@@ -184,7 +191,18 @@ export function CategoryFormModal({
                 name="name_en"
                 type="text"
                 required
+                ref={nameInputRef}
                 defaultValue={enTranslation?.name ?? ""}
+                onChange={(event) => {
+                  if (!isEditing) {
+                    setSlug(
+                      event.target.value
+                        .toLowerCase()
+                        .replace(/[^a-z0-9]+/g, "-")
+                        .replace(/^-|-$/g, ""),
+                    );
+                  }
+                }}
                 placeholder="e.g. Medical Scrubs"
                 className="mt-2 block w-full rounded-xs border border-[var(--border-control)] bg-white px-3.5 py-2.5 text-xs text-[var(--text-strong)] outline-hidden transition focus:border-[var(--brand-700)] focus:ring-2 focus:ring-[var(--brand-700)]/20"
               />

@@ -27,6 +27,12 @@ type Props = {
   onSelectSize?: (size: string) => void;
 };
 
+/** Plain words for how a measurement sits against the size's range. */
+function fitName(fit: "under" | "optimal" | "over", ar: boolean) {
+  const names = { under: ["Roomy", "واسع"], optimal: ["Good fit", "مناسب"], over: ["Snug", "ضيق"] };
+  return names[fit][ar ? 1 : 0];
+}
+
 export function SizeGuideDialog({
   isOpen,
   onClose,
@@ -527,7 +533,7 @@ export function SizeGuideDialog({
                         <span className="rounded border border-black/10 bg-white px-2 py-1 text-xs">
                           {ar ? "الصدر: " : "Chest: "}
                           <strong>
-                            {recommendation.fitBreakdown.chestFit}
+                            {fitName(recommendation.fitBreakdown.chestFit, ar)}
                           </strong>
                         </span>
                       )}
@@ -535,14 +541,14 @@ export function SizeGuideDialog({
                         <span className="rounded border border-black/10 bg-white px-2 py-1 text-xs">
                           {ar ? "الخصر: " : "Waist: "}
                           <strong>
-                            {recommendation.fitBreakdown.waistFit}
+                            {fitName(recommendation.fitBreakdown.waistFit, ar)}
                           </strong>
                         </span>
                       )}
                       {recommendation.fitBreakdown.hipFit && (
                         <span className="rounded border border-black/10 bg-white px-2 py-1 text-xs">
                           {ar ? "الأرداف: " : "Hips: "}
-                          <strong>{recommendation.fitBreakdown.hipFit}</strong>
+                          <strong>{fitName(recommendation.fitBreakdown.hipFit, ar)}</strong>
                         </span>
                       )}
                     </div>

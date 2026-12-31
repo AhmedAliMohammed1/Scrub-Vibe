@@ -23,7 +23,7 @@ describe("role-management navigation and page access", () => {
         }),
       );
       expect(
-        screen.queryByRole("link", { name: "User roles" }),
+        screen.queryByRole("link", { name: "Team access" }),
       ).not.toBeInTheDocument();
     },
   );
@@ -36,7 +36,7 @@ describe("role-management navigation and page access", () => {
       }),
     );
     expect(
-      screen.getAllByRole("link", { name: "صلاحيات المستخدمين" }),
+      screen.getAllByRole("link", { name: "صلاحيات الفريق" }),
     ).toHaveLength(2);
   });
   it("checks super-admin access before loading the directory", async () => {
