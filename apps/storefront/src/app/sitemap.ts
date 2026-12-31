@@ -3,6 +3,9 @@ import { catalog } from "@/lib/catalog";
 import { supportTopics } from "@/features/support/content";
 import { getSiteOrigin } from "@/features/auth/site-url";
 
+// Built on request so a database outage cannot fail a deployment.
+export const dynamic = "force-dynamic";
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = getSiteOrigin();
   const products = await catalog.featured();
