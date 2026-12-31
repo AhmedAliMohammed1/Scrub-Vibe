@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Download } from "lucide-react";
 import { Fold, PageHeader } from "@/components/admin/ui";
-import { loadLookups, loadProductPresets, unwrap } from "@/features/money/data";
+import { loadLookups, loadStockOptions, unwrap } from "@/features/money/data";
 import { OrderMoneyForm, SaleActions, SaleForm } from "@/features/money/forms";
 import { channelName, day, isolate, money } from "@/features/money/format";
 import { resolvePeriod } from "@/features/money/period";
@@ -38,11 +38,11 @@ export default async function MoneySalesPage({
   const period = resolvePeriod(query, lookups.today, lookups.startDate);
   const view = query.view === "pending" ? "pending" : "period";
   const page = Math.max(1, Math.trunc(Number(query.page)) || 1);
-  const [list, presets] = await Promise.all([
+  const [list, stock] = await Promise.all([
     supabase
       .rpc("money_sales_list", { p_from: period.from, p_to: period.to, p_view: view, p_limit: pageSize, p_offset: (page - 1) * pageSize })
       .then((result) => unwrap<Paged<SaleRow>>(result)),
-    loadProductPresets(supabase, locale),
+    loadStockOptions(supabase),
   ]);
   const ar = locale === "ar";
   const base = `/${locale}/admin/money/sales`;
@@ -61,7 +61,7 @@ export default async function MoneySalesPage({
       <StartNotice locale={locale} today={lookups.today} startDate={lookups.startDate} />
 
       <Fold title={ar ? "+ سجّل بيعة من بره الموقع" : "+ Record a sale made outside the website"} hint={ar ? "إنستجرام، واتساب، بيع مباشر…" : "Instagram, WhatsApp, in person…"} open={query.add === "1"}>
-        <SaleForm locale={locale} today={lookups.today} presets={presets} />
+        <SaleForm locale={locale} today={lookups.today} stock={stock} />
       </Fold>
 
       <div className="flex flex-wrap gap-2">
@@ -82,7 +82,8 @@ export default async function MoneySalesPage({
         <div className="grid gap-2">
           {list.rows.map((row) => {
             const [en, arName, tone] = statusNames[row.status];
-            const title = row.source === "order" ? `${isolate(row.customer_name ?? "")} · ${row.order_number}` : isolate(row.customer_name || row.description || (ar ? "بيعة من غير اسم" : "Unnamed sale"));
+            const picked = row.items.map((item) => `${isolate(ar ? item.labelAr : item.labelEn)} × ${item.quantity}`);
+            const title = row.source === "order" ? `${isolate(row.customer_name ?? "")} · ${row.order_number}` : row.customer_name || row.description ? isolate((row.customer_name || row.description)!) : picked.join("، ") || (ar ? "بيعة من غير اسم" : "Unnamed sale");
             const waiting = row.status === "pending";
             const figures: [string, number | null][] = [
               [ar ? "سعر القطع" : "Pieces price", row.price_minor],
@@ -120,6 +121,19 @@ export default async function MoneySalesPage({
                       </div>
                     ))}
                   </dl>
+                  {picked.length > 0 && (
+                    <div className="text-sm">
+                      <p className="text-xs text-[var(--text-muted)]">{ar ? "القطع من المخزون" : "Pieces from stock"}</p>
+                      <ul className="font-bold">
+                        {picked.map((line) => (
+                          <li key={line}>{line}</li>
+                        ))}
+                      </ul>
+                      {row.status === "returned" && !row.restocked && row.delivered_on && (
+                        <p className="text-[#8f3620]">{ar ? "رجعت تالفة ومرجعتش للمخزون." : "Came back damaged, not put back in stock."}</p>
+                      )}
+                    </div>
+                  )}
                   {(row.description || row.note) && (
                     <p className="text-sm text-[var(--text-muted)]">{[row.description, row.note].filter(Boolean).map((text) => isolate(text as string)).join(" · ")}</p>
                   )}
@@ -136,7 +150,7 @@ export default async function MoneySalesPage({
                       <details className="rounded-xl border border-black/10 px-3">
                         <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold">{ar ? "تعديل البيانات" : "Edit the details"}</summary>
                         <div className="py-3">
-                          <SaleForm locale={locale} today={lookups.today} sale={row} />
+                          <SaleForm locale={locale} today={lookups.today} stock={stock} sale={row} />
                         </div>
                       </details>
                     </>

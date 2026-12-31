@@ -1,7 +1,7 @@
 import "server-only";
 import { requireRoles } from "@/server/auth/roles";
 import type { Json } from "@/types/database";
-import type { Lookups, ProductPreset } from "./types";
+import type { Lookups, ProductPreset, StockOption } from "./types";
 import type { Locale } from "@/lib/i18n";
 
 /** The money book is for admins only; the database functions check this again. */
@@ -18,7 +18,12 @@ export async function loadLookups() {
   return { supabase, lookups };
 }
 
-/** Active products, so a sale can be filled in by choosing what was sold. */
+/** Every colour and size that can be sold outside the website, with how many are free. */
+export async function loadStockOptions(supabase: Awaited<ReturnType<typeof requireMoneyAccess>>["supabase"]) {
+  return unwrap<StockOption[]>(await supabase.rpc("money_stock_options"));
+}
+
+/** Active products, used to name the ones with no cost yet. */
 export async function loadProductPresets(
   supabase: Awaited<ReturnType<typeof requireMoneyAccess>>["supabase"],
   locale: Locale,

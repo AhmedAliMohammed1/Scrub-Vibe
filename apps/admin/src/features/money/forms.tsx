@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
 import { useKeptForm } from "@/lib/use-kept-form";
 import {
@@ -15,8 +15,8 @@ import {
   saveStartDateAction,
   voidEntryAction,
 } from "./actions";
-import { accountName, accounts, channelName, channels, fromMinor, money, toMinor, type MoneyAccount } from "./format";
-import { idle, type Category, type Lookups, type MoneyState, type Partner, type ProductPreset, type SaleRow } from "./types";
+import { accountName, accounts, channelName, channels, fromMinor, isolate, money, toMinor, type MoneyAccount } from "./format";
+import { idle, type Category, type Lookups, type MoneyState, type Partner, type SaleRow, type StockOption } from "./types";
 
 const inputClass =
   "mt-1 h-12 w-full min-w-0 border border-black/15 bg-white px-3 text-base outline-none focus:border-[#0e7468] focus:ring-2 focus:ring-[#0e7468]/30";
@@ -126,15 +126,131 @@ function Submit({ state, pending, label, className = buttonClass }: { state: Mon
 
 type Preview = { price: string; cost: string; shipping: string; courier: string };
 
+type Picked = { variantId: number; quantity: number };
+
+/** The sale's own pieces are already out of the free stock while it holds them. */
+const holdsStock = (sale: SaleRow) =>
+  sale.status === "pending" || sale.status === "delivered" || (sale.status === "returned" && Boolean(sale.delivered_on) && !sale.restocked);
+
+/** Colours and sizes sold, taken from the shop's stock. */
+function StockPicker({
+  locale,
+  options,
+  sale,
+  picked,
+  onChange,
+}: {
+  locale: Locale;
+  options: StockOption[];
+  sale?: SaleRow;
+  picked: Picked[];
+  onChange: (next: Picked[], form: HTMLFormElement | null) => void;
+}) {
+  const ar = locale === "ar";
+  const own = (variantId: number) =>
+    sale && holdsStock(sale) ? (sale.items.find((item) => item.variantId === variantId)?.quantity ?? 0) : 0;
+  const describe = (variantId: number) => {
+    const option = options.find((item) => item.variantId === variantId);
+    if (option) return [ar ? option.productAr : option.productEn, ar ? option.optionAr : option.optionEn].filter(Boolean).join(" · ");
+    // No longer on sale in the shop, but still part of this sale.
+    const item = sale?.items.find((entry) => entry.variantId === variantId);
+    return (ar ? item?.labelAr : item?.labelEn) ?? `#${variantId}`;
+  };
+  const free = (variantId: number) => (options.find((item) => item.variantId === variantId)?.available ?? 0) + own(variantId);
+  const products = [...new Set(options.map((option) => option.productId))];
+
+  return (
+    <fieldset className="min-w-0 rounded-xl border border-black/10 p-3">
+      <legend className="px-1 text-sm font-bold">{t(locale, "Pieces from stock", "القطع من المخزون")}</legend>
+      <p className="text-xs leading-5 text-[var(--text-muted)]">
+        {t(locale, "They leave the shop's stock. Leave empty for something that is not on the website.", "بتتخصم من مخزون المتجر. سيبها فاضية لو الحاجة مش على الموقع.")}
+      </p>
+      {picked.length > 0 && (
+        <ul className="mt-2 grid gap-2">
+          {picked.map((entry) => {
+            const short = entry.quantity > free(entry.variantId);
+            return (
+              <li key={entry.variantId} className="flex flex-wrap items-center gap-2 rounded-xl bg-[var(--surface-canvas)] px-3 py-2">
+                <span className="min-w-0 basis-full text-sm font-bold sm:flex-1 sm:basis-40">
+                  {isolate(describe(entry.variantId))}
+                  <span className={`block text-xs font-normal ${short ? "text-[#8f3620]" : "text-[var(--text-muted)]"}`}>
+                    {short
+                      ? t(locale, `Only ${free(entry.variantId)} in stock`, `المتاح في المخزون ${free(entry.variantId)} بس`)
+                      : t(locale, `${free(entry.variantId)} in stock`, `متاح ${free(entry.variantId)}`)}
+                  </span>
+                </span>
+                <span className="text-xs text-[var(--text-muted)] sm:sr-only" aria-hidden="true">{t(locale, "How many", "العدد")}</span>
+                <input
+                  type="number"
+                  min="1"
+                  max="1000"
+                  required
+                  inputMode="numeric"
+                  aria-label={t(locale, `How many: ${describe(entry.variantId)}`, `العدد: ${describe(entry.variantId)}`)}
+                  value={entry.quantity || ""}
+                  onChange={(event) => {
+                    const quantity = Math.max(0, Math.trunc(Number(event.currentTarget.value)) || 0);
+                    onChange(picked.map((item) => (item.variantId === entry.variantId ? { ...item, quantity } : item)), event.currentTarget.form);
+                  }}
+                  className="h-11 w-20 border border-black/15 bg-white px-2 text-center text-base outline-none focus:border-[#0e7468] focus:ring-2 focus:ring-[#0e7468]/30"
+                />
+                <button
+                  type="button"
+                  aria-label={t(locale, `Remove ${describe(entry.variantId)}`, `شيل ${describe(entry.variantId)}`)}
+                  onClick={(event) => onChange(picked.filter((item) => item.variantId !== entry.variantId), event.currentTarget.form)}
+                  className="ms-auto grid size-11 shrink-0 place-items-center rounded-full border border-black/15 bg-white sm:ms-0"
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <select
+        aria-label={t(locale, "Add a colour and size", "ضيف لون ومقاس")}
+        className={inputClass}
+        value=""
+        onChange={(event) => {
+          const variantId = Number(event.currentTarget.value);
+          if (!variantId) return;
+          const already = picked.some((item) => item.variantId === variantId);
+          onChange(
+            already
+              ? picked.map((item) => (item.variantId === variantId ? { ...item, quantity: item.quantity + 1 } : item))
+              : [...picked, { variantId, quantity: 1 }],
+            event.currentTarget.form,
+          );
+        }}
+      >
+        <option value="">{t(locale, "+ Add a colour and size", "+ ضيف لون ومقاس")}</option>
+        {products.map((productId) => {
+          const group = options.filter((option) => option.productId === productId);
+          return (
+            <optgroup key={productId} label={(ar ? group[0]!.productAr : group[0]!.productEn) ?? ""}>
+              {group.map((option) => (
+                <option key={option.variantId} value={option.variantId} disabled={free(option.variantId) <= 0}>
+                  {(ar ? option.optionAr : option.optionEn) ?? `#${option.variantId}`} —{" "}
+                  {free(option.variantId) > 0 ? t(locale, `${free(option.variantId)} in stock`, `متاح ${free(option.variantId)}`) : t(locale, "sold out", "خلصت")}
+                </option>
+              ))}
+            </optgroup>
+          );
+        })}
+      </select>
+    </fieldset>
+  );
+}
+
 export function SaleForm({
   locale,
   today,
-  presets = [],
+  stock,
   sale,
 }: {
   locale: Locale;
   today: string;
-  presets?: ProductPreset[];
+  stock: StockOption[];
   sale?: SaleRow;
 }) {
   const [state, action, pending, keepTyped] = useMoneyForm(saveSaleAction);
@@ -145,11 +261,17 @@ export function SaleForm({
     courier: fromMinor(sale?.courier_fee_minor),
   };
   const [preview, setPreview] = useState<Preview>(start);
+  const kept = (sale?.items ?? []).flatMap((item) => (item.variantId === null ? [] : [{ variantId: item.variantId, quantity: item.quantity }]));
+  const [picked, setPicked] = useState<Picked[]>(kept);
   const [saved, setSaved] = useState(state.at);
-  // A new sale empties the boxes, so the running total starts again too.
-  if (state.at !== saved) {
+  // A saved new sale empties the boxes, so the running total and the pieces start again too.
+  // A refused one has no time on it, and must keep what was picked.
+  if (state.at !== undefined && state.at !== saved) {
     setSaved(state.at);
-    if (!sale) setPreview(start);
+    if (!sale) {
+      setPreview(start);
+      setPicked([]);
+    }
   }
 
   const read = (form: HTMLFormElement) => {
@@ -157,16 +279,20 @@ export function SaleForm({
     setPreview({ price: value("price"), cost: value("cost"), shipping: value("shipping"), courier: value("courier") });
   };
 
-  /** Fills price and cost from the product; both stay editable. */
-  const choose = (select: HTMLSelectElement) => {
-    const product = presets.find((item) => String(item.id) === select.value);
-    const form = select.form;
-    if (!product || !form) return;
+  /** Fills the number of pieces, the cost and (for a new sale) the price; all stay editable. */
+  const choose = (next: Picked[], form: HTMLFormElement | null) => {
+    setPicked(next);
+    if (!form || next.length === 0) return;
     const box = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
-    const pieces = Math.max(1, Number(box("pieces").value) || 1);
-    box("price").value = fromMinor(product.priceMinor * pieces);
-    if (product.costMinor !== null) box("cost").value = fromMinor(product.costMinor * pieces);
-    if (!box("description").value) box("description").value = product.title;
+    const chosen = next.map((entry) => ({ ...entry, option: stock.find((item) => item.variantId === entry.variantId) }));
+    box("pieces").value = String(next.reduce((total, entry) => total + entry.quantity, 0));
+    if (chosen.every((entry) => entry.option && entry.option.costMinor !== null)) {
+      box("cost").value = fromMinor(chosen.reduce((total, entry) => total + entry.option!.costMinor! * entry.quantity, 0));
+    }
+    // A price already agreed on a saved sale is left alone.
+    if (!sale && chosen.every((entry) => entry.option)) {
+      box("price").value = fromMinor(chosen.reduce((total, entry) => total + entry.option!.priceMinor * entry.quantity, 0));
+    }
     read(form);
   };
 
@@ -181,18 +307,8 @@ export function SaleForm({
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="saleId" value={sale?.id ?? ""} />
 
-      {presets.length > 0 && (
-        <Field label={t(locale, "Product (fills the price and cost)", "المنتج (بيملا السعر والتكلفة)")}>
-          <select className={inputClass} defaultValue="" onChange={(event) => choose(event.currentTarget)}>
-            <option value="">{t(locale, "Choose, or type the figures yourself", "اختار، أو اكتب الأرقام بنفسك")}</option>
-            {presets.map((product) => (
-              <option key={product.id} value={product.id}>
-                {product.title} — {money(product.priceMinor, locale)}
-              </option>
-            ))}
-          </select>
-        </Field>
-      )}
+      <input type="hidden" name="items" value={JSON.stringify(picked)} />
+      <StockPicker locale={locale} options={stock} sale={sale} picked={picked} onChange={choose} />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t(locale, "Customer name (optional)", "اسم العميل (اختياري)")}>
@@ -212,7 +328,7 @@ export function SaleForm({
           </select>
         </Field>
         <Field label={t(locale, "Number of pieces", "عدد القطع")}>
-          <input name="pieces" type="number" min="1" max="1000" required defaultValue={sale?.pieces ?? 1} className={inputClass} />
+          <input name="pieces" type="number" min="1" max="1000" required readOnly={picked.length > 0} defaultValue={sale?.pieces ?? 1} className={inputClass} />
         </Field>
         <Field label={t(locale, "Sale price, all pieces (EGP)", "سعر البيع لكل القطع (ج.م)")}>
           <Amount name="price" required defaultValue={start.price} />
@@ -327,7 +443,7 @@ function DeleteSale({ locale, row }: { locale: Locale; row: SaleRow }) {
       <form ref={guard} action={action} className="grid gap-2 pb-3">
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="saleId" value={row.id} />
-        <p className="text-sm text-[var(--text-muted)]">{t(locale, "This removes the sale for good.", "ده هيمسح البيعة نهائي.")}</p>
+        <p className="text-sm text-[var(--text-muted)]">{t(locale, "This removes the sale for good. Its pieces go back to stock.", "ده هيمسح البيعة نهائي، وقطعها هترجع للمخزون.")}</p>
         <Submit state={state} pending={pending} label={t(locale, "Yes, remove it", "أيوه، امسحها")} className={dangerButtonClass} />
       </form>
     </details>
@@ -372,6 +488,10 @@ export function SaleActions({ locale, row, today }: { locale: Locale; row: SaleR
           <div className="pb-3">
             <StatusForm locale={locale} row={row} status="returned" today={today} label={t(locale, "Record the return", "سجّل المرتجع")} className={dangerButtonClass}>
               <RefundBoxes locale={locale} refunded={row.price_minor + row.shipping_charged_minor} />
+              <label className="flex min-h-11 items-center gap-3 text-sm font-bold">
+                <input type="checkbox" name="damaged" className="size-5 accent-[#a6432b]" />
+                {t(locale, "The pieces came back damaged: do not put them back in stock", "القطع رجعت تالفة: ما ترجعش للمخزون")}
+              </label>
             </StatusForm>
           </div>
         </details>
@@ -435,7 +555,8 @@ export function EntryForm({ locale, group, lookups }: { locale: Locale; group: E
   const [kind, setKind] = useState(kinds[group][0]![0]);
   const [saved, setSaved] = useState(state.at);
   // The form empties itself after saving, so the choice goes back to the first one too.
-  if (state.at !== saved) {
+  // A refused save keeps what was chosen, or the next press would record a different kind.
+  if (state.at !== undefined && state.at !== saved) {
     setSaved(state.at);
     setKind(kinds[group][0]![0]);
   }

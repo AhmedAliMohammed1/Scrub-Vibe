@@ -11,7 +11,7 @@
 
 - Separate storefront and admin apps in one pnpm workspace, with shared code in `packages/shared` (ported from the KOVA codebase; not yet deployed as two projects).
 - Admin category management and super-admin role management.
-- Admin money book (`/admin/money`, admins only): net profit on orders the customer has received, every cash movement across cash, Vodafone Cash, InstaPay/bank and courier balances, sales made outside the website, expenses, partner shares and Excel exports. Product cost is kept in a staff-only table (migration `20261231235000_money_book.sql`).
+- Admin money book (`/admin/money`, admins only): net profit on orders the customer has received, every cash movement across cash, Vodafone Cash, InstaPay/bank and courier balances, sales made outside the website, expenses, partner shares and Excel exports. Product cost is kept in a staff-only table (migration `20261231235000_money_book.sql`). Sales made outside the website take the colours and sizes sold from the shop's stock (migration `20261231236000_money_sale_stock.sql`).
 - Storefront order lookup, help pages, selectable colour swatches on product cards, 60-second public caching with on-demand refresh, and language switching that keeps the current page and filters.
 - Responsive bilingual English/Arabic storefront with LTR/RTL layouts, accessible navigation, catalogue search/filter/sort, SEO metadata and mobile-first product discovery.
 - Normalized Supabase catalogue with localized products, multi-colour and multi-size variants, colour-specific multi-image galleries, live inventory and safe admin creation/editing/deletion.
