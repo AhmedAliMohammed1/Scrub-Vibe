@@ -1,7 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, RotateCcw, ShieldCheck, Truck } from "lucide-react";
+import {
+  BadgeCheck,
+  ChevronRight,
+  RotateCcw,
+  ShieldCheck,
+  Timer,
+  Truck,
+} from "lucide-react";
 import { ProductInteractiveSection } from "@/components/store/product-interactive-section";
 import { ProductCard } from "@/components/store/product-card";
 import { BundleCard } from "@/features/commercial/bundle-card";
@@ -203,11 +210,15 @@ export default async function ProductPage({ params, searchParams }: Props) {
               {(ar
                 ? [
                     [Truck, "توصيل سريع لجميع محافظات مصر الـ ٢٧"],
+                    [Timer, "شحن خلال ٣ أيام"],
+                    [BadgeCheck, "ضمان على الخامة ضد الوبرة وعيوب الصناعة"],
                     [RotateCcw, "استبدال واسترجاع مرن خلال ١٤ يوماً من الاستلام"],
                     [ShieldCheck, "دفع آمن ومحمي، مع خيار الدفع عند الاستلام بمقدم"],
                   ]
                 : [
                     [Truck, "Fast delivery across all 27 Egypt governorates"],
+                    [Timer, "Shipping within 3 days"],
+                    [BadgeCheck, "Fabric warranty against pilling and manufacturing defects"],
                     [RotateCcw, "14-day hassle-free replacement and returns"],
                     [
                       ShieldCheck,

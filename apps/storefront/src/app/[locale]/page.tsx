@@ -3,9 +3,11 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowUpRight,
+  BadgeCheck,
   Headphones,
   PackageCheck,
   ShieldCheck,
+  Timer,
   Truck,
 } from "lucide-react";
 import { notFound } from "next/navigation";
@@ -135,16 +137,20 @@ export default async function HomePage({
 
       {/* Why buy here, in one glance */}
       <section className="mx-auto max-w-[1440px] px-3 pt-3 sm:px-6 lg:px-8">
-        <ul className="grid grid-cols-2 gap-x-3 gap-y-4 rounded-3xl bg-white p-4 shadow-[var(--shadow-card)] md:p-6 lg:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-4 rounded-3xl bg-white p-4 shadow-[var(--shadow-card)] md:grid-cols-3 md:p-6">
           {(ar
             ? [
                 [Truck, "توصيل لكل مصر", "جميع المحافظات الـ ٢٧"],
+                [Timer, "شحن سريع", "خلال ٣ أيام"],
+                [BadgeCheck, "ضمان على الخامة", "ضد الوبرة وعيوب الصناعة"],
                 [PackageCheck, "استبدال واسترجاع", "خلال ١٤ يوماً"],
                 [ShieldCheck, "دفع آمن", "فودافون كاش وإنستاباي"],
                 [Headphones, "دعم يومي", "فريقنا جاهز للمساعدة"],
               ]
             : [
                 [Truck, "Egypt-wide delivery", "All 27 governorates"],
+                [Timer, "Fast shipping", "Within 3 days"],
+                [BadgeCheck, "Fabric warranty", "Against pilling and defects"],
                 [PackageCheck, "Easy returns", "Within 14 days"],
                 [ShieldCheck, "Safe payment", "Vodafone Cash & InstaPay"],
                 [Headphones, "Daily support", "We are here to help"],
