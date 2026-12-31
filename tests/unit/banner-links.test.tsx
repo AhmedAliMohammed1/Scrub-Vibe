@@ -26,6 +26,12 @@ describe("a pasted full address of the shop", () => {
     expect(localizeBannerUrl("https://shop.example.com", "en")).toBe("/en");
   });
 
+  it("is recognised from the address Vercel supplies, even if another setting is not valid", () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "not an address");
+    vi.stubEnv("NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL", "shop.example.com");
+    expect(localizeBannerUrl("https://shop.example.com/en/shop", "ar")).toBe("/ar/shop");
+  });
+
   it("is left alone when it is another site or only looks like this one", () => {
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://shop.example.com");
     for (const url of ["https://other.example.com/en/shop", "https://shop.example.com.evil.test/en", "https://shop.example.com//evil.test"]) {
