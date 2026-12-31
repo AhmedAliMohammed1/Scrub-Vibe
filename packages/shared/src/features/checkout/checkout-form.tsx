@@ -6,6 +6,7 @@ import type { Route } from "next";
 import {
   BadgePercent,
   CheckCircle2,
+  Copy,
   CreditCard,
   Eye,
   EyeOff,
@@ -13,10 +14,8 @@ import {
   Loader2,
   LockKeyhole,
   Package,
-  SlidersHorizontal,
-  Sparkles,
+  Truck,
   X,
-  Zap,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -66,7 +65,13 @@ type Props = {
 };
 
 const inputClass =
-  "h-12 w-full rounded-xs border border-[var(--border-subtle)] bg-white px-4 text-sm text-[var(--text-strong)] outline-none transition focus:border-[#0e7468] focus:ring-2 focus:ring-[#0e7468]/20";
+  "h-12 w-full rounded-xs border border-[var(--border-subtle)] bg-white px-4 text-base text-[var(--text-strong)] outline-none transition focus:border-[#0e7468] focus:ring-2 focus:ring-[#0e7468]/20 sm:text-sm";
+const areaClass =
+  "w-full rounded-xs border border-[var(--border-subtle)] bg-white px-4 py-3 text-base leading-relaxed text-[var(--text-strong)] outline-none transition focus:border-[#0e7468] focus:ring-2 focus:ring-[#0e7468]/20 sm:text-sm";
+const labelClass =
+  "grid min-w-0 content-start gap-1.5 text-xs font-bold text-[var(--text-muted)]";
+const textButtonClass =
+  "min-h-11 text-xs font-bold text-[#0e7468] underline-offset-2 hover:underline";
 const paymentHelpUrl =
   "https://wa.me/201096733209?text=" +
   encodeURIComponent(
@@ -177,6 +182,9 @@ export function CheckoutForm({
       : "",
   );
   const [customerNotes, setCustomerNotes] = useState("");
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [discountOpen, setDiscountOpen] = useState(false);
+  const [copiedDestination, setCopiedDestination] = useState<string | null>(null);
 
   const [wantAccount, setWantAccount] = useState(false);
   const [accountPassword, setAccountPassword] = useState("");
@@ -759,7 +767,7 @@ export function CheckoutForm({
       floor: effectiveFloor,
       apartment: effectiveApartment,
       landmark: effectiveLandmark,
-      customerNotes: form.get("customerNotes"),
+      customerNotes,
       paymentMethod,
       codDepositMethod: paymentMethod === "cod" ? codDepositMethod : "",
       discountCode: appliedDiscount?.code ?? "",
@@ -902,7 +910,7 @@ export function CheckoutForm({
   const paymentOptions: {
     id: PaymentMethod;
     title: string;
-    detail: string;
+    detail?: string;
     icon: React.ComponentType<PaymentIconProps>;
     disabled?: boolean;
   }[] = [
@@ -942,25 +950,11 @@ export function CheckoutForm({
     {
       id: "vodafone_cash",
       title: "Vodafone Cash",
-      detail: payments.vodafoneNumber
-        ? ar
-          ? `حوّل إلى ${payments.vodafoneNumber} ثم ارفع صورة الإيصال.`
-          : `Transfer to ${payments.vodafoneNumber}, then upload the receipt.`
-        : ar
-          ? "اطلب بيانات التحويل عبر واتساب، ثم ارفع صورة الإيصال."
-          : "Get the transfer details on WhatsApp, then upload the receipt.",
       icon: VodafoneCashIcon,
     },
     {
       id: "instapay",
       title: "InstaPay",
-      detail: payments.instapayAddress
-        ? ar
-          ? `حوّل إلى ${payments.instapayAddress} ثم ارفع صورة الإيصال.`
-          : `Transfer to ${payments.instapayAddress}, then upload the receipt.`
-        : ar
-          ? "اطلب بيانات التحويل عبر واتساب، ثم ارفع صورة الإيصال."
-          : "Get the transfer details on WhatsApp, then upload the receipt.",
       icon: InstaPayIcon,
     },
   ];
@@ -969,44 +963,61 @@ export function CheckoutForm({
   const proofRequired = manualPayment || paymentMethod === "cod";
   const transferMethod =
     paymentMethod === "cod" ? codDepositMethod : paymentMethod;
-  const manualDestinationConfigured =
-    transferMethod === "vodafone_cash"
-      ? Boolean(payments.vodafoneNumber)
-      : transferMethod === "instapay"
-        ? Boolean(payments.instapayAddress)
-        : true;
   const transferDestination =
     transferMethod === "vodafone_cash"
       ? payments.vodafoneNumber
       : transferMethod === "instapay"
         ? payments.instapayAddress
         : null;
+  const totalMinor = shippingQuote?.totalMinor ?? pricingSubtotal;
+  const balanceMinor = Math.max(0, totalMinor - codDeposit);
+  // Until an area is chosen the total has no shipping in it, so no amount is asked for yet.
+  const transferAmount =
+    paymentMethod === "cod"
+      ? formatMoney(codDeposit, locale)
+      : shippingQuote
+        ? formatMoney(totalMinor, locale)
+        : null;
+  const nameInvalid =
+    customerNameTouched && !isReliableCustomerName(customerName);
+  const selectedPayment = paymentOptions.find(
+    (option) => option.id === paymentMethod,
+  );
+  const unavailablePayment = paymentOptions.find((option) => option.disabled);
+  const missingStep = !shippingQuote || !cityCode
+    ? ar
+      ? "اختر المحافظة والمدينة للمتابعة."
+      : "Choose your governorate and city to continue."
+    : otpEnabled && !verificationToken
+      ? ar
+        ? "تحقق من رقم الموبايل للمتابعة."
+        : "Verify your mobile number to continue."
+      : discountInput.trim() && !appliedDiscount
+        ? ar
+          ? "طبّق كود الخصم أو امسحه للمتابعة."
+          : "Apply or clear the discount code to continue."
+        : "";
 
   return (
-    <main className="mx-auto max-w-6xl px-5 py-10 sm:px-6 md:px-10 md:py-16">
-      <p className="eyebrow text-[#0e7468]">
-        {ar ? "دفع آمن ومحمي" : "SECURE CHECKOUT"}
-      </p>
-      <h1 className="mt-3 font-serif text-3xl sm:text-4xl md:text-5xl lg:text-6xl text-[var(--text-strong)]">
-        {ar ? "إتمام الطلب" : "Complete your order"}
-      </h1>
+    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 md:px-10 md:py-10">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="font-serif text-2xl text-[var(--text-strong)] md:text-4xl">
+          {ar ? "إتمام الطلب" : "Checkout"}
+        </h1>
+        <p className="flex items-center gap-1.5 text-xs font-bold text-[#0e7468]">
+          <LockKeyhole size={14} aria-hidden="true" />
+          {ar ? "دفع آمن ومحمي" : "Secure checkout"}
+        </p>
+      </div>
       <form
         onSubmit={placeOrder}
-        className="mt-8 grid min-w-0 gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_400px]"
+        className="mt-5 grid min-w-0 gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_400px]"
       >
-        <div className="grid min-w-0 gap-6 sm:gap-8">
-          {/* Step 1: Contact Details */}
-          <section className="min-w-0 rounded-xs border border-[var(--border-subtle)] bg-white p-4 shadow-xs sm:p-8">
-            <div className="flex items-center gap-3">
-              <span className="grid size-8 place-items-center rounded-full bg-[#073b36] text-xs font-bold text-white">
-                1
-              </span>
-              <h2 className="font-serif text-2xl text-[var(--text-strong)]">
-                {ar ? "بيانات التواصل" : "Contact details"}
-              </h2>
-            </div>
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
-              <label className="grid gap-2 text-xs font-bold text-[var(--text-muted)]">
+        <div className="h-fit min-w-0 divide-y divide-[var(--border-subtle)] rounded-xs border border-[var(--border-subtle)] bg-white shadow-xs">
+          <section className="min-w-0 p-4 sm:p-6">
+            <StepTitle step={1} title={ar ? "بيانات التواصل" : "Contact"} />
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <label className={labelClass}>
                 {ar ? "الاسم بالكامل" : "Full name"}
                 <input
                   id="customerName"
@@ -1014,72 +1025,44 @@ export function CheckoutForm({
                   value={customerName}
                   onChange={(event) => setCustomerName(event.target.value)}
                   onBlur={() => {
-                    const normalized = normalizeCustomerName(customerName);
-                    setCustomerName(normalized);
+                    setCustomerName(normalizeCustomerName(customerName));
                     setCustomerNameTouched(true);
                   }}
-                  className={`${inputClass} ${
-                    customerNameTouched && !isReliableCustomerName(customerName)
-                      ? "border-red-500 focus:border-red-600 focus:ring-red-500/20"
-                      : ""
-                  }`}
+                  className={`${inputClass} ${nameInvalid ? "border-red-500 focus:border-red-600 focus:ring-red-500/20" : ""}`}
+                  placeholder={ar ? "الاسم الأول واسم العائلة" : "First and last name"}
                   required
                   minLength={3}
                   maxLength={120}
                   autoComplete="name"
                   autoCapitalize="words"
-                  aria-invalid={
-                    customerNameTouched && !isReliableCustomerName(customerName)
-                  }
-                  aria-describedby={
-                    customerNameTouched && !isReliableCustomerName(customerName)
-                      ? "customerName-error customerName-hint"
-                      : "customerName-hint"
-                  }
+                  aria-invalid={nameInvalid}
+                  aria-describedby={nameInvalid ? "customerName-error" : undefined}
                 />
-                <span
-                  id="customerName-hint"
-                  className="text-xs font-medium leading-4 text-[var(--text-muted)]"
-                >
-                  {ar
-                    ? "اكتب الاسم الأول واسم العائلة كما سيظهران في بيانات التوصيل."
-                    : "Use your first and last name as they should appear for delivery."}
-                </span>
-                {customerNameTouched &&
-                  !isReliableCustomerName(customerName) && (
-                    <span
-                      id="customerName-error"
-                      role="alert"
-                      className="text-xs font-semibold leading-4 text-red-700"
-                    >
-                      {copy.invalid_customerName[ar ? 1 : 0]}
-                    </span>
-                  )}
+                {nameInvalid && (
+                  <span
+                    id="customerName-error"
+                    role="alert"
+                    className="text-xs font-semibold leading-4 text-red-700"
+                  >
+                    {copy.invalid_customerName[ar ? 1 : 0]}
+                  </span>
+                )}
               </label>
-              <label className="grid gap-2 text-xs font-bold text-[var(--text-muted)]">
-                {ar ? "البريد الإلكتروني (اختياري)" : "Email (optional)"}
-                <input
-                  name="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className={inputClass}
-                  autoComplete="email"
-                />
-              </label>
-              <div className="sm:col-span-2">
-                <label className="grid min-w-0 gap-2 text-xs font-bold text-[var(--text-muted)]">
+              <div className="min-w-0">
+                <label className={labelClass}>
                   {ar ? "رقم الموبايل المصري" : "Egyptian mobile number"}
                   <span className="flex gap-2">
                     <input
                       name="phone"
+                      type="tel"
                       value={phone}
                       onChange={(event) => {
                         setPhone(event.target.value);
                         setVerificationToken("");
                         setOtpSent(false);
                       }}
-                      className={inputClass}
+                      className={`${inputClass} min-w-0 text-start`}
+                      dir="ltr"
                       inputMode="tel"
                       placeholder="01xxxxxxxxx"
                       required
@@ -1091,16 +1074,12 @@ export function CheckoutForm({
                         type="button"
                         onClick={requestOtp}
                         disabled={Boolean(busy) || Boolean(verificationToken)}
-                        className="min-w-32 rounded-xs bg-[#0e7468] px-4 text-xs font-bold text-white disabled:opacity-50"
+                        className="min-w-24 shrink-0 rounded-xs bg-[#0e7468] px-3 text-xs font-bold text-white disabled:opacity-50"
                       >
                         {busy === "otp" ? (
                           <Loader2 className="mx-auto animate-spin" size={16} />
                         ) : verificationToken ? (
-                          ar ? (
-                            "تم التحقق"
-                          ) : (
-                            "Verified"
-                          )
+                          ar ? "تم التحقق" : "Verified"
                         ) : ar ? (
                           "إرسال الرمز"
                         ) : (
@@ -1111,12 +1090,14 @@ export function CheckoutForm({
                   </span>
                 </label>
                 {otpEnabled && otpSent && !verificationToken && (
-                  <div className="mt-3 flex gap-2">
+                  <div className="mt-2 flex gap-2">
                     <input
                       value={otp}
                       onChange={(event) => setOtp(event.target.value)}
-                      className={inputClass}
+                      className={`${inputClass} min-w-0`}
                       inputMode="numeric"
+                      autoComplete="one-time-code"
+                      aria-label={ar ? "رمز التحقق" : "Verification code"}
                       placeholder={ar ? "رمز التحقق" : "Verification code"}
                       maxLength={8}
                     />
@@ -1124,7 +1105,7 @@ export function CheckoutForm({
                       type="button"
                       onClick={verifyOtp}
                       disabled={busy === "verify" || otp.length < 4}
-                      className="min-w-32 rounded-xs border border-[#0e7468] px-4 text-xs font-bold text-[#073b36] disabled:opacity-50"
+                      className="min-w-24 shrink-0 rounded-xs border border-[#0e7468] px-3 text-xs font-bold text-[#073b36] disabled:opacity-50"
                     >
                       {busy === "verify" ? (
                         <Loader2 className="mx-auto animate-spin" size={16} />
@@ -1136,132 +1117,78 @@ export function CheckoutForm({
                     </button>
                   </div>
                 )}
-                {otpEnabled && verificationToken && (
-                  <p className="mt-3 flex items-center gap-2 text-xs font-bold text-[#0e7468]">
-                    <CheckCircle2 size={15} />
-                    {ar ? "تم التحقق من رقم الهاتف." : "Phone number verified."}
-                  </p>
-                )}
-                {!otpEnabled && (
-                  <p className="mt-3 text-xs text-[var(--text-muted)]">
-                    {ar
-                      ? "التحقق برمز الهاتف غير مطلوب حالياً."
-                      : "Phone OTP verification is not currently required."}
-                  </p>
-                )}
               </div>
+              <label className={`${labelClass} sm:col-span-2`}>
+                {ar ? "البريد الإلكتروني (اختياري)" : "Email (optional)"}
+                <input
+                  name="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className={inputClass}
+                  autoComplete="email"
+                />
+              </label>
 
               {!isAuthenticated && (
-                <div className="sm:col-span-2 rounded-xs border border-[#0e7468]/20 bg-[#f4f8f6] p-4 transition-all">
-                  <label className="flex cursor-pointer items-start gap-3 select-none">
+                <div className="sm:col-span-2">
+                  <label className="flex min-h-11 cursor-pointer select-none items-center gap-3 text-xs font-bold text-[#073b36]">
                     <input
                       type="checkbox"
                       checked={wantAccount}
                       onChange={(e) => setWantAccount(e.target.checked)}
-                      className="mt-0.5 size-4 accent-[#0e7468] rounded-xs"
+                      className="size-4 shrink-0 accent-[#0e7468]"
                     />
-                    <div className="flex-1">
-                      <span className="flex items-center gap-1.5 text-xs font-bold text-[#073b36]">
-                        <Sparkles size={14} className="text-[#0e7468]" />
-                        {ar
-                          ? "حفظ بياناتي وإنشاء حساب لمتابعة طلباتي القادمة"
-                          : "Save my details & create an account for future orders"}
-                      </span>
-                      <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                        {ar
-                          ? "سيتم ربط هذا الطلب بحسابك فوراً وحفظ عنوانك للتوصيل السريع."
-                          : "This order will be instantly linked to your account and your address saved."}
-                      </p>
-                    </div>
+                    {ar ? "أنشئ حساباً لمتابعة طلباتي" : "Create an account to track my orders"}
                   </label>
 
                   {wantAccount && (
-                    <div className="mt-4 border-t border-[#0e7468]/15 pt-3 space-y-3">
+                    <div className="space-y-2 rounded-xs bg-[#f4f8f6] p-3">
                       {checkingAccountEmail ? (
-                        <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
-                          <Loader2
-                            size={13}
-                            className="animate-spin text-[#0e7468]"
-                          />
-                          <span>
-                            {ar
-                              ? "جارٍ التحقق من البريد…"
-                              : "Checking account status…"}
-                          </span>
-                        </div>
+                        <p className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+                          <Loader2 size={13} className="animate-spin text-[#0e7468]" />
+                          {ar ? "جارٍ التحقق من البريد…" : "Checking account status…"}
+                        </p>
                       ) : effectiveAccountEmailExists ? (
-                        <div className="rounded-xs border border-amber-500/30 bg-amber-50/90 p-2.5 text-xs text-amber-950">
-                          <p className="font-semibold flex items-center gap-1.5 text-[#073b36]">
-                            <KeyRound size={13} className="text-[#0e7468]" />
-                            {ar
-                              ? "لديك حساب بالفعل بهذا البريد الإلكتروني!"
-                              : "An account already exists with this email!"}
-                          </p>
-                          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                            {ar
-                              ? "أدخل كلمة المرور الخاصة بك للتحقق وربط الطلب بحسابك تلقائياً."
-                              : "Enter your password to verify and link this order to your account automatically."}
-                          </p>
-                        </div>
-                      ) : (
-                        <div className="text-xs text-[var(--text-muted)]">
+                        <p className="flex items-start gap-1.5 text-xs font-semibold text-[#073b36]">
+                          <KeyRound size={13} className="mt-0.5 shrink-0 text-[#0e7468]" />
                           {ar
-                            ? "أنشئ كلمة مرور (٨ أحرف على الأقل) لحسابك الجديد لحفظ بياناتك."
-                            : "Create a password (min 8 characters) to save your details for future orders."}
-                        </div>
+                            ? "لديك حساب بهذا البريد. أدخل كلمة المرور لربط الطلب به."
+                            : "You already have an account with this email. Enter your password to link this order."}
+                        </p>
+                      ) : (
+                        <p className="text-xs text-[var(--text-muted)]">
+                          {ar
+                            ? "اكتب بريدك الإلكتروني وكلمة مرور (٨ أحرف على الأقل). سيُربط هذا الطلب بحسابك."
+                            : "Add your email and a password (8+ characters). This order is linked to your account."}
+                        </p>
                       )}
-
-                      <div>
-                        <label className="grid gap-1 text-xs font-bold text-[var(--text-muted)]">
-                          {effectiveAccountEmailExists
-                            ? ar
-                              ? "كلمة المرور الخاصة بحسابك"
-                              : "Your account password"
-                            : ar
-                              ? "تعيين كلمة مرور جديدة"
-                              : "Set a password"}
-                          <div className="relative">
-                            <input
-                              type={showAccountPassword ? "text" : "password"}
-                              value={accountPassword}
-                              onChange={(e) =>
-                                setAccountPassword(e.target.value)
-                              }
-                              placeholder={
-                                effectiveAccountEmailExists
-                                  ? "••••••••"
-                                  : ar
-                                    ? "٨ أحرف على الأقل"
-                                    : "Minimum 8 characters"
-                              }
-                              autoComplete={
-                                effectiveAccountEmailExists
-                                  ? "current-password"
-                                  : "new-password"
-                              }
-                              className={`${inputClass} pe-9`}
-                            />
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setShowAccountPassword(!showAccountPassword)
-                              }
-                              className="absolute inset-y-0 end-0 flex items-center pe-3 text-[var(--text-muted)] hover:text-[var(--text-strong)]"
-                              aria-label={
-                                showAccountPassword
-                                  ? "Hide password"
-                                  : "Show password"
-                              }
-                            >
-                              {showAccountPassword ? (
-                                <EyeOff size={15} />
-                              ) : (
-                                <Eye size={15} />
-                              )}
-                            </button>
-                          </div>
-                        </label>
-                      </div>
+                      <label className={labelClass}>
+                        {effectiveAccountEmailExists
+                          ? ar ? "كلمة المرور الخاصة بحسابك" : "Your account password"
+                          : ar ? "تعيين كلمة مرور جديدة" : "Set a password"}
+                        <span className="relative block">
+                          <input
+                            type={showAccountPassword ? "text" : "password"}
+                            value={accountPassword}
+                            onChange={(e) => setAccountPassword(e.target.value)}
+                            autoComplete={effectiveAccountEmailExists ? "current-password" : "new-password"}
+                            className={`${inputClass} pe-12`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowAccountPassword(!showAccountPassword)}
+                            className="absolute inset-y-0 end-0 grid w-11 place-items-center text-[var(--text-muted)] hover:text-[var(--text-strong)]"
+                            aria-label={
+                              showAccountPassword
+                                ? ar ? "إخفاء كلمة المرور" : "Hide password"
+                                : ar ? "إظهار كلمة المرور" : "Show password"
+                            }
+                          >
+                            {showAccountPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                          </button>
+                        </span>
+                      </label>
                     </div>
                   )}
                 </div>
@@ -1269,31 +1196,25 @@ export function CheckoutForm({
             </div>
           </section>
 
-          {/* Step 2: Delivery Address */}
-          <section className="min-w-0 rounded-xs border border-[var(--border-subtle)] bg-white p-4 shadow-xs sm:p-8">
-            <div className="flex items-center gap-3">
-              <span className="grid size-8 place-items-center rounded-full bg-[#073b36] text-xs font-bold text-white">
-                2
-              </span>
-              <h2 className="font-serif text-2xl text-[var(--text-strong)]">
-                {ar ? "عنوان التوصيل" : "Delivery address"}
-              </h2>
-            </div>
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          <section className="min-w-0 p-4 sm:p-6">
+            <StepTitle step={2} title={ar ? "عنوان التوصيل" : "Delivery"} />
+            <div className="mt-4 grid grid-cols-2 gap-3">
               {isAuthenticated && (
-                <CheckoutAddressSelector
-                  savedAddresses={savedAddresses}
-                  selectedAddressId={selectedAddressId}
-                  onSelectAddress={handleSelectSavedAddress}
-                  shippingLocations={shippingLocations}
-                  locale={locale}
-                  saveNewAddress={saveNewAddress}
-                  onToggleSaveNewAddress={setSaveNewAddress}
-                  newAddressLabel={newAddressLabel}
-                  onSelectNewAddressLabel={setNewAddressLabel}
-                />
+                <div className="col-span-2 grid gap-3">
+                  <CheckoutAddressSelector
+                    savedAddresses={savedAddresses}
+                    selectedAddressId={selectedAddressId}
+                    onSelectAddress={handleSelectSavedAddress}
+                    shippingLocations={shippingLocations}
+                    locale={locale}
+                    saveNewAddress={saveNewAddress}
+                    onToggleSaveNewAddress={setSaveNewAddress}
+                    newAddressLabel={newAddressLabel}
+                    onSelectNewAddressLabel={setNewAddressLabel}
+                  />
+                </div>
               )}
-              <label className="grid gap-2 text-xs font-bold text-[var(--text-muted)]">
+              <label className={labelClass}>
                 {ar ? "المحافظة" : "Governorate"}
                 <select
                   name="governorateCode"
@@ -1312,7 +1233,7 @@ export function CheckoutForm({
                   }}
                 >
                   <option value="" disabled>
-                    {ar ? "اختر المحافظة" : "Choose governorate"}
+                    {ar ? "اختر المحافظة" : "Choose"}
                   </option>
                   {shippingLocations.map((item) => (
                     <option key={item.code} value={item.code}>
@@ -1321,7 +1242,7 @@ export function CheckoutForm({
                   ))}
                 </select>
               </label>
-              <label className="grid gap-2 text-xs font-bold text-[var(--text-muted)]">
+              <label className={labelClass}>
                 {ar ? "المدينة / المنطقة" : "City / district"}
                 <select
                   name="cityCode"
@@ -1335,20 +1256,18 @@ export function CheckoutForm({
                   }}
                 >
                   <option value="" disabled>
-                    {ar ? "اختر المدينة" : "Choose city"}
+                    {ar ? "اختر المدينة" : "Choose"}
                   </option>
                   {selectedGovernorate?.cities.map((city) => (
                     <option key={city.code} value={city.code}>
                       {ar ? city.nameAr : city.nameEn}
                     </option>
                   ))}
-                  <option value="other">
-                    {ar ? "منطقة أخرى" : "Other area"}
-                  </option>
+                  <option value="other">{ar ? "منطقة أخرى" : "Other area"}</option>
                 </select>
               </label>
               {cityCode === "other" && (
-                <label className="grid gap-2 text-xs font-bold sm:col-span-2 text-[var(--text-muted)]">
+                <label className={`${labelClass} col-span-2`}>
                   {ar ? "اكتب المدينة أو المنطقة" : "Enter city or district"}
                   <input
                     name="city"
@@ -1362,132 +1281,48 @@ export function CheckoutForm({
                 </label>
               )}
               {selectedGovernorate && (
-                <div className="rounded-xs border border-[#0e7468]/20 bg-[#f0f5f3] p-4 text-xs leading-relaxed text-[var(--text-strong)] sm:col-span-2">
-                  <strong>
+                <p className="col-span-2 flex items-start gap-2 text-xs font-semibold text-[#0e7468]">
+                  <Truck size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+                  <span>
                     {ar
-                      ? selectedGovernorate.zone.nameAr
-                      : selectedGovernorate.zone.nameEn}
-                  </strong>
-                  <span className="ms-2">
-                    {ar
-                      ? `التوصيل المتوقع خلال ${selectedGovernorate.zone.deliveryMinDays}–${selectedGovernorate.zone.deliveryMaxDays} أيام عمل.`
-                      : `Estimated delivery in ${selectedGovernorate.zone.deliveryMinDays}–${selectedGovernorate.zone.deliveryMaxDays} business days.`}
+                      ? `التوصيل خلال ${selectedGovernorate.zone.deliveryMinDays}–${selectedGovernorate.zone.deliveryMaxDays} أيام عمل.`
+                      : `Delivery in ${selectedGovernorate.zone.deliveryMinDays}–${selectedGovernorate.zone.deliveryMaxDays} business days.`}
+                    {selectedGovernorate.zone.freeShippingThresholdMinor !== null &&
+                      (ar
+                        ? ` شحن أساسي مجاني من ${formatMoney(selectedGovernorate.zone.freeShippingThresholdMinor, locale)}.`
+                        : ` Free base shipping from ${formatMoney(selectedGovernorate.zone.freeShippingThresholdMinor, locale)}.`)}
                   </span>
-                  {selectedGovernorate.zone.freeShippingThresholdMinor !==
-                    null && (
-                    <span className="mt-1 block font-semibold text-[#0e7468]">
-                      {ar
-                        ? `شحن أساسي مجاني للطلبات من ${formatMoney(selectedGovernorate.zone.freeShippingThresholdMinor, locale)}.`
-                        : `Free base shipping from ${formatMoney(selectedGovernorate.zone.freeShippingThresholdMinor, locale)}.`}
-                    </span>
-                  )}
-                </div>
+                </p>
               )}
-              {/* Address Mode Segmented Control */}
-              <div className="sm:col-span-2">
-                <div className="rounded-xs border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-3.5">
-                  <div className="mb-2.5 flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-[var(--text-muted)]">
-                      {ar ? "طريقة كتابة العنوان" : "Address Format Preference"}
-                    </span>
-                    <span className="text-xs text-[var(--text-muted)]">
-                      {ar ? "اختر ما يناسبك" : "Select preferred format"}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleSwitchAddressMode("quick")}
-                      className={`flex items-center justify-center gap-2 rounded-xs py-2.5 px-3 text-xs font-bold transition-all ${
-                        addressMode === "quick"
-                          ? "bg-[#073b36] text-white shadow-xs"
-                          : "border border-[var(--border-subtle)] bg-white text-[var(--text-secondary)] hover:border-[#0e7468] hover:text-[var(--text-strong)]"
-                      }`}
-                    >
-                      <Zap
-                        size={14}
-                        className={
-                          addressMode === "quick"
-                            ? "text-[#81c5b8]"
-                            : "text-neutral-400"
-                        }
-                      />
-                      <span>
-                        {ar
-                          ? "عنوان سريع (نص موحد)"
-                          : "Quick Address (Single field)"}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleSwitchAddressMode("detailed")}
-                      className={`flex items-center justify-center gap-2 rounded-xs py-2.5 px-3 text-xs font-bold transition-all ${
-                        addressMode === "detailed"
-                          ? "bg-[#073b36] text-white shadow-xs"
-                          : "border border-[var(--border-subtle)] bg-white text-[var(--text-secondary)] hover:border-[#0e7468] hover:text-[var(--text-strong)]"
-                      }`}
-                    >
-                      <SlidersHorizontal
-                        size={14}
-                        className={
-                          addressMode === "detailed"
-                            ? "text-[#81c5b8]"
-                            : "text-neutral-400"
-                        }
-                      />
-                      <span>
-                        {ar
-                          ? "تفصيلي (حقول مقسمة)"
-                          : "Detailed (Separate fields)"}
-                      </span>
-                    </button>
-                  </div>
-                </div>
-              </div>
 
               {addressMode === "quick" ? (
-                <div className="sm:col-span-2">
-                  <label className="grid gap-2 text-xs font-bold text-[var(--text-muted)]">
-                    <span className="flex items-center justify-between">
-                      <span>
-                        {ar
-                          ? "العنوان بالتفصيل (في مكان واحد)"
-                          : "Full address details (single field)"}
-                      </span>
-                      <span
-                        className={`text-xs font-mono ${
-                          plainAddress.length > 280
-                            ? "font-bold text-[var(--color-accent)]"
-                            : "text-[var(--text-muted)]"
-                        }`}
-                      >
-                        {plainAddress.length}/300 {ar ? "حرف" : "chars"}
-                      </span>
-                    </span>
-                    <textarea
-                      name="streetAddress"
-                      value={plainAddress}
-                      onChange={(e) => setPlainAddress(e.target.value)}
-                      className="min-h-28 w-full rounded-xs border border-[var(--border-subtle)] bg-white p-4 text-sm leading-relaxed text-[var(--text-strong)] outline-none transition focus:border-[#0e7468] focus:ring-2 focus:ring-[#0e7468]/20 placeholder:text-xs placeholder:text-neutral-400"
-                      required
-                      minLength={5}
-                      maxLength={300}
-                      placeholder={
-                        ar
-                          ? "اكتب الشارع والمبنى والدور والعيادة/الشقة وأي علامة مميزة...\nمثال: شارع مصطفى النحاس، برج الأطباء عمارة ١٥، الدور الرابع، عيادة د. أحمد، بجوار مسجد السلام"
-                          : "Enter street, building, floor, clinic/apt & landmark...\ne.g. 15 Mustafa El-Nahas St, Doctors Tower, 4th floor, Clinic 402, next to El-Salam Mosque"
-                      }
-                    />
-                  </label>
-                  <p className="mt-2 text-xs leading-normal text-[var(--text-muted)]">
-                    {ar
-                      ? "💡 يمكنك كتابة أو لصق عنوانك بالكامل في هذا الحقل بكل سهولة دون الحاجة لتعبئة خانات متعددة."
-                      : "💡 You can type or paste your complete address here at once without needing to fill multiple separate fields."}
-                  </p>
-                </div>
+                <label className={`${labelClass} col-span-2`}>
+                  <span className="flex items-center justify-between gap-2">
+                    {ar ? "العنوان" : "Address"}
+                    {plainAddress.length > 240 && (
+                      <span className="font-mono">{plainAddress.length}/300</span>
+                    )}
+                  </span>
+                  <textarea
+                    name="streetAddress"
+                    value={plainAddress}
+                    onChange={(e) => setPlainAddress(e.target.value)}
+                    className={`${areaClass} min-h-20`}
+                    rows={2}
+                    required
+                    minLength={5}
+                    maxLength={300}
+                    autoComplete="street-address"
+                    placeholder={
+                      ar
+                        ? "الشارع، المبنى، الدور، الشقة أو العيادة، وعلامة مميزة"
+                        : "Street, building, floor, apartment or clinic, landmark"
+                    }
+                  />
+                </label>
               ) : (
                 <>
-                  <label className="grid gap-2 text-xs font-bold sm:col-span-2 text-[var(--text-muted)]">
+                  <label className={`${labelClass} col-span-2`}>
                     {ar ? "اسم الشارع والعنوان" : "Street address"}
                     <input
                       name="streetAddress"
@@ -1497,230 +1332,207 @@ export function CheckoutForm({
                       required
                       minLength={5}
                       maxLength={300}
-                      placeholder={
-                        ar ? "اسم الشارع والمنطقة" : "Street name & area"
-                      }
+                      placeholder={ar ? "اسم الشارع والمنطقة" : "Street name & area"}
                       autoComplete="street-address"
                     />
                   </label>
-                  <label className="grid gap-2 text-xs font-bold text-[var(--text-muted)]">
+                  <label className={labelClass}>
                     {ar ? "المبنى / البرج" : "Building / Tower"}
-                    <input
-                      name="building"
-                      value={building}
-                      onChange={(e) => setBuilding(e.target.value)}
-                      placeholder={ar ? "رقم أو اسم المبنى" : "Bldg # or name"}
-                      maxLength={50}
-                      className={inputClass}
-                    />
+                    <input name="building" value={building} onChange={(e) => setBuilding(e.target.value)} maxLength={50} className={inputClass} />
                   </label>
-                  <label className="grid gap-2 text-xs font-bold text-[var(--text-muted)]">
+                  <label className={labelClass}>
                     {ar ? "الدور / الطابق" : "Floor"}
-                    <input
-                      name="floor"
-                      value={floor}
-                      onChange={(e) => setFloor(e.target.value)}
-                      placeholder={ar ? "مثال: الرابع" : "e.g. 4th"}
-                      maxLength={30}
-                      className={inputClass}
-                    />
+                    <input name="floor" value={floor} onChange={(e) => setFloor(e.target.value)} maxLength={30} className={inputClass} />
                   </label>
-                  <label className="grid gap-2 text-xs font-bold text-[var(--text-muted)]">
+                  <label className={labelClass}>
                     {ar ? "العيادة / الشقة" : "Clinic / Apt"}
-                    <input
-                      name="apartment"
-                      value={apartment}
-                      onChange={(e) => setApartment(e.target.value)}
-                      placeholder={
-                        ar ? "رقم العيادة أو الشقة" : "Clinic or apt #"
-                      }
-                      maxLength={50}
-                      className={inputClass}
-                    />
+                    <input name="apartment" value={apartment} onChange={(e) => setApartment(e.target.value)} maxLength={30} className={inputClass} />
                   </label>
-                  <label className="grid gap-2 text-xs font-bold text-[var(--text-muted)]">
+                  <label className={labelClass}>
                     {ar ? "علامة مميزة (اختياري)" : "Landmark (optional)"}
-                    <input
-                      name="landmark"
-                      value={landmark}
-                      onChange={(e) => setLandmark(e.target.value)}
-                      placeholder={
-                        ar ? "بجوار، أمام، خلف..." : "Near, opposite, behind..."
-                      }
-                      maxLength={200}
-                      className={inputClass}
-                    />
+                    <input name="landmark" value={landmark} onChange={(e) => setLandmark(e.target.value)} maxLength={200} className={inputClass} />
                   </label>
                 </>
               )}
-              <label className="grid gap-2 text-xs font-bold sm:col-span-2 text-[var(--text-muted)]">
-                {ar ? "ملاحظات إضافية على الطلب" : "Order notes"}
-                <textarea
-                  name="customerNotes"
-                  value={customerNotes}
-                  onChange={(e) => setCustomerNotes(e.target.value)}
-                  className="min-h-24 w-full rounded-xs border border-[var(--border-subtle)] bg-white p-4 text-sm text-[var(--text-strong)] outline-none focus:border-[#0e7468]"
-                  maxLength={1000}
-                />
-              </label>
+              <div className="col-span-2 flex flex-wrap justify-between gap-x-4">
+                <button
+                  type="button"
+                  onClick={() => handleSwitchAddressMode(addressMode === "quick" ? "detailed" : "quick")}
+                  className={textButtonClass}
+                >
+                  {addressMode === "quick"
+                    ? ar ? "استخدم حقولاً منفصلة" : "Use separate fields"
+                    : ar ? "استخدم حقلاً واحداً" : "Use one box"}
+                </button>
+                {!notesOpen && !customerNotes && (
+                  <button type="button" onClick={() => setNotesOpen(true)} className={textButtonClass}>
+                    {ar ? "+ أضف ملاحظة" : "+ Add a note"}
+                  </button>
+                )}
+              </div>
+              {(notesOpen || customerNotes) && (
+                <label className={`${labelClass} col-span-2`}>
+                  {ar ? "ملاحظات على الطلب" : "Order note"}
+                  <textarea
+                    name="customerNotes"
+                    value={customerNotes}
+                    onChange={(e) => setCustomerNotes(e.target.value)}
+                    className={`${areaClass} min-h-20`}
+                    rows={2}
+                    maxLength={1000}
+                    autoFocus={notesOpen}
+                  />
+                </label>
+              )}
             </div>
           </section>
 
-          {/* Step 3: Payment Method */}
-          <section className="min-w-0 rounded-xs border border-[var(--border-subtle)] bg-white p-4 shadow-xs sm:p-8">
-            <div className="flex items-center gap-3">
-              <span className="grid size-8 place-items-center rounded-full bg-[#073b36] text-xs font-bold text-white">
-                3
-              </span>
-              <h2 className="font-serif text-2xl text-[var(--text-strong)]">
-                {ar ? "طريقة الدفع" : "Payment method"}
-              </h2>
-            </div>
-            <div className="mt-6 grid gap-3">
-              {paymentOptions.map(
-                ({ id, title, detail, icon: Icon, disabled }) => (
-                  <label
-                    key={id}
-                    className={`flex items-start gap-4 rounded-xs border p-4 transition ${
-                      disabled
-                        ? "cursor-not-allowed bg-neutral-50 opacity-50"
-                        : "cursor-pointer hover:border-[#0e7468]"
-                    } ${
-                      paymentMethod === id
-                        ? "border-[#0e7468] bg-[#f0f5f3] ring-1 ring-[#0e7468]"
-                        : "border-[var(--border-subtle)] bg-white"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      value={id}
-                      checked={paymentMethod === id}
-                      disabled={disabled}
-                      onChange={() => setPaymentMethod(id)}
-                      className="mt-1 accent-[#0e7468]"
-                    />
-                    <Icon size={24} className="shrink-0" />
-                    <span>
-                      <strong className="block text-sm font-bold text-[var(--text-strong)]">
-                        {title}
-                      </strong>
-                      <span className="mt-1 block text-xs leading-relaxed text-[var(--text-muted)]">
-                        {detail}
-                      </span>
-                    </span>
-                  </label>
-                ),
-              )}
-            </div>
-
-            {paymentMethod === "cod" && codAvailable && (
-              <div className="mt-6 rounded-xs border border-[#0e7468]/20 bg-[#f0f5f3] p-4 text-xs">
-                <strong className="text-sm font-bold text-[var(--text-strong)]">
-                  {ar
-                    ? `المقدم المطلوب: ${formatMoney(codDeposit, locale)}`
-                    : `Required deposit: ${formatMoney(codDeposit, locale)}`}
-                </strong>
-                <p className="mt-1 text-xs text-[var(--text-muted)]">
-                  {ar
-                    ? `المتبقي عند الاستلام: ${formatMoney(Math.max(0, (shippingQuote?.totalMinor ?? pricingSubtotal) - codDeposit), locale)}`
-                    : `Balance due on delivery: ${formatMoney(Math.max(0, (shippingQuote?.totalMinor ?? pricingSubtotal) - codDeposit), locale)}`}
-                </p>
-                <p className="mt-4 text-xs font-bold tracking-wider text-[var(--text-muted)]">
-                  {ar ? "طريقة دفع المقدم" : "Deposit payment method"}
-                </p>
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  <DepositMethodButton
-                    selected={codDepositMethod === "vodafone_cash"}
-                    onClick={() => setCodDepositMethod("vodafone_cash")}
-                    label="Vodafone Cash"
-                    icon={VodafoneCashIcon}
+          <section className="min-w-0 p-4 sm:p-6">
+            <StepTitle step={3} title={ar ? "طريقة الدفع" : "Payment"} />
+            <div
+              role="radiogroup"
+              aria-label={ar ? "طريقة الدفع" : "Payment method"}
+              className="mt-4 grid grid-cols-2 gap-2"
+            >
+              {paymentOptions.map(({ id, title, icon: Icon, disabled }) => (
+                <label
+                  key={id}
+                  className={`flex min-h-14 min-w-0 items-center gap-2.5 rounded-xs border px-3 py-2 transition focus-within:ring-2 focus-within:ring-[#0e7468]/40 ${
+                    disabled
+                      ? "cursor-not-allowed bg-neutral-50 opacity-50"
+                      : "cursor-pointer hover:border-[#0e7468]"
+                  } ${
+                    paymentMethod === id
+                      ? "border-[#0e7468] bg-[#f0f5f3] ring-1 ring-[#0e7468]"
+                      : "border-[var(--border-subtle)]"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    value={id}
+                    checked={paymentMethod === id}
+                    disabled={disabled}
+                    onChange={() => setPaymentMethod(id)}
+                    className="sr-only"
                   />
-                  <DepositMethodButton
-                    selected={codDepositMethod === "instapay"}
-                    onClick={() => setCodDepositMethod("instapay")}
-                    label="InstaPay"
-                    icon={InstaPayIcon}
-                  />
-                </div>
-                {transferDestination && (
-                  <p className="mt-3 text-xs font-bold text-[#073b36]">
-                    {ar
-                      ? `حوّل المقدم إلى الرقم / العنوان: ${transferDestination}`
-                      : `Transfer the deposit to: ${transferDestination}`}
-                  </p>
-                )}
-              </div>
+                  <Icon size={22} className="shrink-0" />
+                  <strong className="min-w-0 text-xs font-bold leading-tight text-[var(--text-strong)]">
+                    {title}
+                  </strong>
+                </label>
+              ))}
+            </div>
+            {unavailablePayment && (
+              <p className="mt-2 text-xs text-[var(--text-muted)]">
+                {unavailablePayment.title}: {unavailablePayment.detail}
+              </p>
             )}
 
-            {proofRequired && (
-              <div className="mt-6 grid gap-4">
-                {!manualDestinationConfigured && (
-                  <p className="rounded-xs border border-[#0e7468]/25 bg-[#f0f5f3] p-4 text-xs leading-relaxed text-[var(--text-strong)]">
+            <div className="mt-3 grid gap-3 rounded-xs bg-[#f0f5f3] p-3 text-xs sm:p-4">
+              {paymentMethod === "paymob" && (
+                <p className="text-[var(--text-strong)]">{selectedPayment?.detail}</p>
+              )}
+              {paymentMethod === "cod" && codAvailable && (
+                <>
+                  <p className="text-[var(--text-strong)]">
+                    <strong className="block text-sm">
+                      {ar ? `المقدم المطلوب: ${formatMoney(codDeposit, locale)}` : `Required deposit: ${formatMoney(codDeposit, locale)}`}
+                    </strong>
+                    {ar ? `المتبقي عند الاستلام: ${formatMoney(balanceMinor, locale)}` : `Balance due on delivery: ${formatMoney(balanceMinor, locale)}`}
+                  </p>
+                  <div className="grid grid-cols-2 gap-2" role="group" aria-label={ar ? "طريقة دفع المقدم" : "Deposit payment method"}>
+                    <DepositMethodButton
+                      selected={codDepositMethod === "vodafone_cash"}
+                      onClick={() => setCodDepositMethod("vodafone_cash")}
+                      label="Vodafone Cash"
+                      icon={VodafoneCashIcon}
+                    />
+                    <DepositMethodButton
+                      selected={codDepositMethod === "instapay"}
+                      onClick={() => setCodDepositMethod("instapay")}
+                      label="InstaPay"
+                      icon={InstaPayIcon}
+                    />
+                  </div>
+                </>
+              )}
+              {proofRequired &&
+                (transferDestination ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xs border border-[#0e7468]/25 bg-white p-3">
+                    <p className="min-w-0 text-[var(--text-muted)]">
+                      {transferAmount
+                        ? ar ? `حوّل ${transferAmount} إلى` : `Transfer ${transferAmount} to`
+                        : ar ? "حوّل الإجمالي إلى" : "Transfer the total to"}
+                      <strong dir="ltr" className="block break-all text-start text-base text-[var(--text-strong)]">
+                        {transferDestination}
+                      </strong>
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard
+                          ?.writeText(transferDestination)
+                          .then(() => setCopiedDestination(transferDestination));
+                      }}
+                      className="flex min-h-11 items-center gap-1.5 rounded-xs border border-[#0e7468] px-3 font-bold text-[#073b36]"
+                    >
+                      {copiedDestination === transferDestination ? <CheckCircle2 size={14} /> : <Copy size={14} />}
+                      <span aria-live="polite">
+                        {copiedDestination === transferDestination
+                          ? ar ? "تم النسخ" : "Copied"
+                          : ar ? "نسخ" : "Copy"}
+                      </span>
+                    </button>
+                  </div>
+                ) : (
+                  <p className="leading-relaxed text-[var(--text-strong)]">
                     {ar
                       ? "قبل التحويل، يرجى طلب تفاصيل التحويل المحدثة من فريق العمل عبر واتساب."
                       : "Before transferring, please request updated transfer details on WhatsApp."}{" "}
-                    <a
-                      href={paymentHelpUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="font-bold text-[#0e7468] underline"
-                    >
+                    <a href={paymentHelpUrl} target="_blank" rel="noreferrer" className="font-bold text-[#0e7468] underline">
                       {ar ? "فتح محادثة واتساب" : "Open WhatsApp"}
                     </a>
                   </p>
-                )}
-                <label className="grid gap-2 text-xs font-bold text-[var(--text-muted)]">
+                ))}
+              {proofRequired && (
+                <label className={labelClass}>
                   {paymentMethod === "cod"
-                    ? ar
-                      ? "صورة إيصال تحويل المقدم"
-                      : "Deposit transfer receipt screenshot"
-                    : ar
-                      ? "صورة إيصال التحويل الكامل"
-                      : "Transfer receipt screenshot"}
+                    ? ar ? "صورة إيصال تحويل المقدم" : "Deposit transfer receipt screenshot"
+                    : ar ? "صورة إيصال التحويل" : "Transfer receipt screenshot"}
                   <input
                     name="proof"
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
                     required
-                    className="w-full min-w-0 max-w-full rounded-xs border border-dashed border-[#0e7468] bg-[#f0f5f3] p-3 text-xs text-[var(--text-strong)] sm:p-5"
+                    className="w-full min-w-0 max-w-full rounded-xs border border-dashed border-[#0e7468] bg-white p-2 text-xs text-[var(--text-strong)] file:me-3 file:min-h-9 file:cursor-pointer file:rounded-xs file:border-0 file:bg-[#073b36] file:px-4 file:text-xs file:font-bold file:text-white"
                   />
-                  <span className="font-normal text-[var(--text-muted)]">
+                  <span className="font-normal">
                     {ar
-                      ? "صيغ JPG أو PNG أو WebP — بحد أقصى ٥ ميجابايت. يبدأ تجهيز الطلب فور مراجعة الإيصال."
-                      : "JPG, PNG, or WebP — max 5 MB. Fulfilment begins after receipt review."}
+                      ? "JPG أو PNG أو WebP حتى ٥ ميجابايت. يبدأ التجهيز بعد مراجعة الإيصال."
+                      : "JPG, PNG or WebP, up to 5 MB. We start on your order once the receipt is checked."}
                   </span>
                 </label>
-              </div>
-            )}
+              )}
+            </div>
           </section>
         </div>
 
-        {/* Sidebar Order Summary */}
         <aside className="h-fit min-w-0 rounded-xs border border-[var(--border-subtle)] bg-white p-4 shadow-xs sm:p-6 lg:sticky lg:top-24">
-          <h2 className="font-serif text-2xl text-[var(--text-strong)]">
+          <h2 className="font-serif text-lg text-[var(--text-strong)]">
             {ar ? "ملخص الطلب" : "Order summary"}
           </h2>
-          <div className="mt-5 max-h-80 divide-y divide-[var(--border-subtle)] overflow-auto pe-1">
+          <div className="mt-2 max-h-60 divide-y divide-[var(--border-subtle)] overflow-auto pe-1">
             {cartItems.map((line) => (
-              <div
-                key={line.key}
-                className="grid grid-cols-[56px_1fr_auto] gap-3 py-3"
-              >
+              <div key={line.key} className="grid grid-cols-[44px_1fr_auto] items-center gap-3 py-2.5">
                 <div className="relative aspect-[3/4] overflow-hidden rounded-xs border border-[var(--border-subtle)] bg-[#ebe9e4]">
-                  <Image
-                    src={line.image.src}
-                    alt={line.image.alt[locale]}
-                    fill
-                    sizes="56px"
-                    className="object-cover"
-                  />
+                  <Image src={line.image.src} alt={line.image.alt[locale]} fill sizes="44px" className="object-cover" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <strong className="line-clamp-1 text-xs font-semibold text-[var(--text-strong)]">
                     {line.title[locale]}
                   </strong>
-                  <p className="mt-1 text-xs text-[var(--text-muted)]">
+                  <p className="text-xs text-[var(--text-muted)]">
                     {line.colourName[locale]} · {line.size} · ×{line.quantity}
                   </p>
                 </div>
@@ -1731,95 +1543,75 @@ export function CheckoutForm({
             ))}
           </div>
 
-          {/* Discount code */}
-          <div className="mt-5 border-t border-[var(--border-subtle)] pt-5">
-            <label
-              htmlFor="discount-code"
-              className="flex items-center gap-2 text-xs font-bold text-[var(--text-muted)]"
-            >
-              <BadgePercent size={15} />
-              {ar ? "كود الخصم" : "Discount code"}
-            </label>
-            <div className="mt-2 flex gap-2">
-              <input
-                id="discount-code"
-                value={discountInput}
-                onChange={(event) => {
-                  setDiscountInput(event.target.value.toUpperCase());
-                  setDiscountError("");
-                }}
-                maxLength={32}
-                className="h-11 min-w-0 flex-1 rounded-xs border border-[var(--border-subtle)] px-3 font-mono text-xs uppercase outline-none focus:border-[#0e7468]"
-                placeholder={ar ? "أدخل الكود" : "ENTER CODE"}
-              />
-              {appliedDiscount ? (
-                <button
-                  type="button"
-                  onClick={removeDiscount}
-                  className="flex h-11 items-center gap-1.5 rounded-xs border border-[var(--border-subtle)] px-3 text-xs font-bold text-[var(--text-muted)] hover:text-[#a5472f]"
-                >
-                  <X size={14} />
-                  {ar ? "إزالة" : "Remove"}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={applyDiscount}
-                  disabled={discountBusy || !discountInput.trim()}
-                  className="flex h-11 min-w-24 items-center justify-center rounded-xs bg-[#073b36] px-4 text-xs font-bold text-white hover:bg-[#0e7468] disabled:opacity-50"
-                >
-                  {discountBusy ? (
-                    <Loader2 size={15} className="animate-spin" />
-                  ) : ar ? (
-                    "تطبيق"
+          <div className="border-t border-[var(--border-subtle)] pt-1">
+            {!discountOpen && !discountInput ? (
+              <button type="button" onClick={() => setDiscountOpen(true)} className={`${textButtonClass} flex items-center gap-2`}>
+                <BadgePercent size={15} aria-hidden="true" />
+                {ar ? "لديك كود خصم؟" : "Have a discount code?"}
+              </button>
+            ) : (
+              <div className="pt-2">
+                <div className="flex gap-2">
+                  <input
+                    id="discount-code"
+                    value={discountInput}
+                    onChange={(event) => {
+                      setDiscountInput(event.target.value.toUpperCase());
+                      setDiscountError("");
+                    }}
+                    maxLength={32}
+                    autoFocus={discountOpen && !initialDiscountCode}
+                    aria-label={ar ? "كود الخصم" : "Discount code"}
+                    className="h-11 min-w-0 flex-1 rounded-xs border border-[var(--border-subtle)] px-3 font-mono text-xs uppercase outline-none focus:border-[#0e7468] focus:ring-2 focus:ring-[#0e7468]/20"
+                    placeholder={ar ? "أدخل الكود" : "ENTER CODE"}
+                  />
+                  {appliedDiscount ? (
+                    <button type="button" onClick={removeDiscount} className="flex h-11 items-center gap-1.5 rounded-xs border border-[var(--border-subtle)] px-3 text-xs font-bold text-[var(--text-muted)] hover:text-[#a5472f]">
+                      <X size={14} />
+                      {ar ? "إزالة" : "Remove"}
+                    </button>
                   ) : (
-                    "Apply"
+                    <button
+                      type="button"
+                      onClick={applyDiscount}
+                      disabled={discountBusy || !discountInput.trim()}
+                      className="flex h-11 min-w-20 items-center justify-center rounded-xs bg-[#073b36] px-4 text-xs font-bold text-white hover:bg-[#0e7468] disabled:opacity-50"
+                    >
+                      {discountBusy ? <Loader2 size={15} className="animate-spin" /> : ar ? "تطبيق" : "Apply"}
+                    </button>
                   )}
-                </button>
-              )}
-            </div>
-            {appliedDiscount && (
-              <p className="mt-2 text-xs font-bold text-[#0e7468]">
-                {ar
-                  ? `تم تطبيق ${appliedDiscount.code}: وفرت ${formatMoney(appliedDiscount.discountMinor, locale)}`
-                  : `${appliedDiscount.code} applied: you save ${formatMoney(appliedDiscount.discountMinor, locale)}`}
-              </p>
-            )}
-            {discountResult && !appliedDiscount && (
-              <p className="mt-2 text-xs text-amber-700">
-                {ar
-                  ? "تغيرت بيانات السلة أو الدفع. أعد تطبيق الكود."
-                  : "Cart or payment changed. Please re-apply code."}
-              </p>
-            )}
-            {discountError && (
-              <p
-                role="alert"
-                className="mt-2 text-xs font-semibold text-[#a5472f]"
-              >
-                {discountError}
-              </p>
+                </div>
+                {appliedDiscount && (
+                  <p className="mt-2 text-xs font-bold text-[#0e7468]">
+                    {ar
+                      ? `تم تطبيق ${appliedDiscount.code}: وفرت ${formatMoney(appliedDiscount.discountMinor, locale)}`
+                      : `${appliedDiscount.code} applied: you save ${formatMoney(appliedDiscount.discountMinor, locale)}`}
+                  </p>
+                )}
+                {discountResult && !appliedDiscount && (
+                  <p className="mt-2 text-xs text-amber-700">
+                    {ar ? "تغيرت بيانات السلة أو الدفع. أعد تطبيق الكود." : "Cart or payment changed. Please re-apply code."}
+                  </p>
+                )}
+                {discountError && (
+                  <p role="alert" className="mt-2 text-xs font-semibold text-[#a5472f]">
+                    {discountError}
+                  </p>
+                )}
+              </div>
             )}
           </div>
 
-          {/* Pricing breakdown */}
-          <dl className="mt-5 space-y-2.5 border-t border-[var(--border-subtle)] pt-4 text-xs">
+          <dl className="mt-2 space-y-1.5 border-t border-[var(--border-subtle)] pt-3 text-xs">
             <div className="flex justify-between text-[var(--text-muted)]">
               <dt>{ar ? "المنتجات" : "Items subtotal"}</dt>
               <dd className="font-semibold text-[var(--text-strong)]">
-                {formatMoney(
-                  appliedDiscount?.subtotalMinor ?? subtotal,
-                  locale,
-                )}
+                {formatMoney(appliedDiscount?.subtotalMinor ?? subtotal, locale)}
               </dd>
             </div>
             {appliedDiscount && (
               <div className="flex justify-between font-bold text-[#0e7468]">
-                <dt>
-                  {ar
-                    ? `خصم ${appliedDiscount.code}`
-                    : `${appliedDiscount.code} discount`}
-                </dt>
+                <dt>{ar ? `خصم ${appliedDiscount.code}` : `${appliedDiscount.code} discount`}</dt>
                 <dd>−{formatMoney(appliedDiscount.discountMinor, locale)}</dd>
               </div>
             )}
@@ -1829,12 +1621,8 @@ export function CheckoutForm({
                 {shippingQuote
                   ? shippingQuote.baseMinor
                     ? formatMoney(shippingQuote.baseMinor, locale)
-                    : ar
-                      ? "مجاني"
-                      : "Free"
-                  : ar
-                    ? "اختر المحافظة"
-                    : "Select governorate"}
+                    : ar ? "مجاني" : "Free"
+                  : ar ? "اختر المحافظة" : "Select governorate"}
               </dd>
             </div>
             {shippingQuote?.discountMinor ? (
@@ -1859,36 +1647,18 @@ export function CheckoutForm({
                 </div>
                 <div className="flex justify-between font-bold text-[#a5472f]">
                   <dt>{ar ? "المتبقي عند الاستلام" : "Due on delivery"}</dt>
-                  <dd>
-                    {formatMoney(
-                      Math.max(
-                        0,
-                        (shippingQuote?.totalMinor ?? pricingSubtotal) -
-                          codDeposit,
-                      ),
-                      locale,
-                    )}
-                  </dd>
+                  <dd>{formatMoney(balanceMinor, locale)}</dd>
                 </div>
               </>
             )}
-            <div className="flex justify-between border-t border-[var(--border-subtle)] pt-3 text-sm font-bold text-[var(--text-strong)]">
-              <dt>{ar ? "الإجمالي الكلي" : "Total amount"}</dt>
-              <dd>
-                {formatMoney(
-                  shippingQuote?.totalMinor ?? pricingSubtotal,
-                  locale,
-                )}
-              </dd>
+            <div className="flex justify-between border-t border-[var(--border-subtle)] pt-3 text-base font-bold text-[var(--text-strong)]">
+              <dt>{ar ? "الإجمالي الكلي" : "Total"}</dt>
+              <dd>{formatMoney(totalMinor, locale)}</dd>
             </div>
           </dl>
 
-          <label className="mt-5 flex items-start gap-2.5 text-xs leading-relaxed text-[var(--text-muted)]">
-            <input
-              type="checkbox"
-              required
-              className="mt-0.5 accent-[#0e7468]"
-            />
+          <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-2.5 text-xs leading-relaxed text-[var(--text-muted)]">
+            <input type="checkbox" required className="size-4 shrink-0 accent-[#0e7468]" />
             <span>
               {ar
                 ? "أؤكد صحة بيانات الشحن والتواصل وأوافق على سياسة الاستبدال."
@@ -1900,7 +1670,7 @@ export function CheckoutForm({
               ref={errorSummaryRef}
               tabIndex={-1}
               role="alert"
-              className="mt-4 rounded-xs border border-[#a5472f]/30 bg-[#a5472f]/10 p-3 text-xs font-semibold text-[#a5472f]"
+              className="mt-2 rounded-xs border border-[#a5472f]/30 bg-[#a5472f]/10 p-3 text-xs font-semibold text-[#a5472f]"
             >
               {error}
             </p>
@@ -1915,23 +1685,33 @@ export function CheckoutForm({
               !cityCode ||
               (paymentMethod === "cod" && !codAvailable)
             }
-            className="mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-xs bg-[#073b36] text-xs font-bold text-white shadow-xs transition hover:bg-[#0e7468] disabled:cursor-not-allowed disabled:opacity-50"
+            className="mt-3 flex h-14 w-full items-center justify-center gap-2 rounded-xs bg-[#073b36] text-sm font-bold text-white shadow-xs transition hover:bg-[#0e7468] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy === "order" ? (
               <Loader2 className="animate-spin" size={17} />
             ) : (
-              <LockKeyhole size={16} />
+              <LockKeyhole size={16} aria-hidden="true" />
             )}
-            {ar ? "تأكيد الطلب الآن" : "Place secure order"}
+            {ar ? "تأكيد الطلب" : "Place order"}
+            {shippingQuote && ` · ${formatMoney(totalMinor, locale)}`}
           </button>
-          <p className="mt-3 text-center text-xs text-[var(--text-muted)]">
-            {ar
-              ? "مدفوعات محمية ومراجعة يدوياً لضمان سلامة كل طلب."
-              : "All transactions are secured and verified."}
-          </p>
+          {missingStep && (
+            <p className="mt-2 text-center text-xs text-[var(--text-muted)]">{missingStep}</p>
+          )}
         </aside>
       </form>
     </main>
+  );
+}
+
+function StepTitle({ step, title }: { step: number; title: string }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <span className="grid size-6 place-items-center rounded-full bg-[#073b36] text-xs font-bold text-white">
+        {step}
+      </span>
+      <h2 className="font-serif text-lg text-[var(--text-strong)]">{title}</h2>
+    </div>
   );
 }
 
