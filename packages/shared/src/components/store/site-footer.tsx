@@ -11,6 +11,7 @@ const helpLinks = [
   ["sizing", "Sizing help", "مساعدة المقاسات"],
   ["shipping", "Delivery & payment", "التوصيل والدفع"],
   ["returns", "Returns & exchanges", "الاسترجاع والاستبدال"],
+  ["faq", "FAQ", "أسئلة شائعة"],
   ["privacy", "Privacy", "الخصوصية"],
   ["terms", "Terms", "الشروط"],
 ] as const satisfies readonly (readonly [SupportTopic, string, string])[];
