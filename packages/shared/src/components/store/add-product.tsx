@@ -1,13 +1,13 @@
 "use client";
 
 import { useState, useMemo, useEffect, useRef } from "react";
-import { BellRing, Check, Heart, Ruler, Scissors, ShoppingBag } from "lucide-react";
+import { BellRing, Check, ChevronLeft, ChevronRight, Heart, Ruler, Scissors, ShoppingBag } from "lucide-react";
 import type { Product } from "@/features/catalog/types";
 import type { Locale } from "@/lib/i18n";
-import type {
-  SizeCategory,
-  SizeChartEntry,
-} from "@/features/catalog/size-guide-types";
+import type { ProductSizeChart, SizeCategory } from "@/features/catalog/size-guide-types";
+import { chartFor, DEFAULT_SIZE_CHARTS, recommendSize, rowsForProduct, sizeLabelFor } from "@/features/catalog/size-guide";
+import { useSavedFit } from "@/features/catalog/fit-profile";
+import { say } from "./size-guide-text";
 import { Button } from "@/components/ui/button";
 import { useShop } from "./cart-provider";
 import dynamic from "next/dynamic";
@@ -21,16 +21,14 @@ const StockNotifyDialog = dynamic(() => import("./stock-notify-dialog").then((m)
 export function AddProduct({
   product,
   locale,
-  sizeChartEntries = [],
-  isProductOverride = false,
+  sizeChart = { ...DEFAULT_SIZE_CHARTS, product: null },
   selectedColourCode: controlledColourCode,
   onSelectColourCode,
   initialSize,
 }: {
   product: Product;
   locale: Locale;
-  sizeChartEntries?: SizeChartEntry[];
-  isProductOverride?: boolean;
+  sizeChart?: ProductSizeChart;
   selectedColourCode?: string;
   onSelectColourCode?: (code: string) => void;
   initialSize?: string;
@@ -99,6 +97,43 @@ export function AddProduct({
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
+
+  // The size the shopper's saved measurements point to, on any product.
+  const savedFit = useSavedFit();
+  const category: SizeCategory = product.category === "women" || product.category === "men" ? product.category : "unisex";
+  const fitAudience = category === "unisex" ? (savedFit.audience ?? "women") : category;
+  const fit = product.availabilityPending ? null : recommendSize(rowsForProduct(chartFor(sizeChart, fitAudience), allSizes), savedFit, fitAudience);
+  const fitSize = fit && !fit.beyondChart ? sizeLabelFor(fit.size, allSizes, size) : null;
+  const openSizeGuide = () => {
+    setIsSizeGuideOpen(true);
+    trackProductInteraction("view_size_guide", product.id);
+  };
+  const Chevron = ar ? ChevronLeft : ChevronRight;
+  const sizeGuideButton = (
+    <button
+      type="button"
+      onClick={openSizeGuide}
+      aria-haspopup="dialog"
+      className="mb-3 flex min-h-16 w-full items-center gap-3 rounded-xl border-2 border-[var(--brand-700)] bg-[var(--brand-surface)] p-3 text-start transition hover:bg-[var(--brand-100)]"
+    >
+      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[var(--brand-950)] text-white">
+        <Ruler size={20} aria-hidden="true" />
+      </span>
+      <span className="min-w-0 flex-1 leading-snug">
+        <strong className="block text-base font-extrabold text-[var(--brand-950)]">
+          {fitSize
+            ? <>{ar ? "مقاسك المقترح: " : "Your size: "}<bdi>{fitSize}</bdi></>
+            : ar ? say(category, "مش متأكدة من مقاسك؟", "مش متأكد من مقاسك؟") : "Not sure of your size?"}
+        </strong>
+        <span className="block text-xs text-[var(--text-muted)]">
+          {fitSize
+            ? ar ? "من البيانات اللي كتبتها · اضغط للتعديل أو للجدول" : "From what you typed · change it or see the chart"
+            : ar ? say(category, "اعرفيه من وزنك وطولك · وجدول المقاسات", "اعرفه من وزنك وطولك · وجدول المقاسات") : "Find it from your weight and height · size chart"}
+        </span>
+      </span>
+      <Chevron size={20} aria-hidden="true" className="shrink-0 text-[var(--brand-950)]" />
+    </button>
+  );
 
   function persistSelection(colour: string, nextSize: string) {
     const url = new URL(window.location.href);
@@ -227,6 +262,7 @@ export function AddProduct({
 
       {/* Size Selection */}
       {!product.availabilityPending && (<div>
+        {sizeGuideButton}
         <div className="mb-3 flex items-center justify-between text-xs">
           <strong className="font-bold text-[var(--text-strong)]">
             {ar ? "المقاس" : "Size"}:{" "}
@@ -237,14 +273,6 @@ export function AddProduct({
               </span>
             )}
           </strong>
-          <button
-            type="button"
-            onClick={() => { setIsSizeGuideOpen(true); trackProductInteraction("view_size_guide", product.id); }}
-            className="flex items-center gap-1.5 font-bold text-[#073b36] underline underline-offset-4 transition hover:text-[#0e7468]"
-          >
-            <Ruler size={14} aria-hidden="true" />
-            {ar ? "دليل وحاسبة المقاسات" : "Interactive size guide"}
-          </button>
         </div>
 
         <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-6">
@@ -286,6 +314,11 @@ export function AddProduct({
                   />
                 )}
                 <span className="relative z-10">{s}</span>
+                {s === fitSize && (
+                  <span className="absolute inset-x-0 bottom-0 bg-emerald-600 text-[10px] leading-4 text-white">
+                    {ar ? "مقاسك" : "yours"}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -309,7 +342,7 @@ export function AddProduct({
         )}
       </div>)}
 
-      {product.availabilityPending && <div className="mt-5 text-sm"><button type="button" onClick={() => setIsSizeGuideOpen(true)} className="inline-flex min-h-11 items-center gap-2 border-b border-current pb-1 text-sm font-bold"><Ruler size={16} aria-hidden="true"/>{ar ? "دليل وحاسبة المقاسات" : "Interactive size guide"}</button><p className="mt-2 text-sm text-[var(--text-muted)]">{ar ? "قياسات عامة للفئة؛ مقاسات هذا المنتج ومخزونه لم يتم تأكيدها بعد." : "General category measurements; this product’s sizes and stock are awaiting confirmation."}</p></div>}
+      {product.availabilityPending && <div className="mt-5 text-sm">{sizeGuideButton}<p className="mt-2 text-sm text-[var(--text-muted)]">{ar ? "قياسات عامة للفئة؛ مقاسات هذا المنتج ومخزونه لم يتم تأكيدها بعد." : "General category measurements; this product’s sizes and stock are awaiting confirmation."}</p></div>}
 
       {/* Primary Action Buttons */}
       <div ref={actionsRef} className="mt-6 space-y-3">
@@ -406,14 +439,14 @@ export function AddProduct({
       {guideUsed && <SizeGuideDialog
         isOpen={isSizeGuideOpen}
         onClose={() => setIsSizeGuideOpen(false)}
-        entries={sizeChartEntries}
-        category={(product.category as SizeCategory) || "unisex"}
+        chart={sizeChart}
+        category={category}
         productTitle={product.title[locale]}
-        isProductOverride={isProductOverride}
-        availableSizes={selectedColour?.sizes ?? product.sizes}
+        sizes={allSizes}
         locale={locale}
         currentSize={size}
-        onSelectSize={product.availabilityPending ? undefined : (newSize) => setSelectedSize(newSize)}
+        savedFit={savedFit}
+        onSelectSize={product.availabilityPending ? undefined : (newSize) => { setSelectedSize(newSize); persistSelection(colourCode, newSize); }}
       />}
 
       {/* Stock Notification Modal */}

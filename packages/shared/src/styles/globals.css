@@ -374,3 +374,16 @@ header .counter {
 .admin-shell main :is(button, a):is([class*="bg-[#0"], [class*="bg-[var"][class*="--brand-"]) {
   border-radius: 9999px;
 }
+
+/* The size guide rises from the bottom edge. */
+@media (prefers-reduced-motion: no-preference) {
+  .size-sheet {
+    animation: size-sheet-in 220ms ease-out;
+  }
+  @keyframes size-sheet-in {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+}

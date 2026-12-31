@@ -2197,13 +2197,24 @@ export type Database = {
       }
       size_chart_entries: {
         Row: {
+          shoulder_cm: number | null
+          chest_cm: number | null
+          waist_cm: number | null
+          hip_cm: number | null
+          thigh_cm: number | null
+          sleeve_cm: number | null
+          pants_length_cm: number | null
+          weight_min_kg: number | null
+          weight_max_kg: number | null
+          is_estimated: boolean
+          weight_estimated: boolean
           category: string
-          chest_max_cm: number
-          chest_min_cm: number
+          chest_max_cm: number | null
+          chest_min_cm: number | null
           created_at: string
           garment_length_cm: number | null
-          hip_max_cm: number
-          hip_min_cm: number
+          hip_max_cm: number | null
+          hip_min_cm: number | null
           id: string
           inseam_cm: number | null
           note_ar: string | null
@@ -2212,17 +2223,28 @@ export type Database = {
           size: string
           sort_order: number
           updated_at: string
-          waist_max_cm: number
-          waist_min_cm: number
+          waist_max_cm: number | null
+          waist_min_cm: number | null
         }
         Insert: {
+          shoulder_cm?: number | null
+          chest_cm?: number | null
+          waist_cm?: number | null
+          hip_cm?: number | null
+          thigh_cm?: number | null
+          sleeve_cm?: number | null
+          pants_length_cm?: number | null
+          weight_min_kg?: number | null
+          weight_max_kg?: number | null
+          is_estimated?: boolean
+          weight_estimated?: boolean
           category: string
-          chest_max_cm: number
-          chest_min_cm: number
+          chest_max_cm?: number | null
+          chest_min_cm?: number | null
           created_at?: string
           garment_length_cm?: number | null
-          hip_max_cm: number
-          hip_min_cm: number
+          hip_max_cm?: number | null
+          hip_min_cm?: number | null
           id?: string
           inseam_cm?: number | null
           note_ar?: string | null
@@ -2231,17 +2253,28 @@ export type Database = {
           size: string
           sort_order?: number
           updated_at?: string
-          waist_max_cm: number
-          waist_min_cm: number
+          waist_max_cm?: number | null
+          waist_min_cm?: number | null
         }
         Update: {
+          shoulder_cm?: number | null
+          chest_cm?: number | null
+          waist_cm?: number | null
+          hip_cm?: number | null
+          thigh_cm?: number | null
+          sleeve_cm?: number | null
+          pants_length_cm?: number | null
+          weight_min_kg?: number | null
+          weight_max_kg?: number | null
+          is_estimated?: boolean
+          weight_estimated?: boolean
           category?: string
-          chest_max_cm?: number
-          chest_min_cm?: number
+          chest_max_cm?: number | null
+          chest_min_cm?: number | null
           created_at?: string
           garment_length_cm?: number | null
-          hip_max_cm?: number
-          hip_min_cm?: number
+          hip_max_cm?: number | null
+          hip_min_cm?: number | null
           id?: string
           inseam_cm?: number | null
           note_ar?: string | null
@@ -2250,8 +2283,8 @@ export type Database = {
           size?: string
           sort_order?: number
           updated_at?: string
-          waist_max_cm?: number
-          waist_min_cm?: number
+          waist_max_cm?: number | null
+          waist_min_cm?: number | null
         }
         Relationships: [
           {

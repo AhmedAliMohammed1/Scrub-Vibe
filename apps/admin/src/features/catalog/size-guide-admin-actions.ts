@@ -7,20 +7,29 @@ import { z } from "zod";
 import { requireRoles } from "@/server/auth/roles";
 import type { Locale } from "@/lib/i18n";
 
+// An empty box means "no measurement", not zero.
+const measurement = (max: number) =>
+  z.preprocess(
+    (value) => (value === "" || value === undefined ? null : value),
+    z.coerce.number().positive().max(max).nullable(),
+  );
+
 const sizeEntrySchema = z.object({
   id: z.string().optional(),
   productId: z.coerce.number().optional().nullable(),
   category: z.enum(["women", "men", "unisex"]),
   size: z.string().trim().min(1).max(10).toUpperCase(),
   sortOrder: z.coerce.number().int().min(1).max(20).default(1),
-  chestMinCm: z.coerce.number().positive().max(300),
-  chestMaxCm: z.coerce.number().positive().max(300),
-  waistMinCm: z.coerce.number().positive().max(300),
-  waistMaxCm: z.coerce.number().positive().max(300),
-  hipMinCm: z.coerce.number().positive().max(300),
-  hipMaxCm: z.coerce.number().positive().max(300),
-  inseamCm: z.coerce.number().positive().max(200).optional().nullable(),
-  garmentLengthCm: z.coerce.number().positive().max(200).optional().nullable(),
+  chestCm: z.coerce.number().positive().max(300),
+  shoulderCm: measurement(100),
+  waistCm: measurement(300),
+  hipCm: measurement(300),
+  thighCm: measurement(150),
+  sleeveCm: measurement(150),
+  garmentLengthCm: measurement(200),
+  pantsLengthCm: measurement(200),
+  weightMinKg: measurement(300),
+  weightMaxKg: measurement(300),
   noteEn: z.string().max(300).optional().nullable(),
   noteAr: z.string().max(300).optional().nullable(),
   locale: z.enum(["en", "ar"]).default("en"),
@@ -45,16 +54,11 @@ export async function upsertSizeChartEntryAction(formData: FormData) {
   const { supabase } = await requireRoles(["admin", "super_admin"]);
   const data = parsed.data;
 
-  // Verify min <= max
-  if (
-    data.chestMinCm > data.chestMaxCm ||
-    data.waistMinCm > data.waistMaxCm ||
-    data.hipMinCm > data.hipMaxCm
-  ) {
+  if (data.weightMinKg && data.weightMaxKg && data.weightMinKg > data.weightMaxKg) {
     const errorMsg =
       locale === "ar"
-        ? "يجب أن يكون الحد الأدنى للقياس أقل من أو يساوي الحد الأقصى."
-        : "Minimum measurement must be less than or equal to the maximum.";
+        ? "أقل وزن لازم يكون أصغر من أكبر وزن."
+        : "The lowest weight must not be above the highest.";
     const tabQuery = redirectTab ? `&tab=${encodeURIComponent(redirectTab)}` : "";
     redirect(`/${locale}/admin/sizes?error=${encodeURIComponent(errorMsg)}${tabQuery}` as Route);
   }
@@ -64,56 +68,68 @@ export async function upsertSizeChartEntryAction(formData: FormData) {
     category: data.category,
     size: data.size,
     sort_order: data.sortOrder,
-    chest_min_cm: data.chestMinCm,
-    chest_max_cm: data.chestMaxCm,
-    waist_min_cm: data.waistMinCm,
-    waist_max_cm: data.waistMaxCm,
-    hip_min_cm: data.hipMinCm,
-    hip_max_cm: data.hipMaxCm,
-    inseam_cm: data.inseamCm || null,
-    garment_length_cm: data.garmentLengthCm || null,
+    chest_cm: data.chestCm,
+    shoulder_cm: data.shoulderCm,
+    waist_cm: data.waistCm,
+    hip_cm: data.hipCm,
+    thigh_cm: data.thighCm,
+    sleeve_cm: data.sleeveCm,
+    garment_length_cm: data.garmentLengthCm,
+    pants_length_cm: data.pantsLengthCm,
+    weight_min_kg: data.weightMinKg,
+    weight_max_kg: data.weightMaxKg,
+    // Numbers the staff saved are confirmed, no longer calculated.
+    is_estimated: false,
+    weight_estimated: false,
     note_en: data.noteEn?.trim() || null,
     note_ar: data.noteAr?.trim() || null,
     updated_at: new Date().toISOString(),
   };
 
-  let dbError: { message: string } | null = null;
-
-  if (data.id) {
-    const { error } = await supabase
+  // A product's own chart replaces the general one, so it starts as a full copy of it.
+  if (data.productId) {
+    const { count, error: countError } = await supabase
       .from("size_chart_entries")
-      .update(payload)
-      .eq("id", data.id);
-    dbError = error;
-  } else {
-    // Look up if an entry already exists for (category, size, product_id)
-    let query = supabase
-      .from("size_chart_entries")
-      .select("id")
-      .eq("category", data.category)
-      .eq("size", data.size);
-
-    if (data.productId) {
-      query = query.eq("product_id", data.productId);
-    } else {
-      query = query.is("product_id", null);
-    }
-
-    const { data: existing } = await query.maybeSingle();
-
-    if (existing) {
-      const { error } = await supabase
+      .select("id", { count: "exact", head: true })
+      .eq("product_id", data.productId);
+    if (!countError && count === 0) {
+      const { data: general } = await supabase
         .from("size_chart_entries")
-        .update(payload)
-        .eq("id", existing.id);
-      dbError = error;
-    } else {
-      const { error } = await supabase
-        .from("size_chart_entries")
-        .insert(payload);
-      dbError = error;
+        .select("*")
+        .is("product_id", null)
+        .eq("category", data.category === "unisex" ? "women" : data.category)
+        .not("chest_cm", "is", null);
+      const copies = (general ?? []).map((row) => ({
+        ...row,
+        // New rows of their own, not the general ones under another name.
+        id: crypto.randomUUID(),
+        product_id: data.productId,
+        category: data.category,
+      }));
+      if (copies.length) {
+        const { error } = await supabase.from("size_chart_entries").insert(copies);
+        if (error) console.error("[admin-sizes] Could not copy the general chart:", error);
+      }
     }
   }
+
+  let dbError: { message: string } | null = null;
+
+  // The row to change is the one with this size in this chart.
+  let query = supabase
+    .from("size_chart_entries")
+    .select("id")
+    .eq("category", data.category)
+    .eq("size", data.size);
+  query = data.productId
+    ? query.eq("product_id", data.productId)
+    : query.is("product_id", null);
+  const { data: existing } = await query.maybeSingle();
+
+  const { error: saveError } = existing
+    ? await supabase.from("size_chart_entries").update(payload).eq("id", existing.id)
+    : await supabase.from("size_chart_entries").insert(payload);
+  dbError = saveError;
 
   if (dbError) {
     console.error("[admin-sizes] Database error upserting size entry:", dbError);

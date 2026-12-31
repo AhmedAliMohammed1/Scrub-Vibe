@@ -3,15 +3,14 @@
 import { useState, type ReactNode } from 'react';
 import type { Product } from '@/features/catalog/types';
 import type { Locale } from '@/lib/i18n';
-import type { SizeChartEntry } from '@/features/catalog/size-guide-types';
+import type { ProductSizeChart } from '@/features/catalog/size-guide-types';
 import { ProductGallery } from './product-gallery';
 import { AddProduct } from './add-product';
 
 export function ProductInteractiveSection({
   product,
   locale,
-  sizeChartEntries,
-  isProductOverride,
+  sizeChart,
   headerContent,
   footerContent,
   initialColourCode,
@@ -19,8 +18,7 @@ export function ProductInteractiveSection({
 }: {
   product: Product;
   locale: Locale;
-  sizeChartEntries?: SizeChartEntry[];
-  isProductOverride?: boolean;
+  sizeChart?: ProductSizeChart;
   headerContent: ReactNode;
   footerContent?: ReactNode;
   initialColourCode?: string;
@@ -51,8 +49,7 @@ export function ProductInteractiveSection({
           product={product}
           locale={locale}
           initialSize={initialSize}
-          sizeChartEntries={sizeChartEntries}
-          isProductOverride={isProductOverride}
+          sizeChart={sizeChart}
           selectedColourCode={selectedColourCode}
           onSelectColourCode={setSelectedColourCode}
         />

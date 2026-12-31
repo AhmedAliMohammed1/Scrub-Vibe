@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Ruler, Check, RotateCcw } from "lucide-react";
 import { Fold } from "@/components/admin/ui";
 import type { Locale } from "@/lib/i18n";
-import type { SizeCategory, SizeChartEntry } from "@/features/catalog/size-guide-types";
+import type { Audience, SizeCategory, SizeChartEntry } from "@/features/catalog/size-guide-types";
 import type { AdminSizeChartOverview } from "@/features/catalog/admin-size-repository";
 import {
   upsertSizeChartEntryAction,
@@ -19,8 +19,8 @@ type Props = {
 
 export function AdminSizeEditor({ overview, locale, activeTab: initialTab }: Props) {
   const ar = locale === "ar";
-  const [selectedTab, setSelectedTab] = useState<SizeCategory | "products">(
-    (initialTab as SizeCategory | "products") || "women",
+  const [selectedTab, setSelectedTab] = useState<Audience | "products">(
+    initialTab === "men" || initialTab === "products" ? initialTab : "women",
   );
   const [selectedProductId, setSelectedProductId] = useState<number>(
     overview.allProducts[0]?.id || 0,
@@ -40,10 +40,11 @@ export function AdminSizeEditor({ overview, locale, activeTab: initialTab }: Pro
 
   const productCategory =
     (selectedProduct?.gender as SizeCategory) || "unisex";
-  const productEntriesToDisplay =
-    selectedProductOverride?.entries ||
-    overview.categoryDefaults[productCategory] ||
-    [];
+  // Without its own chart the product follows the general one (women's for unisex).
+  const productEntriesToDisplay = (
+    selectedProductOverride?.entries ??
+    overview.categoryDefaults[productCategory === "unisex" ? "women" : productCategory]
+  ).map((entry) => ({ ...entry, category: productCategory }));
 
   return (
     <div className="grid gap-8">
@@ -52,7 +53,6 @@ export function AdminSizeEditor({ overview, locale, activeTab: initialTab }: Pro
         {[
           { key: "women", label: ar ? "حريمي" : "Women" },
           { key: "men", label: ar ? "رجالي" : "Men" },
-          { key: "unisex", label: ar ? "للجميع" : "Unisex" },
           { key: "products", label: ar ? "لمنتج واحد" : "One product only" },
         ].map((tab) => {
           const isActive = selectedTab === tab.key;
@@ -83,18 +83,14 @@ export function AdminSizeEditor({ overview, locale, activeTab: initialTab }: Pro
                   ? ar
                     ? "القياسات القياسية لمجموعة السيدات"
                     : "Standard Women's Sizing"
-                  : selectedTab === "men"
-                    ? ar
-                      ? "القياسات القياسية لمجموعة الرجال"
-                      : "Standard Men's Sizing"
-                    : ar
-                      ? "القياسات القياسية للمجموعة الموحدة"
-                      : "Standard Unisex Sizing"}
+                  : ar
+                    ? "القياسات القياسية لمجموعة الرجال"
+                    : "Standard Men's Sizing"}
               </h2>
               <p className="mt-1 text-xs text-neutral-500">
                 {ar
-                  ? "تنطبق هذه القياسات تلقائياً على كل منتجات هذه الفئة ما لم يتم تخصيص جدول خاص لمنتج معين."
-                  : "These measurements apply to all products in this category unless a product-specific override is configured."}
+                  ? "دي قياسات القطعة نفسها وهي مفرودة. بتظهر للعميل في كل منتجات الفئة، إلا المنتج اللي ليه جدول خاص."
+                  : "These are the garment's own measurements. Shoppers see them on every product in the category, unless a product has its own chart."}
               </p>
             </div>
             <span className="flex items-center gap-1.5 text-xs font-semibold text-[#0e7468]">
@@ -106,7 +102,7 @@ export function AdminSizeEditor({ overview, locale, activeTab: initialTab }: Pro
           <div className="grid gap-4">
             {currentCategoryEntries.map((entry) => (
               <SizeFold key={`${entry.category}-${entry.size}-${entry.productId ?? 0}`} entry={entry} locale={locale}>
-                <SizeRowForm entry={entry} locale={locale} redirectTab={selectedTab} />
+                <SizeRowForm key={JSON.stringify(entry)} entry={entry} locale={locale} redirectTab={selectedTab} />
               </SizeFold>
             ))}
           </div>
@@ -171,7 +167,7 @@ export function AdminSizeEditor({ overview, locale, activeTab: initialTab }: Pro
           <div className="grid gap-4">
             {productEntriesToDisplay.map((entry) => (
               <SizeFold key={`override-${selectedProductId}-${entry.size}`} entry={entry} locale={locale}>
-                <SizeRowForm entry={{ ...entry, productId: selectedProductId }} locale={locale} redirectTab="products" />
+                <SizeRowForm key={JSON.stringify(entry)} entry={{ ...entry, productId: selectedProductId }} locale={locale} redirectTab="products" />
               </SizeFold>
             ))}
           </div>
@@ -187,7 +183,12 @@ function SizeFold({ entry, locale, children }: { entry: SizeChartEntry; locale: 
   return (
     <Fold
       title={ar ? `المقاس ${entry.size}` : `Size ${entry.size}`}
-      hint={`${ar ? "الصدر" : "Chest"} ${entry.chestMinCm}–${entry.chestMaxCm} · ${ar ? "الخصر" : "Waist"} ${entry.waistMinCm}–${entry.waistMaxCm} · ${ar ? "الأرداف" : "Hips"} ${entry.hipMinCm}–${entry.hipMaxCm}`}
+      hint={[
+        `${ar ? "الصدر" : "Chest"} ${entry.chestCm}`,
+        entry.waistCm && `${ar ? "الوسط" : "Waist"} ${entry.waistCm}`,
+        entry.weightMaxKg && `${entry.weightMinKg ? `${entry.weightMinKg}–` : ar ? "لحد " : "up to "}${entry.weightMaxKg} ${ar ? "كجم" : "kg"}`,
+        entry.estimated && (ar ? "محسوب تقديريًا" : "estimated"),
+      ].filter(Boolean).join(" · ")}
     >
       {children}
     </Fold>
@@ -214,7 +215,6 @@ function SizeRowForm({
     >
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="redirectTab" value={redirectTab} />
-      <input type="hidden" name="id" value={entry.id && !entry.id.startsWith("default-") ? entry.id : ""} />
       <input type="hidden" name="productId" value={entry.productId ?? ""} />
       <input type="hidden" name="category" value={entry.category} />
       <input type="hidden" name="size" value={entry.size} />
@@ -244,130 +244,40 @@ function SizeRowForm({
         </button>
       </div>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {/* Chest Range */}
-        <div className="rounded border border-black/10 bg-[#f9faf9] p-3">
-          <label className="text-xs font-bold text-neutral-600">
-            {ar ? "محيط الصدر (سم)" : "Chest / Bust (cm)"}
+      {(entry.estimated || entry.weightEstimated) && (
+        <p className="mt-3 rounded border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-900">
+          {entry.estimated
+            ? ar ? "القياسات دي محسوبة تقديريًا من المقاسات المجاورة. راجعها واحفظ علشان تتأكد." : "These measurements are calculated from the neighbouring sizes. Check them and save to confirm."
+            : ar ? "أوزان المقاس ده تقديرية. اكتب أوزانكم الفعلية واحفظ." : "The weights for this size are an estimate. Enter your own and save."}
+        </p>
+      )}
+
+      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
+        {([
+          ["chestCm", ar ? "محيط الصدر (سم)" : "Chest (cm)", entry.chestCm],
+          ["shoulderCm", ar ? "عرض الكتف (سم)" : "Shoulder width (cm)", entry.shoulderCm],
+          ["waistCm", ar ? "محيط الوسط (سم)" : "Waist (cm)", entry.waistCm],
+          ["hipCm", ar ? "محيط الأرداف (سم)" : "Hips (cm)", entry.hipCm],
+          ["thighCm", ar ? "محيط الفخذ (سم)" : "Thigh (cm)", entry.thighCm],
+          ["sleeveCm", ar ? "طول الكم (سم)" : "Sleeve (cm)", entry.sleeveCm],
+          ["garmentLengthCm", ar ? "طول التوب (سم)" : "Top length (cm)", entry.lengthCm],
+          ["pantsLengthCm", ar ? "طول البنطلون (سم)" : "Trouser length (cm)", entry.pantsLengthCm],
+          ["weightMinKg", ar ? "الوزن من (كجم)" : "Weight from (kg)", entry.weightMinKg],
+          ["weightMaxKg", ar ? "الوزن لحد (كجم)" : "Weight to (kg)", entry.weightMaxKg],
+        ] as const).map(([name, label, value]) => (
+          <label key={name} className="grid content-end gap-1 text-xs font-bold text-neutral-600">
+            {label}
+            <input
+              name={name}
+              type="number"
+              step="0.5"
+              min="1"
+              defaultValue={value ?? ""}
+              required={name === "chestCm"}
+              className="h-11 w-full border border-black/15 bg-white px-2 text-sm font-semibold text-neutral-900"
+            />
           </label>
-          <div className="mt-2 flex items-center gap-2">
-            <input
-              name="chestMinCm"
-
-              aria-label={ar ? "الصدر (الأدنى)" : "Chest minimum"}
-              type="number"
-              step="0.5"
-              defaultValue={entry.chestMinCm}
-              required
-              className="h-11 w-full border bg-white px-2 text-sm font-semibold"
-              placeholder="Min"
-            />
-            <span className="text-xs text-neutral-400">–</span>
-            <input
-              name="chestMaxCm"
-
-              aria-label={ar ? "الصدر (الأقصى)" : "Chest maximum"}
-              type="number"
-              step="0.5"
-              defaultValue={entry.chestMaxCm}
-              required
-              className="h-11 w-full border bg-white px-2 text-sm font-semibold"
-              placeholder="Max"
-            />
-          </div>
-        </div>
-
-        {/* Waist Range */}
-        <div className="rounded border border-black/10 bg-[#f9faf9] p-3">
-          <label className="text-xs font-bold text-neutral-600">
-            {ar ? "محيط الخصر (سم)" : "Waist (cm)"}
-          </label>
-          <div className="mt-2 flex items-center gap-2">
-            <input
-              name="waistMinCm"
-
-              aria-label={ar ? "الخصر (الأدنى)" : "Waist minimum"}
-              type="number"
-              step="0.5"
-              defaultValue={entry.waistMinCm}
-              required
-              className="h-11 w-full border bg-white px-2 text-sm font-semibold"
-              placeholder="Min"
-            />
-            <span className="text-xs text-neutral-400">–</span>
-            <input
-              name="waistMaxCm"
-
-              aria-label={ar ? "الخصر (الأقصى)" : "Waist maximum"}
-              type="number"
-              step="0.5"
-              defaultValue={entry.waistMaxCm}
-              required
-              className="h-11 w-full border bg-white px-2 text-sm font-semibold"
-              placeholder="Max"
-            />
-          </div>
-        </div>
-
-        {/* Hip Range */}
-        <div className="rounded border border-black/10 bg-[#f9faf9] p-3">
-          <label className="text-xs font-bold text-neutral-600">
-            {ar ? "محيط الأرداف (سم)" : "Hips (cm)"}
-          </label>
-          <div className="mt-2 flex items-center gap-2">
-            <input
-              name="hipMinCm"
-
-              aria-label={ar ? "الأرداف (الأدنى)" : "Hip minimum"}
-              type="number"
-              step="0.5"
-              defaultValue={entry.hipMinCm}
-              required
-              className="h-11 w-full border bg-white px-2 text-sm font-semibold"
-              placeholder="Min"
-            />
-            <span className="text-xs text-neutral-400">–</span>
-            <input
-              name="hipMaxCm"
-
-              aria-label={ar ? "الأرداف (الأقصى)" : "Hip maximum"}
-              type="number"
-              step="0.5"
-              defaultValue={entry.hipMaxCm}
-              required
-              className="h-11 w-full border bg-white px-2 text-sm font-semibold"
-              placeholder="Max"
-            />
-          </div>
-        </div>
-
-        {/* Inseam & Garment Length */}
-        <div className="rounded border border-black/10 bg-[#f9faf9] p-3">
-          <label className="text-xs font-bold text-neutral-600">
-            {ar ? "الطول الداخلي / طول القميص (سم)" : "Inseam / Length (cm)"}
-          </label>
-          <div className="mt-2 flex items-center gap-2">
-            <input
-              name="inseamCm"
-              aria-label={ar ? "طول الساق الداخلي" : "Inseam length"}
-              type="number"
-              step="0.5"
-              defaultValue={entry.inseamCm ?? ""}
-              className="h-11 w-full border bg-white px-2 text-sm font-semibold"
-              placeholder={ar ? "الداخلي" : "Inseam"}
-            />
-            <span className="text-xs text-neutral-400">/</span>
-            <input
-              name="garmentLengthCm"
-              aria-label={ar ? "طول القطعة" : "Garment length"}
-              type="number"
-              step="0.5"
-              defaultValue={entry.garmentLengthCm ?? ""}
-              className="h-11 w-full border bg-white px-2 text-sm font-semibold"
-              placeholder={ar ? "القميص" : "Length"}
-            />
-          </div>
-        </div>
+        ))}
       </div>
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">

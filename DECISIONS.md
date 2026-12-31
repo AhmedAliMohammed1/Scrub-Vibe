@@ -44,9 +44,9 @@
 
 **Status:** Accepted. **Reason:** Customers receive real-time, non-blocking bilingual (Arabic/English) email notifications throughout their entire order lifecycle (Order Placed, Payment Approved, In Preparation, Shipped with Tracking, Out for Delivery, Delivered, and Cancelled), as well as on any staff update note. Sending failures never abort administrative or customer transactions, and sandbox/unverified sender domains safely fall back to Resend's onboarding domain to avoid delivery disruptions.
 
-## ADR-012 — Hybrid size chart architecture with client-side recommendation engine
+## ADR-012 — Size charts hold garment measurements; recommendation runs on the client
 
-**Status:** Accepted. **Reason:** Medical scrub sizing requires standard collection measurements (Women, Men, Unisex) for baseline consistency, while allowing granular per-product overrides for specialized cuts (joggers, lab coats, slim-fit sets). The database stores measurements in `size_chart_entries` with public read RLS and role-restricted admin management. On the storefront, pure client calculation evaluates multi-dimensional body measurements (Chest, Waist, Hips) with configurable units (cm/inches) and recommends optimal sizes restricted to the product's actual stock inventory without leaking network latency.
+**Status:** Accepted, revised for the redesigned size guide. **Reason:** The shop publishes measurements of the garment itself, so `size_chart_entries` stores those (shoulder, chest, waist, hips, thigh, sleeve, lengths) plus a weight range per size, and the browser adds the needed room (at least 3 cm at chest and hips, 2 cm at waist and thigh). General charts exist for women and men; a product can have its own, and unisex products let the shopper choose. XS and 3XL are interpolated from the published sizes and marked as estimates, as are men's weight ranges. What the shopper types stays in their browser.
 
 ## ADR-013 — Server-authoritative promotions with immutable redemption snapshots
 
