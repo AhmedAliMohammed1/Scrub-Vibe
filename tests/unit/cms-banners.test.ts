@@ -31,6 +31,7 @@ describe("CMS Banners Domain & Validation", () => {
     secondaryCtaTextAr: "تسوق الرجالي",
     secondaryCtaUrl: "/en/shop?category=men",
     imagePath: "banners/123-hero.jpg",
+    mobileImagePath: null,
     bgColor: "#073b36",
     textColor: "#ffffff",
     overlayOpacity: 60,

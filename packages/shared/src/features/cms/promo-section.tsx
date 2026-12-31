@@ -1,9 +1,9 @@
 import type { Route } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
 import type { CmsBanner } from "./types";
+import { BannerImage } from "./banner-image";
 import {
   getBannerTitle,
   getBannerBody,
@@ -45,7 +45,8 @@ function PromoBlock({
   const subtitle = getBannerSubtitle(banner, locale);
   const body = getBannerBody(banner, locale);
   const ctaText = getBannerCtaText(banner, locale);
-  const imageUrl = getBannerImageUrl(banner.imagePath);
+  const phoneUrl = getBannerImageUrl(banner.mobileImagePath);
+  const imageUrl = getBannerImageUrl(banner.imagePath) ?? phoneUrl;
 
   return (
     <section
@@ -60,10 +61,10 @@ function PromoBlock({
         style={{ backgroundColor: banner.bgColor }}
       >
         {imageUrl && (
-          <Image
+          <BannerImage
             src={imageUrl}
+            phoneSrc={phoneUrl}
             alt={title}
-            fill
             sizes="(min-width: 768px) 50vw, 100vw"
             className="object-cover object-center"
           />

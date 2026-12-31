@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Route } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { Pause, Play } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
 import type { CmsBanner } from "./types";
+import { BannerImage } from "./banner-image";
 import {
   getBannerTitle,
   getBannerSubtitle,
@@ -68,7 +68,8 @@ export function HeroCarousel({ banners, locale }: HeroCarouselProps) {
   const body = getBannerBody(banner, locale);
   const ctaText = getBannerCtaText(banner, locale);
   const secondaryCtaText = getBannerSecondaryCtaText(banner, locale);
-  const imageUrl = getBannerImageUrl(banner.imagePath);
+  const phoneUrl = getBannerImageUrl(banner.mobileImagePath);
+  const imageUrl = getBannerImageUrl(banner.imagePath) ?? phoneUrl;
   const ctaUrl = localizeBannerUrl(banner.ctaUrl, locale);
   const secondaryCtaUrl = localizeBannerUrl(banner.secondaryCtaUrl, locale);
   // No headline means the photo speaks for itself; any smaller text is kept but not shown.
@@ -91,12 +92,12 @@ export function HeroCarousel({ banners, locale }: HeroCarouselProps) {
         style={{ backgroundColor: banner.bgColor }}
       >
         {imageUrl && (
-          <Image
+          <BannerImage
+            key={banner.id}
             src={imageUrl}
+            phoneSrc={phoneUrl}
             alt={title || fallbackTitle}
-            fill
-            preload
-            fetchPriority="high"
+            priority
             sizes="(min-width: 1440px) 1376px, 100vw"
             className="-z-10 object-cover object-[50%_18%]"
           />

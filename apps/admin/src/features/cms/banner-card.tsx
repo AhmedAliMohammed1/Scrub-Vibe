@@ -116,6 +116,11 @@ export function BannerCard({
           <p className="mt-0.5 text-xs text-neutral-500">
             {ar ? banner.titleEn : banner.titleAr}
           </p>
+          {banner.mobileImagePath && (
+            <p className="mt-1 text-xs font-semibold text-neutral-600">
+              {ar ? "لها صورة خاصة بالموبايل" : "Has its own phone image"}
+            </p>
+          )}
 
           {banner.subtitleEn && (
             <p className="mt-1 text-xs text-neutral-600">

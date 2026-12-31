@@ -1,4 +1,6 @@
 const MAX_SIDE = 2400;
+// Vercel refuses a request body over 4.5 MB, photos and form fields together.
+export const MAX_UPLOAD_BYTES = 4_400_000;
 
 /** Shrinks a camera photo in the browser so it uploads quickly and stays under the 5 MB limit. */
 export async function prepareImage(file: File): Promise<File> {
