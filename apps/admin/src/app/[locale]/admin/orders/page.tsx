@@ -101,6 +101,7 @@ export default async function AdminOrdersPage({
     page?: string;
     error?: string;
     success?: string;
+    q?: string;
   }>;
 }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
@@ -113,10 +114,13 @@ export default async function AdminOrdersPage({
     selectedView?.statuses ??
     (statuses.includes(query.status as TrackedOrder["status"]) ? [query.status as TrackedOrder["status"]] : null);
   const selectedStatus = selectedStatuses ? query.status! : null;
+  // A link from the accounts opens one order by its number.
+  const orderNumber = typeof query.q === "string" ? query.q.trim().slice(0, 40) : "";
   let countRequest = admin
     .from("orders")
     .select("id", { count: "exact", head: true });
   if (selectedStatuses) countRequest = countRequest.in("status", selectedStatuses);
+  if (orderNumber) countRequest = countRequest.eq("order_number", orderNumber);
   const countResult = await countRequest;
   if (countResult.error) throw new Error("Orders could not be counted.");
   const pagination = getPagination(
@@ -134,6 +138,7 @@ export default async function AdminOrdersPage({
     )
     .order("created_at", { ascending: false });
   if (selectedStatuses) request = request.in("status", selectedStatuses);
+  if (orderNumber) request = request.eq("order_number", orderNumber);
   request = request.range(pagination.from, pagination.to);
   const [ordersResult, webhookResult, recoveryStats] = await Promise.all([
     request,

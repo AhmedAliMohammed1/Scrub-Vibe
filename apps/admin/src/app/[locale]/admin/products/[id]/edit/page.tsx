@@ -45,7 +45,7 @@ export default async function AdminEditProductPage({
           fit,
           base_price_minor,
           compare_at_price_minor,
-          cost_minor,
+          product_costs(cost_minor),
           cod_deposit_minor,
           category_id,
           product_translations(locale, title, description),
@@ -82,7 +82,11 @@ export default async function AdminEditProductPage({
       cat.slug,
   }));
 
-  const typedProduct = product as unknown as ProductEditDetails;
+  // The cost lives in a staff-only table, out of reach of the shop.
+  const typedProduct = {
+    ...product,
+    cost_minor: (product as unknown as { product_costs: { cost_minor: number } | null }).product_costs?.cost_minor ?? null,
+  } as unknown as ProductEditDetails;
 
   return (
     <main className="min-h-screen bg-[#eef2ef] py-10 md:py-14">

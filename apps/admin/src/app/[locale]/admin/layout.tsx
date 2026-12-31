@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   TrendingUp,
   Truck,
+  Wallet,
 } from "lucide-react";
 import { notFound } from "next/navigation";
 import { storefrontUrl } from "@/lib/application-urls";
@@ -38,7 +39,8 @@ export default async function AdminLayout({
     [LayoutDashboard, ar ? "الرئيسية" : "Home", "", true, []],
     [ShoppingBag, ar ? "الطلبات" : "Orders", "/orders", true, ["support", "warehouse"]],
     [Package, ar ? "المنتجات" : "Products", "/products", true, ["product_manager"]],
-    [ImageIcon, ar ? "الواجهة" : "Shop page", "/banners", true, []],
+    [Wallet, ar ? "الحسابات" : "Money", "/money", true, []],
+    [ImageIcon, ar ? "الواجهة" : "Shop page", "/banners", false, []],
     [MessageSquareText, ar ? "التقييمات" : "Reviews", "/reviews", false, ["content_editor", "product_manager"]],
     [TrendingUp, ar ? "المرتجعات والعروض" : "Returns & offers", "/commercial", false, "all"],
     [BadgePercent, ar ? "أكواد الخصم" : "Discounts", "/discounts", false, []],

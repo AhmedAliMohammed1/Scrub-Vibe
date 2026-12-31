@@ -1711,6 +1711,20 @@ export type Database = {
           },
         ]
       }
+      product_costs: {
+        Row: { product_id: number; cost_minor: number; updated_at: string }
+        Insert: { product_id: number; cost_minor: number; updated_at?: string }
+        Update: { product_id?: number; cost_minor?: number; updated_at?: string }
+        Relationships: [
+          {
+            foreignKeyName: "product_costs_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: true
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       products: {
         Row: {
           base_price_minor: number
@@ -2344,6 +2358,19 @@ export type Database = {
       }
     }
     Functions: {
+      money_report: { Args: { p_from: string; p_to: string }; Returns: Json }
+      money_sales_list: { Args: { p_from: string; p_to: string; p_view?: string; p_limit?: number; p_offset?: number }; Returns: Json }
+      money_ledger: { Args: { p_from: string; p_to: string; p_account?: Database["public"]["Enums"]["money_account"]; p_limit?: number; p_offset?: number }; Returns: Json }
+      money_lookups: { Args: never; Returns: Json }
+      money_save_sale: { Args: { p_id: number; p: Json }; Returns: number }
+      money_set_sale_status: { Args: { p_id: number; p_status: string; p_date: string; p_return_fee?: number; p_refunded?: number; p_refund_account?: Database["public"]["Enums"]["money_account"] }; Returns: undefined }
+      money_delete_sale: { Args: { p_id: number }; Returns: undefined }
+      money_save_order: { Args: { p_order_id: string; p_cost: number; p_courier: number; p_return_fee?: number; p_refunded?: number; p_refund_account?: Database["public"]["Enums"]["money_account"] }; Returns: undefined }
+      money_add_entry: { Args: { p_kind: string; p_date: string; p_account: Database["public"]["Enums"]["money_account"]; p_amount: number; p_to_account?: Database["public"]["Enums"]["money_account"]; p_category?: number; p_partner?: number; p_note?: string }; Returns: undefined }
+      money_void_entry: { Args: { p_id: number }; Returns: undefined }
+      money_save_partner: { Args: { p_id: number; p_name: string; p_share_bps: number; p_active?: boolean }; Returns: undefined }
+      money_save_category: { Args: { p_id: number; p_name_ar: string; p_name_en: string; p_active?: boolean }; Returns: undefined }
+      money_set_start_date: { Args: { p_date: string }; Returns: undefined }
       super_admin_list_users: {
         Args: { p_query?: string; p_page?: number }
         Returns: Json
@@ -2694,6 +2721,7 @@ export type Database = {
       }
     }
     Enums: {
+      money_account: "cash" | "vodafone_cash" | "instapay" | "courier"
       app_role:
         | "customer"
         | "support"
