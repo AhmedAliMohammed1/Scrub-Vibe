@@ -51,22 +51,22 @@ export async function AnnouncementBar({ locale }: { locale: Locale }) {
 
     return (
       <>
-      {popup}
-      <div
-        className="px-4 py-2 text-center text-xs font-medium"
-        style={{
-          backgroundColor: banner.bgColor,
-          color: banner.textColor,
-        }}
-      >
-        {banner.ctaUrl ? (
-          <Link href={banner.ctaUrl as Route} className="underline-offset-2 hover:underline">
-            {content}
-          </Link>
-        ) : (
-          content
-        )}
-      </div>
+        {popup}
+        <div
+          className="px-4 py-2 text-center text-xs font-medium"
+          style={{
+            backgroundColor: banner.bgColor,
+            color: banner.textColor,
+          }}
+        >
+          {banner.ctaUrl ? (
+            <Link href={banner.ctaUrl as Route} className="underline-offset-2 hover:underline">
+              {content}
+            </Link>
+          ) : (
+            content
+          )}
+        </div>
       </>
     );
   }
@@ -77,63 +77,63 @@ export async function AnnouncementBar({ locale }: { locale: Locale }) {
   const totalDuration = total * durationPerSlide;
 
   return (
-    <>
-    {popup}
-    <div
-      className="relative overflow-hidden px-4 py-2 text-center text-xs font-medium"
-      style={{
-        backgroundColor: announcements[0].bgColor,
-        color: announcements[0].textColor,
-      }}
-    >
+      <>
+      {popup}
       <div
-        className="flex"
+        className="relative overflow-hidden px-4 py-2 text-center text-xs font-medium"
         style={{
-          animation: `announcementScroll ${totalDuration}s linear infinite`,
-          width: `${total * 100}%`,
+          backgroundColor: announcements[0].bgColor,
+          color: announcements[0].textColor,
         }}
       >
-        {announcements.map((banner) => {
-          const text = getBannerTitle(banner, locale);
-          return (
-            <div
-              key={banner.id}
-              className="flex w-full shrink-0 items-center justify-center"
-              style={{ width: `${100 / total}%` }}
-            >
-              {banner.ctaUrl ? (
-                <Link
-                  href={banner.ctaUrl as Route}
-                  className="underline-offset-2 hover:underline"
-                >
-                  {text}
-                </Link>
-              ) : (
-                <span>{text}</span>
-              )}
-            </div>
-          );
-        })}
+        <div
+          className="flex"
+          style={{
+            animation: `announcementScroll ${totalDuration}s linear infinite`,
+            width: `${total * 100}%`,
+          }}
+        >
+          {announcements.map((banner) => {
+            const text = getBannerTitle(banner, locale);
+            return (
+              <div
+                key={banner.id}
+                className="flex w-full shrink-0 items-center justify-center"
+                style={{ width: `${100 / total}%` }}
+              >
+                {banner.ctaUrl ? (
+                  <Link
+                    href={banner.ctaUrl as Route}
+                    className="underline-offset-2 hover:underline"
+                  >
+                    {text}
+                  </Link>
+                ) : (
+                  <span>{text}</span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `
+              @keyframes announcementScroll {
+                ${announcements
+                  .map((_, i) => {
+                    const startPct = (i / total) * 100;
+                    const holdPct = ((i + 0.85) / total) * 100;
+                    const endPct = ((i + 1) / total) * 100;
+                    return `${startPct}% { transform: translateX(-${i * (100 / total)}%); }
+                    ${holdPct}% { transform: translateX(-${i * (100 / total)}%); }
+                    ${endPct}% { transform: translateX(-${(i + 1) * (100 / total)}%); }`;
+                  })
+                  .join("\n")}
+              }
+            `,
+          }}
+        />
       </div>
-      <style
-        dangerouslySetInnerHTML={{
-          __html: `
-            @keyframes announcementScroll {
-              ${announcements
-                .map((_, i) => {
-                  const startPct = (i / total) * 100;
-                  const holdPct = ((i + 0.85) / total) * 100;
-                  const endPct = ((i + 1) / total) * 100;
-                  return `${startPct}% { transform: translateX(-${i * (100 / total)}%); }
-                  ${holdPct}% { transform: translateX(-${i * (100 / total)}%); }
-                  ${endPct}% { transform: translateX(-${(i + 1) * (100 / total)}%); }`;
-                })
-                .join("\n")}
-            }
-          `,
-        }}
-      />
-    </div>
-    </>
+      </>
   );
 }
