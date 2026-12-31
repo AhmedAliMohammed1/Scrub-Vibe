@@ -172,24 +172,24 @@ describe("Admin Product Edit & Delete Feature", () => {
       expect(colourItemSchema.safeParse(invalidCode).success).toBe(false);
     });
 
-    it("enforces colour count between 1 and 12", () => {
+    it("enforces colour count between 1 and 20", () => {
       expect(colourListSchema.safeParse([]).success).toBe(false);
 
-      const twelveColours = Array.from({ length: 12 }, (_, i) => ({
+      const twentyColours = Array.from({ length: 20 }, (_, i) => ({
         code: `colour-${i}`,
         en: `Colour ${i}`,
         ar: `لون ${i}`,
         hex: "#123456",
       }));
-      expect(colourListSchema.safeParse(twelveColours).success).toBe(true);
+      expect(colourListSchema.safeParse(twentyColours).success).toBe(true);
 
-      const thirteenColours = Array.from({ length: 13 }, (_, i) => ({
+      const twentyOneColours = Array.from({ length: 21 }, (_, i) => ({
         code: `colour-${i}`,
         en: `Colour ${i}`,
         ar: `لون ${i}`,
         hex: "#123456",
       }));
-      expect(colourListSchema.safeParse(thirteenColours).success).toBe(false);
+      expect(colourListSchema.safeParse(twentyOneColours).success).toBe(false);
     });
   });
 
