@@ -52,6 +52,23 @@ describe("banner links keep the shopper's language", () => {
     expect(hrefs()).toEqual(["/ar/shop"]);
   });
 
+  it("rotating top bar in Arabic slides towards the next one and loops without a gap", async () => {
+    active.getActiveBanners.mockResolvedValue([banner(1, "/shop"), banner(2, "/shop")]);
+    const { container } = render(await AnnouncementBar({ locale: "ar" }));
+    const track = container.querySelector(".announcement-track")!;
+    const slides = [...track.children];
+    // The bar runs left to right even on a right-to-left page: on the clipping box, because that
+    // decides which side a wider track starts from. Each text keeps its own direction.
+    expect(track.parentElement!.getAttribute("dir")).toBe("ltr");
+    expect(slides.map((slide) => [slide.getAttribute("dir"), slide.textContent])).toEqual([
+      ["rtl", "عرض 1"],
+      ["rtl", "عرض 2"],
+      ["rtl", "عرض 1"],
+    ]);
+    expect(slides[2].getAttribute("aria-hidden")).toBe("true");
+    expect(container.querySelector("style")!.textContent).toContain(`100% { transform: translateX(-${2 * (100 / 3)}%); }`);
+  });
+
   it("in the rotating top bar, leaving outside links alone", async () => {
     active.getActiveBanners.mockResolvedValue([banner(1, "/en/shop?category=female"), banner(2, "https://example.com/sale")]);
     render(await AnnouncementBar({ locale: "ar" }));

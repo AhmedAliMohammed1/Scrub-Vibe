@@ -73,15 +73,21 @@ export async function AnnouncementBar({ locale }: { locale: Locale }) {
     );
   }
 
-  // Multiple announcements — CSS-only rotating ticker
+  // Multiple announcements — CSS-only rotating ticker. The first one is repeated at
+  // the end so the loop never slides out into an empty bar.
   const total = announcements.length;
   const durationPerSlide = 4; // seconds
   const totalDuration = total * durationPerSlide;
+  const slides = [...announcements, announcements[0]];
+  const step = 100 / slides.length;
 
   return (
     <>
       {popup}
+      {/* Always left to right: the slide moves left, which in an Arabic page would
+          otherwise move away from the next announcement. Each text keeps its own direction. */}
       <div
+        dir="ltr"
         className="relative overflow-hidden px-4 py-2 text-center text-xs font-medium"
         style={{
           backgroundColor: announcements[0].bgColor,
@@ -89,20 +95,24 @@ export async function AnnouncementBar({ locale }: { locale: Locale }) {
         }}
       >
         <div
-          className="flex"
+          className="announcement-track flex"
           style={{
             animation: `announcementScroll ${totalDuration}s linear infinite`,
-            width: `${total * 100}%`,
+            width: `${slides.length * 100}%`,
           }}
         >
-          {announcements.map((banner) => {
+          {slides.map((banner, index) => {
             const text = getBannerTitle(banner, locale);
             const href = localizeBannerUrl(banner.ctaUrl, locale);
+            const repeat = index === total;
             return (
               <div
-                key={banner.id}
-                className="flex w-full shrink-0 items-center justify-center"
-                style={{ width: `${100 / total}%` }}
+                key={repeat ? "repeat" : banner.id}
+                dir={locale === "ar" ? "rtl" : "ltr"}
+                aria-hidden={repeat || undefined}
+                inert={repeat}
+                className="flex shrink-0 items-center justify-center"
+                style={{ width: `${step}%` }}
               >
                 {href ? (
                   <Link
@@ -127,9 +137,9 @@ export async function AnnouncementBar({ locale }: { locale: Locale }) {
                     const startPct = (i / total) * 100;
                     const holdPct = ((i + 0.85) / total) * 100;
                     const endPct = ((i + 1) / total) * 100;
-                    return `${startPct}% { transform: translateX(-${i * (100 / total)}%); }
-                    ${holdPct}% { transform: translateX(-${i * (100 / total)}%); }
-                    ${endPct}% { transform: translateX(-${(i + 1) * (100 / total)}%); }`;
+                    return `${startPct}% { transform: translateX(-${i * step}%); }
+                    ${holdPct}% { transform: translateX(-${i * step}%); }
+                    ${endPct}% { transform: translateX(-${(i + 1) * step}%); }`;
                   })
                   .join("\n")}
               }
