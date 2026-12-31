@@ -335,6 +335,18 @@ summary {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+  /* Without motion the rotating bar would only ever show the first one: list them all. */
+  .announcement-track {
+    animation: none !important;
+    flex-direction: column;
+    width: 100% !important;
+  }
+  .announcement-track > * {
+    width: 100% !important;
+  }
+  .announcement-track > [aria-hidden="true"] {
+    display: none;
+  }
 }
 
 /* Header badges sit on the icon, not outside the button. */
