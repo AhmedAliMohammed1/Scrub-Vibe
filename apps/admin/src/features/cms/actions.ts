@@ -79,6 +79,8 @@ export async function createBannerAction(
 
     await createBanner(supabase, {
       ...phone,
+      // Written only when switched on, like the phone photo above.
+      ...(parsed.data.type === "announcement" && formData.has("showPopup") ? { show_popup: true } : {}),
       type: parsed.data.type,
       title_en: parsed.data.titleEn,
       title_ar: parsed.data.titleAr,
@@ -156,8 +158,11 @@ export async function updateBannerAction(
 
     const phone = await phoneImageChange(supabase, formData, existing?.mobileImagePath ?? null);
 
+    const showPopup = parsed.data.type === "announcement" && formData.has("showPopup");
+
     await updateBanner(supabase, bannerId, {
       ...phone,
+      ...(showPopup !== Boolean(existing?.showPopup) ? { show_popup: showPopup } : {}),
       title_en: parsed.data.titleEn,
       title_ar: parsed.data.titleAr,
       subtitle_en: parsed.data.subtitleEn ?? null,

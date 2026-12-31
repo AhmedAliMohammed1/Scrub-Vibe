@@ -302,6 +302,7 @@ export type Database = {
           image_path: string | null
           is_active: boolean
           mobile_image_path: string | null
+          show_popup: boolean
           overlay_opacity: number
           position: number
           secondary_cta_text_ar: string | null
@@ -329,6 +330,7 @@ export type Database = {
           image_path?: string | null
           is_active?: boolean
           mobile_image_path?: string | null
+          show_popup?: boolean
           overlay_opacity?: number
           position?: number
           secondary_cta_text_ar?: string | null
@@ -356,6 +358,7 @@ export type Database = {
           image_path?: string | null
           is_active?: boolean
           mobile_image_path?: string | null
+          show_popup?: boolean
           overlay_opacity?: number
           position?: number
           secondary_cta_text_ar?: string | null
