@@ -31,15 +31,15 @@ export async function GET(request: NextRequest) {
   if (type === "sales") {
     rows.push(
       ar
-        ? ["التاريخ", "استلم يوم", "العميل", "رقم الأوردر", "جاي من", "الحالة", "عدد القطع", "سعر القطع", "الشحن على العميل", "التكلفة", "شركة الشحن", "رجوع الشحنة", "رجع للعميل", "الربح"]
-        : ["Date", "Received", "Customer", "Order number", "Channel", "Status", "Pieces", "Price", "Delivery paid", "Cost", "Courier", "Return charge", "Refunded", "Profit"],
+        ? ["التاريخ", "استلم يوم", "العميل", "رقم الأوردر", "جاي من", "الحالة", "عدد القطع", "سعر القطع", "الشحن على العميل", "التكلفة", "شركة الشحن", "رجوع الشحنة", "رجع للعميل", "الربح", "القطع"]
+        : ["Date", "Received", "Customer", "Order number", "Channel", "Status", "Pieces", "Price", "Delivery paid", "Cost", "Courier", "Return charge", "Refunded", "Profit", "Items"],
     );
     for (let offset = 0; ; offset += 1000) {
       const page = unwrap<Paged<SaleRow>>(
         await supabase.rpc("money_sales_list", { p_from: from, p_to: to, p_view: "period", p_limit: 1000, p_offset: offset }),
       );
       for (const row of page.rows) {
-        rows.push([row.sold_on, row.delivered_on ?? "", row.customer_name ?? "", row.order_number ?? "", channelName(row.channel, locale), row.status, row.pieces, pounds(row.price_minor), pounds(row.shipping_charged_minor), pounds(row.cost_minor), pounds(row.courier_fee_minor), pounds(row.return_fee_minor), pounds(row.refunded_minor), pounds(row.profit)]);
+        rows.push([row.sold_on, row.delivered_on ?? "", row.customer_name ?? "", row.order_number ?? "", channelName(row.channel, locale), row.status, row.pieces, pounds(row.price_minor), pounds(row.shipping_charged_minor), pounds(row.cost_minor), pounds(row.courier_fee_minor), pounds(row.return_fee_minor), pounds(row.refunded_minor), pounds(row.profit), row.items.map((item) => `${ar ? item.labelAr : item.labelEn} x ${item.quantity}`).join("، ")]);
       }
       if (offset + page.rows.length >= page.total || page.rows.length === 0) break;
     }

@@ -30,6 +30,7 @@ Categories (`/en/admin/categories`) are available to product managers, admins an
 
 - **Profit** counts an order on the day the customer receives it: piece prices and delivery paid, less the cost of those pieces, the courier fee, returns, refunds, expenses, plus other income and count differences. The cost of a website order is the product cost on the day it was ordered.
 - **Cash** counts when it moves: approved receipts, cash on delivery (held by the courier until handed over), refunds, and entries typed by hand. Buying stock and partner withdrawals are money out but not profit expenses. A move between places changes no totals.
+- **Outside sales and stock:** a sale made outside the website can list the colours and sizes sold. They are taken from the same stock as the shop: held while the sale waits, gone once it is received, back if it is cancelled or returned (unless the return is ticked as damaged, which also keeps the cost as a loss). A sale with no pieces picked leaves stock alone.
 - **By hand:** sales made outside the website, expenses, stock purchases, other income, partner money, opening balances, moves between places and cash counts. Entries are cancelled, never deleted.
 - **To check:** orders with no cost, an estimated courier fee (assumed to equal what the customer paid until typed in) or a return with no refund recorded are listed on the summary.
 - Nothing before the start date (1 January 2027 unless changed in the money settings) is counted.

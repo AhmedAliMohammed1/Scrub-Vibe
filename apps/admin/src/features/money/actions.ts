@@ -3,8 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { Locale } from "@/lib/i18n";
+import { revalidatePath as revalidateShopPath } from "@/lib/revalidate-storefront";
 import { requireMoneyAccess } from "./data";
-import { accounts, channels, toMinor } from "./format";
+import { accounts, channels, isolate, toMinor } from "./format";
 import type { MoneyState } from "./types";
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -25,7 +26,22 @@ const optionalAmount = z.string().default("").transform((value, context) => {
   return minor;
 });
 
+/** The colours and sizes picked, sent as one hidden box. */
+const items = z.string().transform((value, context) => {
+  const list = z
+    .array(z.object({ variantId: z.number().int().positive(), quantity: z.number().int().min(1).max(1000) }))
+    .max(50);
+  try {
+    return list.parse(JSON.parse(value)).map((item) => ({ variant_id: item.variantId, quantity: item.quantity }));
+  } catch {
+    context.addIssue({ code: "custom", message: "items" });
+    return [];
+  }
+});
+
 const databaseMessages: Record<string, [string, string]> = {
+  STOCK_SHORT: ["There is not enough in stock", "الكمية دي مش موجودة في المخزون"],
+  INVALID_ITEMS: ["A chosen piece is no longer available. Refresh the page.", "قطعة من اللي اخترتها مبقتش متاحة. حدّث الصفحة."],
   BEFORE_START: ["That date is before the accounts start. Change the start date in Settings.", "التاريخ ده قبل بداية الحسابات. ممكن تغيّر تاريخ البداية من الإعدادات."],
   DATE_IN_FUTURE: ["That date has not come yet.", "التاريخ ده لسه ما جاش."],
   DATE_ORDER: ["That date is before the sale itself.", "التاريخ ده قبل تاريخ البيع."],
@@ -41,20 +57,24 @@ const databaseMessages: Record<string, [string, string]> = {
   NOT_FOUND: ["This record was changed or removed. Refresh the page.", "السجل ده اتغيّر أو اتشال. حدّث الصفحة."],
 };
 
-function reply(locale: Locale, error: { message: string } | null, done: [string, string]): MoneyState {
+function reply(locale: Locale, error: { message: string; details?: string } | null, done: [string, string]): MoneyState {
   const index = locale === "ar" ? 1 : 0;
   if (error) {
     const known = Object.keys(databaseMessages).find((code) => error.message.includes(code));
-    return {
-      status: "error",
-      message: known
-        ? databaseMessages[known]![index]
-        : ["It could not be saved. Try again.", "ما اتحفظش. حاول تاني."][index]!,
-    };
+    let message = known ? databaseMessages[known]![index]! : ["It could not be saved. Try again.", "ما اتحفظش. حاول تاني."][index]!;
+    if (known === "STOCK_SHORT") {
+      // The database names the piece in Arabic and English, one per line.
+      const names = (error.details ?? "").split("\n");
+      message = `${message}: ${isolate(names[index === 1 ? 0 : 1] ?? names[0] ?? "")}`;
+    }
+    return { status: "error", message };
   }
   revalidatePath("/[locale]/admin/money", "layout");
   return { status: "success", message: done[index]!, at: Date.now() };
 }
+
+/** A sale moves stock, so the shop's cached pages must show what is left. */
+const refreshShop = (locale: Locale) => revalidateShopPath(`/${locale}/shop`);
 
 function read<Schema extends z.ZodTypeAny>(schema: Schema, formData: FormData) {
   const locale: Locale = formData.get("locale") === "ar" ? "ar" : "en";
@@ -86,6 +106,7 @@ const saleSchema = z.object({
   courierPaidFrom: account,
   delivered: z.string().optional(),
   note: text(500),
+  items: items.optional(),
 });
 
 export async function saveSaleAction(_previous: MoneyState, formData: FormData): Promise<MoneyState> {
@@ -110,8 +131,10 @@ export async function saveSaleAction(_previous: MoneyState, formData: FormData):
       collect_account: data.collectAccount,
       courier_paid_from: data.courierPaidFrom,
       note: data.note,
+      items: data.items,
     },
   });
+  if (!error) refreshShop(locale);
   if (!error && data.delivered === "on" && !data.saleId) {
     const marked = await supabase.rpc("money_set_sale_status", {
       p_id: saleId as number,
@@ -130,6 +153,7 @@ const statusSchema = z.object({
   returnFee: optionalAmount,
   refunded: optionalAmount,
   refundAccount: account.default("cash"),
+  damaged: z.string().optional(),
 });
 
 export async function saleStatusAction(_previous: MoneyState, formData: FormData): Promise<MoneyState> {
@@ -143,7 +167,9 @@ export async function saleStatusAction(_previous: MoneyState, formData: FormData
     p_return_fee: data.returnFee ?? 0,
     p_refunded: data.refunded ?? 0,
     p_refund_account: data.refundAccount,
+    p_restock: data.damaged !== "on",
   });
+  if (!error) refreshShop(locale);
   return reply(locale, error, ["Updated.", "اتحدّثت."]);
 }
 
@@ -152,6 +178,7 @@ export async function deleteSaleAction(_previous: MoneyState, formData: FormData
   if (!data) return invalid;
   const { supabase } = await requireMoneyAccess();
   const { error } = await supabase.rpc("money_delete_sale", { p_id: data.saleId });
+  if (!error) refreshShop(locale);
   return reply(locale, error, ["Removed.", "اتمسحت."]);
 }
 

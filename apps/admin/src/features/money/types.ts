@@ -35,6 +35,21 @@ export type Report = {
   productsWithoutCost: number;
 };
 
+/** A colour and size that can be picked for a sale made outside the website. */
+export type StockOption = {
+  variantId: number;
+  productId: number;
+  productAr: string;
+  productEn: string;
+  optionAr: string | null;
+  optionEn: string | null;
+  available: number;
+  priceMinor: number;
+  costMinor: number | null;
+};
+
+export type SaleItem = { variantId: number | null; quantity: number; labelAr: string; labelEn: string };
+
 export type SaleRow = {
   source: "sale" | "order";
   id: string;
@@ -60,6 +75,8 @@ export type SaleRow = {
   courier_paid_from: MoneyAccount | null;
   refund_account: MoneyAccount;
   note: string | null;
+  restocked: boolean;
+  items: SaleItem[];
   profit: number;
 };
 
