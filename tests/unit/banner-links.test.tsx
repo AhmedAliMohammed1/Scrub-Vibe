@@ -2,7 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AnnouncementBar } from "@/features/cms/announcement-bar";
 import { PromoSection } from "@/features/cms/promo-section";
-import { mapBannerRow } from "@/features/cms/types";
+import { localizeBannerUrl, mapBannerRow } from "@/features/cms/types";
 
 const active = vi.hoisted(() => ({ getActiveBanners: vi.fn() }));
 vi.mock("@/features/cms/repository", () => active);
@@ -14,7 +14,30 @@ const banner = (id: number, cta_url: string) =>
   mapBannerRow({ id, type: "announcement", title_en: `Offer ${id}`, title_ar: `عرض ${id}`, cta_text_en: "Shop", cta_url });
 const hrefs = () => screen.getAllByRole("link").map((link) => link.getAttribute("href"));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+});
+
+describe("a pasted full address of the shop", () => {
+  it("follows the shopper's language, keeping the rest of the link", () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://shop.example.com/");
+    expect(localizeBannerUrl("https://shop.example.com/en/shop?category=new#top", "ar")).toBe("/ar/shop?category=new#top");
+    expect(localizeBannerUrl("https://shop.example.com", "en")).toBe("/en");
+  });
+
+  it("is left alone when it is another site or only looks like this one", () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://shop.example.com");
+    for (const url of ["https://other.example.com/en/shop", "https://shop.example.com.evil.test/en", "https://shop.example.com//evil.test"]) {
+      expect(localizeBannerUrl(url, "ar")).toBe(url);
+    }
+  });
+
+  it("is left alone when the shop's address is not set or not valid", () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "not an address");
+    expect(localizeBannerUrl("https://shop.example.com/en/shop", "ar")).toBe("https://shop.example.com/en/shop");
+  });
+});
 
 describe("banner links keep the shopper's language", () => {
   it("in the single top bar, including a link saved without a language", async () => {
