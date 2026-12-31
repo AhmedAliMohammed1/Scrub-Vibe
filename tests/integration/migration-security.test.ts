@@ -157,7 +157,7 @@ const returnReviewPermissions = readFileSync(
     "supabase/migrations/20260910011740_fix_return_review_permissions.sql",
   ),
   "utf8",
-).toLowerCase();
+).toLowerCase().replaceAll("\r\n", "\n");
 
 const partialReturnStatuses = readFileSync(
   resolve(

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    {
+      "path": "/api/cron/abandoned-cart",
+      "schedule": "0 8 * * *"
+    },
+    {
+      "path": "/api/cron/commercial",
+      "schedule": "30 8 * * *"
+    }
+  ],
+  "regions": ["dub1"]
+}

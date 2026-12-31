@@ -3,8 +3,15 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const projectRoot = resolve(__dirname, "../..");
-const sourceRoot = join(projectRoot, "src");
-const globalsPath = join(sourceRoot, "app", "globals.css");
+const sourceRoots = [
+  "packages/shared/src",
+  "apps/storefront/src",
+  "apps/admin/src",
+].map((path) => join(projectRoot, path));
+const globalsPath = join(
+  projectRoot,
+  "packages/shared/src/styles/globals.css",
+);
 const sourceExtensions = new Set([".css", ".ts", ".tsx"]);
 
 function collectSourceFiles(directory: string): string[] {
@@ -36,7 +43,7 @@ describe("global design tokens", () => {
     const defined = customPropertiesDefinedIn(globals);
     const referenced = new Set<string>();
 
-    for (const file of collectSourceFiles(sourceRoot)) {
+    for (const file of sourceRoots.flatMap(collectSourceFiles)) {
       for (const property of customPropertiesReferencedIn(
         readFileSync(file, "utf8"),
       )) {

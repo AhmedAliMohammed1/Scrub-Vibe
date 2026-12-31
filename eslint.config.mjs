@@ -5,10 +5,11 @@ import nextTs from "eslint-config-next/typescript";
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
+  { settings: { next: { rootDir: ["apps/storefront/", "apps/admin/"] } } },
   globalIgnores([
-    ".next/**",
+    "**/.next/**",
     "coverage/**",
-    "next-env.d.ts",
+    "**/next-env.d.ts",
     ".agents/**",
     ".codex/**",
     ".github/skills/**",

@@ -23,7 +23,7 @@ import {
   getFromAddress,
   getStaffEmail,
   type OrderEmailData,
-} from "../../src/features/notifications/email";
+} from "@/features/notifications/email";
 
 // ---------------------------------------------------------------------------
 // Fixtures

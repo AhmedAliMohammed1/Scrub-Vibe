@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Split the project into `apps/storefront`, `apps/admin` and `packages/shared`. The admin dashboard now has its own address, staff sign-in and build. Ported from KOVA with Scrub Vibe's design, copy and catalogue unchanged.
+- Added category management, and super-admin role management with an audit trail (new migration).
+- Added an order lookup page, help pages, colour swatches on product cards, a hero pause button, a social sharing image, and language switching that keeps the current page and filters.
+- Public catalogue reads are cached for 60 seconds and refreshed when staff save changes. Purchases are reported to analytics once per order.
+- Fixed two faults in the ported code: a category could not be saved as inactive, and admin buttons to the store pointed at pages the admin app does not have.
 - Updated CI and security workflows to Node.js 24-compatible Checkout, Setup Node, pnpm Setup, Dependency Review and CodeQL action majors, removing the Node.js 20 and CodeQL v3 deprecation warnings.
 - Implemented the production operations foundation with liveness/readiness endpoints, structured Next.js server-error logging, fail-closed Vercel cron authentication, expired-reservation cleanup and stale payment/proof/webhook escalation.
 - Added SHA-256-verified Supabase database and Storage backup tooling, production-protected restore drills, release/rollback, backup/recovery, monitoring and incident-response runbooks.

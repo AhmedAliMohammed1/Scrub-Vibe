@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   mapCatalogProduct,
   type CatalogProductRow,
-} from "../../src/features/catalog/map-supabase-product";
+} from "@/features/catalog/map-supabase-product";
 
 const row: CatalogProductRow = {
   id: 42,
@@ -116,6 +116,24 @@ const row: CatalogProductRow = {
 };
 
 describe("Supabase catalogue mapping", () => {
+  it("keeps the audience and adds the managed category as a collection", () => {
+    const product = mapCatalogProduct({
+      ...row,
+      categories: {
+        slug: "lab-coats",
+        category_translations: [
+          { locale: "en", name: "Lab coats" },
+          { locale: "ar", name: "بالطو طبي" },
+        ],
+      },
+    });
+    expect(product.category).toBe("women");
+    expect(product.collection).toEqual({
+      slug: "lab-coats",
+      name: { en: "Lab coats", ar: "بالطو طبي" },
+    });
+  });
+
   it("maps normalized localized rows to the storefront product", () => {
     expect(mapCatalogProduct(row)).toEqual({
       id: "42",
@@ -131,6 +149,7 @@ describe("Supabase catalogue mapping", () => {
       category: "women",
       price: 85000,
       codDeposit: 10000,
+      availabilityPending: false,
       compareAt: 100000,
       color: "#ede5d5",
       colorCode: "bone",

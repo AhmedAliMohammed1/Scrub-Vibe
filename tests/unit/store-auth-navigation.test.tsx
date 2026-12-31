@@ -6,6 +6,7 @@ import type { ViewerAccess } from "@/server/auth/roles";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/en",
+  useRouter: () => ({ push: vi.fn() }),
 }));
 
 vi.mock("@/components/store/cart-provider", () => ({

@@ -5,7 +5,7 @@ import {
   paginateItems,
   paginationPages,
   parsePage,
-} from "../../src/lib/pagination";
+} from "@/lib/pagination";
 
 describe("pagination", () => {
   it.each([
