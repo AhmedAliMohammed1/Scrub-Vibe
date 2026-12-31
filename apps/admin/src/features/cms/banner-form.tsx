@@ -329,6 +329,21 @@ export function BannerForm({
             </div>
           </div>
 
+          {/* Pop-up (announcements only) */}
+          {type === "announcement" && (
+            <div className="rounded-md border border-neutral-200 bg-neutral-50/50 p-4">
+              <label className="flex min-h-6 items-center gap-2 text-sm font-bold text-neutral-800">
+                <input type="checkbox" name="showPopup" defaultChecked={banner?.showPopup ?? false} className="size-4" />
+                {ar ? "إظهاره أيضاً كنافذة منبثقة" : "Also show as a pop-up"}
+              </label>
+              <p className="mt-1.5 text-xs text-neutral-500">
+                {ar
+                  ? "يبقى في الشريط العلوي، ويظهر مرة واحدة لكل زائر في نافذة منبثقة. إذا أضفت رابطاً ظهر زر بنص الزر الرئيسي."
+                  : "It stays in the top bar and also opens once for each visitor. With a link, the pop-up has a button using the button text above."}
+              </p>
+            </div>
+          )}
+
           {/* Secondary CTA (hero/promo only) */}
           {type !== "announcement" && (
             <div className="rounded-md border border-neutral-200 bg-neutral-50/50 p-4">

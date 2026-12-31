@@ -4,7 +4,8 @@ import { createPublicClient } from "@/lib/supabase/public";
 import { hasSupabaseEnvironment } from "@/lib/supabase/config";
 import { copy, type Locale } from "@/lib/i18n";
 import { getActiveBanners } from "./repository";
-import { getBannerTitle } from "./types";
+import { AnnouncementPopup } from "./announcement-popup";
+import { getBannerCtaText, getBannerTitle, localizeBannerUrl } from "./types";
 
 export async function AnnouncementBar({ locale }: { locale: Locale }) {
   let announcements: Awaited<ReturnType<typeof getActiveBanners>> = [];
@@ -27,6 +28,19 @@ export async function AnnouncementBar({ locale }: { locale: Locale }) {
     );
   }
 
+  const popups = announcements
+    .filter((banner) => banner.showPopup)
+    .map((banner) => ({
+      id: banner.id,
+      version: banner.updatedAt,
+      text: getBannerTitle(banner, locale),
+      buttonText: getBannerCtaText(banner, locale),
+      href: localizeBannerUrl(banner.ctaUrl, locale),
+      bgColor: banner.bgColor,
+      textColor: banner.textColor,
+    }));
+  const popup = popups.length > 0 && <AnnouncementPopup locale={locale} popups={popups} />;
+
   // Single announcement
   if (announcements.length === 1) {
     const banner = announcements[0];
@@ -36,6 +50,8 @@ export async function AnnouncementBar({ locale }: { locale: Locale }) {
     );
 
     return (
+      <>
+      {popup}
       <div
         className="px-4 py-2 text-center text-xs font-medium"
         style={{
@@ -51,6 +67,7 @@ export async function AnnouncementBar({ locale }: { locale: Locale }) {
           content
         )}
       </div>
+      </>
     );
   }
 
@@ -60,6 +77,8 @@ export async function AnnouncementBar({ locale }: { locale: Locale }) {
   const totalDuration = total * durationPerSlide;
 
   return (
+    <>
+    {popup}
     <div
       className="relative overflow-hidden px-4 py-2 text-center text-xs font-medium"
       style={{
@@ -115,5 +134,6 @@ export async function AnnouncementBar({ locale }: { locale: Locale }) {
         }}
       />
     </div>
+    </>
   );
 }

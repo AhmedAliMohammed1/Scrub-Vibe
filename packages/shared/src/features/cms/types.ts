@@ -35,6 +35,7 @@ export interface CmsBanner {
   isActive: boolean;
   startsAt: string | null;
   endsAt: string | null;
+  showPopup: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -159,6 +160,7 @@ export function mapBannerRow(row: Record<string, unknown>): CmsBanner {
     isActive: (row.is_active as boolean) ?? true,
     startsAt: (row.starts_at as string) ?? null,
     endsAt: (row.ends_at as string) ?? null,
+    showPopup: row.show_popup === true,
     createdAt: (row.created_at as string) ?? "",
     updatedAt: (row.updated_at as string) ?? "",
   };

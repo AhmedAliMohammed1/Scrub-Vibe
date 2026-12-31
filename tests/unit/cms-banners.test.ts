@@ -39,6 +39,7 @@ describe("CMS Banners Domain & Validation", () => {
     isActive: true,
     startsAt: null,
     endsAt: null,
+    showPopup: false,
     createdAt: "2026-09-08T00:00:00Z",
     updatedAt: "2026-09-08T00:00:00Z",
   };

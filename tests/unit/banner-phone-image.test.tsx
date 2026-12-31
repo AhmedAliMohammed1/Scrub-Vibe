@@ -73,6 +73,36 @@ describe("saving a phone photo", () => {
   });
 });
 
+describe("saving the pop-up switch", () => {
+  const announcement = (changes: Record<string, unknown> = {}) => banner({ type: "announcement", image_path: null, ...changes });
+
+  it("is written when it changes, both on and off", async () => {
+    repo.getBannerById.mockResolvedValue(announcement());
+    await updateBannerAction(7, form({ type: "announcement", showPopup: "on" }));
+    expect(saved()).toMatchObject({ show_popup: true });
+
+    repo.updateBanner.mockClear();
+    repo.getBannerById.mockResolvedValue(announcement({ show_popup: true }));
+    await updateBannerAction(7, form({ type: "announcement" }));
+    expect(saved()).toMatchObject({ show_popup: false });
+  });
+
+  it("leaves the column alone on banners that never had it", async () => {
+    repo.getBannerById.mockResolvedValue(banner());
+    await updateBannerAction(7, form({}));
+    expect(saved()).not.toHaveProperty("show_popup");
+  });
+
+  it("is offered for announcements only", () => {
+    const { container, unmount } = render(<BannerForm locale="en" banner={announcement({ show_popup: true })} onClose={() => undefined} onSuccess={() => undefined} />);
+    expect(container.querySelector<HTMLInputElement>('input[name="showPopup"]')!.checked).toBe(true);
+    unmount();
+
+    render(<BannerForm locale="en" banner={banner()} onClose={() => undefined} onSuccess={() => undefined} />);
+    expect(screen.queryByText("Also show as a pop-up")).toBeNull();
+  });
+});
+
 describe("choosing a phone photo", () => {
   it("offers a second upload in the banner form and marks a removal", () => {
     const { container } = render(<BannerForm locale="en" banner={banner({ mobile_image_path: "banners/p.webp" })} onClose={() => undefined} onSuccess={() => undefined} />);

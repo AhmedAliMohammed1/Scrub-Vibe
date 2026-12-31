@@ -122,6 +122,12 @@ export function BannerCard({
             </p>
           )}
 
+          {banner.showPopup && (
+            <p className="mt-1 text-xs font-semibold text-neutral-600">
+              {ar ? "يظهر أيضاً كنافذة منبثقة" : "Also opens as a pop-up"}
+            </p>
+          )}
+
           {banner.subtitleEn && (
             <p className="mt-1 text-xs text-neutral-600">
               {ar ? banner.subtitleAr || banner.subtitleEn : banner.subtitleEn}
