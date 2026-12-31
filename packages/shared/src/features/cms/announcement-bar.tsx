@@ -45,6 +45,7 @@ export async function AnnouncementBar({ locale }: { locale: Locale }) {
   if (announcements.length === 1) {
     const banner = announcements[0];
     const text = getBannerTitle(banner, locale);
+    const href = localizeBannerUrl(banner.ctaUrl, locale);
     const content = (
       <span className="inline-block">{text}</span>
     );
@@ -59,8 +60,8 @@ export async function AnnouncementBar({ locale }: { locale: Locale }) {
             color: banner.textColor,
           }}
         >
-          {banner.ctaUrl ? (
-            <Link href={banner.ctaUrl as Route} className="underline-offset-2 hover:underline">
+          {href ? (
+            <Link href={href as Route} className="underline-offset-2 hover:underline">
               {content}
             </Link>
           ) : (
@@ -95,15 +96,16 @@ export async function AnnouncementBar({ locale }: { locale: Locale }) {
         >
           {announcements.map((banner) => {
             const text = getBannerTitle(banner, locale);
+            const href = localizeBannerUrl(banner.ctaUrl, locale);
             return (
               <div
                 key={banner.id}
                 className="flex w-full shrink-0 items-center justify-center"
                 style={{ width: `${100 / total}%` }}
               >
-                {banner.ctaUrl ? (
+                {href ? (
                   <Link
-                    href={banner.ctaUrl as Route}
+                    href={href as Route}
                     className="underline-offset-2 hover:underline"
                   >
                     {text}
