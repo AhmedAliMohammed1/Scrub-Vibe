@@ -9,6 +9,9 @@
 
 ## Implemented
 
+- Separate storefront and admin apps in one pnpm workspace, with shared code in `packages/shared` (ported from the KOVA codebase; not yet deployed as two projects).
+- Admin category management and super-admin role management (the role migration is not yet applied to the hosted database).
+- Storefront order lookup, help pages, selectable colour swatches on product cards, 60-second public caching with on-demand refresh, and language switching that keeps the current page and filters.
 - Responsive bilingual English/Arabic storefront with LTR/RTL layouts, accessible navigation, catalogue search/filter/sort, SEO metadata and mobile-first product discovery.
 - Normalized Supabase catalogue with localized products, multi-colour and multi-size variants, colour-specific multi-image galleries, live inventory and safe admin creation/editing/deletion.
 - Supabase Auth with PKCE sessions, registration, sign-in/out, password recovery, server-validated RBAC and owner-scoped account data.

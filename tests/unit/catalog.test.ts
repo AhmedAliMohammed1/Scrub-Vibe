@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DevelopmentCatalog } from "../../src/features/catalog/development-catalog";
+import { DevelopmentCatalog } from "@/features/catalog/development-catalog";
 
 describe("catalog contract", () => {
   const catalog = new DevelopmentCatalog();

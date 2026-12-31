@@ -16,7 +16,7 @@ This document is the operator index for Scrub Vibe production. Detailed procedur
 
 - `GET /api/health/live` is a dependency-free liveness probe.
 - `GET /api/health/ready` checks required configuration and Supabase connectivity. Its public response is intentionally minimal; send `Authorization: Bearer $OPERATIONS_SECRET` for component details.
-- Next.js `src/instrumentation.ts` emits structured JSON for runtime startup and uncaught server errors.
+- `packages/shared/src/lib/operations/instrumentation.ts`, loaded by each app's `src/instrumentation.ts`, emits structured JSON for runtime startup and uncaught server errors.
 - Cron routes fail closed unless `CRON_SECRET` is configured and supplied by Vercel.
 - The commercial cron releases expired reservations and escalates stale proofs, stale payment reviews and rejected Paymob callbacks in addition to stock automation.
 - GitHub runs an hourly production smoke monitor and a weekly dependency/CodeQL security workflow.

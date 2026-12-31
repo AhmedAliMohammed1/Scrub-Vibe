@@ -5,7 +5,7 @@ import {
   colourListSchema,
   colourItemSchema,
   parseSizesString,
-} from "../../src/features/admin/schemas";
+} from "@/features/admin/schemas";
 
 describe("Admin Product Edit & Delete Feature", () => {
   describe("updateProductSchema validation", () => {

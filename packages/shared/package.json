@@ -1,0 +1,9 @@
+{
+  "name": "@scrub-vibe/shared",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Shared Scrub Vibe components, commerce features, database utilities and styles",
+  "exports": {
+    "./*": "./src/*"
+  }
+}

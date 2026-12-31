@@ -1,5 +1,7 @@
 # Administration
 
+The dashboard is a separate app (`apps/admin`) with its own address and staff sign-in. When `NEXT_PUBLIC_ADMIN_URL` is set, old `/admin` links on the storefront redirect to it.
+
 The main dashboard at `/en/admin` covers catalogue, inventory and marketing analytics. Order operations are at `/en/admin/orders` and are available to support, warehouse, admin and super-admin roles according to their database policies.
 
 Role-scoped workspaces also manage products, shipping zones, size charts, discount campaigns, CMS banners, commercial merchandising/returns and review moderation. Long collections use server-driven pagination. Product managers can edit localized content, pricing, COD deposits, statuses, colour/size inventory and colour-specific image galleries; permanent deletion uses a guarded database operation.
@@ -19,5 +21,9 @@ Marking an order delivered converts its reservation into a sale and deducts on-h
 For manual transfers, approve the screenshot and set payment to `paid` before changing the order to `confirmed`. For COD, use `cod_due` until delivery and `cod_collected` once cash is received.
 
 The commercial workspace manages bundles, recommendations, low-stock alerts, operational exports and return/exchange/refund cases. Return review, warehouse receiving/restocking and final settlement have distinct authorization checks. Customer-facing notes are shown in the customer's return history.
+
+Categories (`/en/admin/categories`) are available to product managers, admins and super admins. Each has English and Arabic names, a URL slug, a position and an active switch. Active categories that contain products appear in the shop filters.
+
+Users & roles (`/en/admin/users`) is for super admins only. They can search users and grant or revoke staff roles. The database refuses to remove the last super admin, to let super admins remove their own super-admin role, or to grant roles to unverified accounts, and it records every change. The page needs the `20261021222209_super_admin_role_management` migration. Create the first super admin with `pnpm ops:set-role`.
 
 The reviews workspace provides rating metrics, filtering and pagination. Authorized staff can approve or reject reviews, publish responses and feature selected approved reviews; moderation changes are retained in review history.

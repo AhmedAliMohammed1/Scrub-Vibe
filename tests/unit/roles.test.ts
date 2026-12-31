@@ -1,10 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
+  canManageUserRoles,
   canAccessAdminDashboard,
   hasRequiredRole,
-} from "../../src/server/auth/policy";
+} from "@/server/auth/policy";
 
 describe("role authorization", () => {
+  it("reserves role management for super admins", () => {
+    expect(canManageUserRoles(["super_admin"])).toBe(true);
+    expect(canManageUserRoles(["admin"])).toBe(false);
+    expect(
+      canManageUserRoles(["customer", "support", "product_manager"]),
+    ).toBe(false);
+    expect(canManageUserRoles([])).toBe(false);
+  });
+
   it("requires at least one explicitly allowed role", () => {
     expect(hasRequiredRole(["analyst"], ["analyst", "admin"])).toBe(true);
     expect(hasRequiredRole(["customer"], ["admin", "super_admin"])).toBe(false);
