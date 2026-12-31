@@ -1,13 +1,44 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Check, Layers3 } from "lucide-react";
 import { useShop } from "@/components/store/cart-provider";
 import { formatMoney } from "@/lib/money";
 import type { Locale } from "@/lib/i18n";
+import type { Product, ProductColour } from "@/features/catalog/types";
 import type { ProductBundle } from "./types";
+
+type Choice = { colourCode?: string; size?: string };
+
+function sizesFor(product: Product, colour: ProductColour) {
+  const listed = Object.keys(colour.allVariants);
+  if (listed.length) return listed;
+  return colour.sizes.length ? colour.sizes : product.sizes;
+}
+
+// The same test addToCart applies. A choice that fails it would be swapped for
+// another colour or size there, so it must never be sent.
+function canBuy(colour?: ProductColour, size?: string) {
+  return Boolean(
+    colour?.inStock &&
+      size &&
+      colour.sizes.includes(size) &&
+      colour.variants[size],
+  );
+}
+
+// Nothing is chosen for the shopper unless a piece only comes one way.
+function resolvePiece(product: Product, choice: Choice = {}) {
+  const colour =
+    product.colors.length === 1
+      ? product.colors[0]
+      : product.colors.find((item) => item.code === choice.colourCode);
+  const sizes = colour ? sizesFor(product, colour) : [];
+  const size = sizes.length === 1 ? sizes[0] : choice.size;
+  return { product, colour, sizes, size, ready: canBuy(colour, size) };
+}
 
 export function BundleCard({
   bundle,
@@ -18,21 +49,40 @@ export function BundleCard({
 }) {
   const { addToCart } = useShop();
   const [added, setAdded] = useState(false);
+  const [choices, setChoices] = useState<Choice[]>([]);
+  const hintId = useId();
   const ar = locale === "ar";
   const available = bundle.products.every((product) => product.inStock);
   const total = bundle.products.reduce(
     (sum, product) => sum + product.price,
     0,
   );
+  const pieces = bundle.products.map((product, index) =>
+    resolvePiece(product, choices[index]),
+  );
+  const unfinished = pieces.filter((piece) => !piece.ready).length;
+  const ready = available && unfinished === 0;
+
+  function choose(index: number, choice: Choice) {
+    setChoices((current) => {
+      const next = [...current];
+      next[index] = choice;
+      return next;
+    });
+    setAdded(false);
+  }
 
   function addSet() {
-    bundle.products.forEach((product) => addToCart(product));
+    if (!ready) return;
+    pieces.forEach(({ product, colour, size }) =>
+      addToCart(product, { colourCode: colour?.code, size }),
+    );
     setAdded(true);
     window.setTimeout(() => setAdded(false), 1800);
   }
 
   return (
-    <section className="mt-14 border border-[#0e7468]/20 bg-[#f0f5f3] p-5 sm:p-7">
+    <section className="mt-14 border border-[#0e7468]/20 bg-[#f0f5f3] p-4 sm:p-7">
       <div className="flex items-start gap-3">
         <Layers3 className="mt-1 shrink-0 text-[#0e7468]" size={22} />
         <div>
@@ -45,42 +95,35 @@ export function BundleCard({
           </p>
         </div>
       </div>
-      <div className="mt-6 grid gap-3 sm:grid-cols-2">
-        {bundle.products.map((product, index) => (
-          <Link
-            key={`${product.id}-${index}`}
-            href={`/${locale}/products/${product.slug}`}
-            className="flex items-center gap-3 bg-white p-3 transition hover:-translate-y-0.5 hover:shadow-sm"
-          >
-            <div className="relative size-16 shrink-0 overflow-hidden bg-[#e8e5df]">
-              <Image
-                src={product.image.src}
-                alt={product.image.alt[locale]}
-                fill
-                sizes="64px"
-                className="object-cover"
-              />
-            </div>
-            <span className="min-w-0">
-              <strong className="block truncate text-sm">
-                {product.title[locale]}
-              </strong>
-              <small className="text-[var(--text-muted)]">
-                {formatMoney(product.price, locale)}
-              </small>
-            </span>
-          </Link>
+      <div className="mt-6 grid items-start gap-3 md:grid-cols-2">
+        {pieces.map((piece, index) => (
+          <BundlePiece
+            key={`${piece.product.id}-${index}`}
+            {...piece}
+            locale={locale}
+            onChoose={(choice) => choose(index, choice)}
+          />
         ))}
       </div>
       <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-[#0e7468]/15 pt-5">
-        <strong>
-          {ar ? "إجمالي المجموعة" : "Set total"}: {formatMoney(total, locale)}
-        </strong>
+        <div>
+          <strong>
+            {ar ? "إجمالي المجموعة" : "Set total"}: {formatMoney(total, locale)}
+          </strong>
+          {available && unfinished > 0 && (
+            <p id={hintId} className="mt-1 text-sm text-[var(--text-muted)]">
+              {ar
+                ? `اختر اللون والمقاس لكل قطعة (المتبقي: ${unfinished})`
+                : `Choose a colour and size for every piece (${unfinished} left)`}
+            </p>
+          )}
+        </div>
         <button
           type="button"
-          disabled={!available}
+          disabled={!ready}
           onClick={addSet}
-          className="inline-flex min-h-12 items-center justify-center gap-2 bg-[#073b36] px-6 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-45"
+          aria-describedby={available && unfinished > 0 ? hintId : undefined}
+          className="inline-flex min-h-12 w-full items-center justify-center gap-2 bg-[#073b36] px-6 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
         >
           {added ? <Check size={17} /> : <Layers3 size={17} />}
           {added
@@ -104,5 +147,179 @@ export function BundleCard({
           : ""}
       </p>
     </section>
+  );
+}
+
+function BundlePiece({
+  product,
+  colour,
+  sizes,
+  size,
+  ready,
+  locale,
+  onChoose,
+}: ReturnType<typeof resolvePiece> & {
+  locale: Locale;
+  onChoose: (choice: Choice) => void;
+}) {
+  const id = useId();
+  const ar = locale === "ar";
+  const soldOut = ar ? "نفد المخزون" : "Out of stock";
+  const image =
+    (colour &&
+      product.images?.find(
+        (item) => item.colourCode?.toLowerCase() === colour.code.toLowerCase(),
+      )) ||
+    product.image;
+
+  function chooseColour(next: ProductColour) {
+    // Keep the size only if the new colour has it. Never swap in another one.
+    onChoose({
+      colourCode: next.code,
+      size: canBuy(next, size) ? size : undefined,
+    });
+  }
+
+  const status = !product.inStock
+    ? soldOut
+    : !colour
+      ? ar
+        ? "اختر اللون"
+        : "Choose a colour"
+      : ready
+        ? `${colour.name[locale]} · ${size}`
+        : size
+          ? soldOut
+          : ar
+            ? "اختر المقاس"
+            : "Choose a size";
+
+  return (
+    <div
+      role="group"
+      aria-labelledby={`${id}-title`}
+      className="min-w-0 bg-white p-3 sm:p-4"
+    >
+      <Link
+        href={`/${locale}/products/${product.slug}`}
+        className="flex items-center gap-3"
+      >
+        <span className="relative block size-20 shrink-0 overflow-hidden bg-[#e8e5df]">
+          <Image
+            src={image.src}
+            alt={image.alt[locale]}
+            fill
+            sizes="80px"
+            className="object-cover"
+          />
+        </span>
+        <span className="min-w-0">
+          <strong id={`${id}-title`} className="line-clamp-2 text-sm">
+            {product.title[locale]}
+          </strong>
+          <small className="text-[var(--text-muted)]">
+            {formatMoney(product.price, locale)}
+          </small>
+        </span>
+      </Link>
+
+      {product.inStock && (
+        <>
+          <fieldset className="mt-3 min-w-0">
+            <legend className="text-xs font-bold">
+              {ar ? "اللون" : "Colour"}
+              {colour && (
+                <span className="font-normal text-[#0e7468]">
+                  : {colour.name[locale]}
+                </span>
+              )}
+            </legend>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {product.colors.map((item) => (
+                <label
+                  key={item.code}
+                  title={item.name[locale]}
+                  className={`relative ${item.inStock ? "cursor-pointer" : "cursor-not-allowed"}`}
+                >
+                  <input
+                    type="radio"
+                    name={`${id}-colour`}
+                    className="peer sr-only"
+                    aria-label={
+                      item.inStock
+                        ? item.name[locale]
+                        : `${item.name[locale]} (${soldOut})`
+                    }
+                    checked={colour?.code === item.code}
+                    disabled={!item.inStock}
+                    onChange={() => chooseColour(item)}
+                  />
+                  <span
+                    aria-hidden="true"
+                    style={{ backgroundColor: item.swatch }}
+                    className="grid size-11 place-items-center rounded-full border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,.15)] peer-checked:ring-2 peer-checked:ring-[#0e7468] peer-checked:ring-offset-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-[#0e7468] peer-disabled:opacity-40"
+                  >
+                    {!item.inStock ? (
+                      <span className="h-[2px] w-[80%] -rotate-45 bg-black/60" />
+                    ) : colour?.code === item.code ? (
+                      <Check
+                        size={17}
+                        strokeWidth={2.6}
+                        color="#ffffff"
+                        className="drop-shadow-[0_0_2px_rgba(0,0,0,.7)]"
+                      />
+                    ) : null}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          {colour && (
+            <fieldset className="mt-3 min-w-0">
+              <legend className="text-xs font-bold">
+                {ar ? "المقاس" : "Size"}
+              </legend>
+              <div className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-5">
+                {sizes.map((item) => {
+                  const buyable = canBuy(colour, item);
+                  return (
+                    <label
+                      key={item}
+                      className={`relative ${buyable ? "cursor-pointer" : "cursor-not-allowed"}`}
+                    >
+                      <input
+                        type="radio"
+                        name={`${id}-size`}
+                        className="peer sr-only"
+                        aria-label={buyable ? item : `${item} (${soldOut})`}
+                        checked={size === item}
+                        disabled={!buyable}
+                        onChange={() =>
+                          onChoose({ colourCode: colour.code, size: item })
+                        }
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="flex min-h-11 items-center justify-center rounded-xs border border-[var(--border-subtle)] bg-white text-sm font-bold peer-checked:border-[#073b36] peer-checked:bg-[#073b36] peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#0e7468] peer-disabled:border-dashed peer-disabled:bg-neutral-50 peer-disabled:text-neutral-400 peer-disabled:line-through"
+                      >
+                        <bdi>{item}</bdi>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
+        </>
+      )}
+
+      <p
+        className={`mt-3 flex items-center gap-1.5 text-sm font-semibold ${ready ? "text-[#18794e]" : "text-[var(--text-muted)]"}`}
+      >
+        {ready && <Check size={15} aria-hidden="true" />}
+        <bdi>{status}</bdi>
+      </p>
+    </div>
   );
 }
