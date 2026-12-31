@@ -124,7 +124,7 @@ describe("PDP Back-In-Stock Notification UX", () => {
     fireEvent.click(notifyBtn);
 
     // Modal dialog is opened
-    const dialog = screen.getByRole("dialog");
+    const dialog = await screen.findByRole("dialog");
     expect(dialog).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: /notify me when available/i }),
@@ -157,7 +157,7 @@ describe("PDP Back-In-Stock Notification UX", () => {
       screen.getByRole("button", { name: /notify me when available/i }),
     );
 
-    const emailInput = screen.getByLabelText(/your email address/i);
+    const emailInput = await screen.findByLabelText(/your email address/i);
     fireEvent.change(emailInput, { target: { value: "doctor@example.com" } });
 
     // Set Alert submit button

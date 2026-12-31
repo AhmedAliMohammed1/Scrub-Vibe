@@ -283,6 +283,10 @@ export async function POST(request: Request) {
   }
 
   // ── Transactional emails (non-blocking — never fail the order response) ──
+  const { data: savedItems } = await admin
+    .from("order_items")
+    .select("title_en, title_ar, colour_en, colour_ar, size, quantity, line_total_minor")
+    .eq("order_id", order.id);
   const emailOrder: OrderEmailData = {
     order_number: order.order_number,
     customer_name: checkout.customerName,
@@ -293,14 +297,9 @@ export async function POST(request: Request) {
     discount_code: order.discount_code ?? null,
     total_minor: order.total_minor,
     payment_method: checkout.paymentMethod,
-    items: checkout.items.map((item) => ({
-      title_en: item.variantId.toString(),
-      title_ar: item.variantId.toString(),
-      colour_en: null,
-      colour_ar: null,
-      size: null,
-      quantity: item.quantity,
-      line_total_minor: 0, // line totals not returned by RPC — total shown instead
+    items: (savedItems ?? []).map((item) => ({
+      ...item,
+      line_total_minor: item.line_total_minor ?? 0,
     })),
   };
   try {

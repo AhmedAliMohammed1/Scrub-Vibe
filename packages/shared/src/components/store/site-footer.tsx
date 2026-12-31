@@ -25,14 +25,15 @@ export function SiteFooter({
   const ar = locale === "ar";
 
   return (
-    <footer className="border-t border-[var(--border-subtle)] bg-[#073b36] text-white">
-      <div className="page-shell grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-[1.3fr_0.7fr_0.7fr_0.9fr] md:py-20">
+    <footer className="has-tabbar border-t border-[var(--border-subtle)] bg-[#073b36] text-white">
+      <div className="page-shell grid grid-cols-2 gap-x-4 gap-y-8 py-10 lg:grid-cols-[1.3fr_0.7fr_0.7fr_0.9fr] lg:gap-10 md:py-16">
         {/* Brand Column */}
-        <div>
+        <div className="col-span-2 lg:col-span-1">
           <Link
             href={`/${locale}`}
             className="inline-flex min-h-11 items-center text-2xl font-black tracking-[-.04em]"
             aria-label={ar ? "سكراب فايب الرئيسية" : "Scrub Vibe home"}
+            dir="ltr"
           >
             SCRUB <span className="font-light text-[#81c5b8]">VIBE</span>
           </Link>
@@ -56,7 +57,7 @@ export function SiteFooter({
           <p className="eyebrow text-[#81c5b8]">
             {ar ? "تسوق المتجر" : "Shop"}
           </p>
-          <div className="mt-4 grid gap-2.5 text-sm text-white/75">
+          <div className="mt-2 grid text-sm text-white/75">
             <Link
               href={`/${locale}/shop?category=women`}
               className="flex min-h-11 items-center transition-colors hover:text-white"
@@ -113,7 +114,7 @@ export function SiteFooter({
         {/* Help Links */}
         <nav aria-label={ar ? "روابط المساعدة" : "Help links"}>
           <p className="eyebrow text-[#81c5b8]">{ar ? "المساعدة" : "Help"}</p>
-          <div className="mt-4 grid gap-2.5 text-sm text-white/75">
+          <div className="mt-2 grid text-sm text-white/75">
             {helpLinks.map(([topic, en, arabic]) => (
               <Link
                 key={topic}
@@ -127,7 +128,7 @@ export function SiteFooter({
         </nav>
 
         {/* Contact & Support */}
-        <div>
+        <div className="col-span-2 lg:col-span-1">
           <p className="eyebrow text-[#81c5b8]">
             {ar ? "خدمة العملاء والتواصل" : "Support"}
           </p>

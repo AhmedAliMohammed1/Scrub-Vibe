@@ -62,7 +62,7 @@ export function ReviewForm({
         </div>
         {review && (
           <span
-            className={`w-fit rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-[.1em] ${
+            className={`w-fit rounded-full px-3 py-1 text-xs font-bold ${
               review.status === "approved"
                 ? "bg-[#e1f2ea] text-[#096b56]"
                 : review.status === "rejected"
@@ -95,7 +95,7 @@ export function ReviewForm({
 
       {review?.admin_response && (
         <div className="mt-4 border-s-2 border-[#81c5b8] bg-[#f3f8f6] px-4 py-3">
-          <strong className="text-xs font-bold uppercase tracking-[.1em] text-[#0e7468]">
+          <strong className="text-xs font-bold text-[#0e7468]">
             {ar ? "رسالة من سكراب فايب" : "Message from Scrub Vibe"}
           </strong>
           <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">
@@ -114,7 +114,7 @@ export function ReviewForm({
         {review && <input type="hidden" name="reviewId" value={review.id} />}
 
         <fieldset>
-          <legend className="text-xs font-bold uppercase tracking-[.12em] text-[var(--text-strong)]">
+          <legend className="text-xs font-bold text-[var(--text-strong)]">
             {ar ? "تقييمك العام" : "Your overall rating"}{" "}
             <span className="text-[#a5472f]">*</span>
           </legend>
@@ -151,7 +151,7 @@ export function ReviewForm({
         </fieldset>
 
         <div className="grid gap-5 sm:grid-cols-2">
-          <label className="block text-xs font-bold uppercase tracking-[.1em] text-[var(--text-strong)]">
+          <label className="block text-xs font-bold text-[var(--text-strong)]">
             {ar ? "كيف كان المقاس؟" : "How was the fit?"}
             <select
               name="fitFeedback"
@@ -183,7 +183,7 @@ export function ReviewForm({
           </label>
         </div>
 
-        <label className="block text-xs font-bold uppercase tracking-[.1em] text-[var(--text-strong)]">
+        <label className="block text-xs font-bold text-[var(--text-strong)]">
           {ar ? "عنوان مختصر" : "Short headline"}
           <input
             name="title"
@@ -197,7 +197,7 @@ export function ReviewForm({
           <FieldError errors={state.fieldErrors?.title} />
         </label>
 
-        <label className="block text-xs font-bold uppercase tracking-[.1em] text-[var(--text-strong)]">
+        <label className="block text-xs font-bold text-[var(--text-strong)]">
           {ar ? "تجربتك" : "Your review"}{" "}
           <span className="text-[#a5472f]">*</span>
           <textarea
@@ -214,7 +214,7 @@ export function ReviewForm({
             }
             className="mt-2 min-h-32 w-full resize-y rounded-xs border border-[var(--border-subtle)] bg-white px-4 py-3 text-sm font-normal leading-6 normal-case outline-none placeholder:text-black/35 focus:border-[#0e7468] focus:ring-2 focus:ring-[#0e7468]/15"
           />
-          <span className="mt-1 flex justify-between text-[11px] font-normal normal-case text-[var(--text-muted)]">
+          <span className="mt-1 flex justify-between text-xs font-normal normal-case text-[var(--text-muted)]">
             <span>{ar ? "20 حرفاً على الأقل" : "20 characters minimum"}</span>
             <span>{bodyLength}/1500</span>
           </span>
@@ -246,7 +246,7 @@ export function ReviewForm({
           <button
             type="submit"
             disabled={pending}
-            className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xs bg-[#073b36] px-6 text-xs font-bold uppercase tracking-[.12em] text-white transition-colors hover:bg-[#0e7468] disabled:cursor-wait disabled:opacity-65"
+            className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xs bg-[#073b36] px-6 text-sm font-bold text-white transition-colors hover:bg-[#0e7468] disabled:cursor-wait disabled:opacity-65"
           >
             {pending && (
               <LoaderCircle
@@ -292,7 +292,7 @@ export function ReviewForm({
           <button
             type="submit"
             disabled={deleting}
-            className="inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-[#9a3f29] underline decoration-transparent underline-offset-4 hover:decoration-current disabled:opacity-60"
+            className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#9a3f29] underline decoration-transparent underline-offset-4 hover:decoration-current disabled:opacity-60"
           >
             <Trash2 size={15} aria-hidden="true" />
             {deleting

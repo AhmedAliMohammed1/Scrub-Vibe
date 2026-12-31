@@ -36,8 +36,6 @@ const progress = [
 
 type LockedInfo = {
   hasAccount: boolean;
-  email: string | null;
-  phoneHint: string | null;
 };
 
 type FetchResult =
@@ -72,16 +70,12 @@ async function fetchTrackedOrder(
   if (response.status === 401) {
     const data = (await response.json().catch(() => ({}))) as {
       has_account?: boolean;
-      email?: string | null;
-      phone_hint?: string | null;
     };
     return {
       state: "locked",
       order: null,
       lockedInfo: {
         hasAccount: Boolean(data.has_account),
-        email: data.email ?? null,
-        phoneHint: data.phone_hint ?? null,
       },
     };
   }
@@ -122,6 +116,7 @@ export function OrderTracker({
   const [manualToken, setManualToken] = useState(initialToken || "");
   const [unlockError, setUnlockError] = useState("");
   const [unlocking, setUnlocking] = useState(false);
+  const [accountFailed, setAccountFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -146,21 +141,21 @@ export function OrderTracker({
     void fetchTrackedOrder(orderNumber, resolvedToken, resolvedPhone).then(
       (result) => {
         if (!active) return;
+        setAccountFailed(urlParams?.get("account") === "failed");
         if (resolvedToken) setActiveToken(resolvedToken);
         if (resolvedPhone) setActivePhone(resolvedPhone);
         setOrder(result.order);
         setState(result.state);
         if (result.lockedInfo) {
           setLockedInfo(result.lockedInfo);
-          if (result.lockedInfo.email) {
-            setLoginEmail(result.lockedInfo.email);
-          }
           if (!result.lockedInfo.hasAccount) {
             setUnlockMethod("phone");
           }
         }
       },
-    );
+    ).catch(() => {
+      if (active) setState("error");
+    });
     return () => {
       active = false;
     };
@@ -169,7 +164,7 @@ export function OrderTracker({
   async function handleUnlockWithPassword(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setUnlockError("");
-    const targetEmail = (loginEmail || lockedInfo?.email || "").trim();
+    const targetEmail = loginEmail.trim();
     if (!targetEmail || !loginPassword) {
       setUnlockError(
         ar
@@ -293,7 +288,7 @@ export function OrderTracker({
       <div className="flex min-h-[55vh] items-center justify-center py-24 text-center">
         <div className="space-y-3">
           <div className="mx-auto size-8 animate-spin rounded-full border-2 border-[#0e7468] border-t-transparent" />
-          <p className="text-xs font-bold uppercase tracking-[.14em] text-[var(--text-muted)]">
+          <p className="text-xs font-bold text-[var(--text-muted)]">
             {ar ? "جارٍ استرجاع بيانات الطلب…" : "Loading order details…"}
           </p>
         </div>
@@ -395,7 +390,7 @@ export function OrderTracker({
             <form onSubmit={handleUnlockWithPassword} className="mt-5 space-y-3">
               <div>
                 <label
-                  className="block text-[11px] font-bold uppercase tracking-[.14em] text-[var(--text-muted)]"
+                  className="block text-xs font-bold text-[var(--text-muted)]"
                   htmlFor="unlock-email"
                 >
                   {ar ? "البريد الإلكتروني" : "Email Address"}
@@ -412,7 +407,7 @@ export function OrderTracker({
               </div>
               <div>
                 <label
-                  className="block text-[11px] font-bold uppercase tracking-[.14em] text-[var(--text-muted)]"
+                  className="block text-xs font-bold text-[var(--text-muted)]"
                   htmlFor="unlock-password"
                 >
                   {ar ? "كلمة المرور الخاصة بحسابك" : "Account Password"}
@@ -440,7 +435,7 @@ export function OrderTracker({
               <button
                 type="submit"
                 disabled={unlocking}
-                className="mt-2 h-11 w-full rounded-xs bg-[#073b36] text-xs font-bold uppercase tracking-[.14em] text-white shadow-xs transition hover:bg-[#0e7468] disabled:opacity-50"
+                className="mt-2 h-11 w-full rounded-xs bg-[#073b36] text-xs font-bold text-white shadow-xs transition hover:bg-[#0e7468] disabled:opacity-50"
               >
                 {unlocking
                   ? ar
@@ -458,18 +453,11 @@ export function OrderTracker({
             <form onSubmit={handleUnlockWithPhone} className="mt-5 space-y-3">
               <div>
                 <label
-                  className="block text-[11px] font-bold uppercase tracking-[.14em] text-[var(--text-muted)]"
+                  className="block text-xs font-bold text-[var(--text-muted)]"
                   htmlFor="unlock-phone"
                 >
                   {ar ? "رقم الهاتف المستخدم في الطلب" : "Checkout Mobile Number"}
                 </label>
-                {lockedInfo?.phoneHint && (
-                  <p className="mt-0.5 text-[10px] text-[var(--text-muted)]">
-                    {ar
-                      ? `رقم الهاتف ينتهي بالأرقام: ••••${lockedInfo.phoneHint}`
-                      : `Registered phone ends in: ••••${lockedInfo.phoneHint}`}
-                  </p>
-                )}
                 <input
                   id="unlock-phone"
                   type="tel"
@@ -484,7 +472,7 @@ export function OrderTracker({
               <button
                 type="submit"
                 disabled={unlocking}
-                className="mt-2 h-11 w-full rounded-xs bg-[#073b36] text-xs font-bold uppercase tracking-[.14em] text-white shadow-xs transition hover:bg-[#0e7468] disabled:opacity-50"
+                className="mt-2 h-11 w-full rounded-xs bg-[#073b36] text-xs font-bold text-white shadow-xs transition hover:bg-[#0e7468] disabled:opacity-50"
               >
                 {unlocking
                   ? ar
@@ -502,7 +490,7 @@ export function OrderTracker({
             <form onSubmit={handleUnlockWithToken} className="mt-5 space-y-3">
               <div>
                 <label
-                  className="block text-[11px] font-bold uppercase tracking-[.14em] text-[var(--text-muted)]"
+                  className="block text-xs font-bold text-[var(--text-muted)]"
                   htmlFor="tracking-token"
                 >
                   {ar ? "رمز التتبع السري" : "Tracking Security Token"}
@@ -520,7 +508,7 @@ export function OrderTracker({
               <button
                 type="submit"
                 disabled={unlocking}
-                className="mt-2 h-11 w-full rounded-xs bg-[#073b36] text-xs font-bold uppercase tracking-[.14em] text-white shadow-xs transition hover:bg-[#0e7468] disabled:opacity-50"
+                className="mt-2 h-11 w-full rounded-xs bg-[#073b36] text-xs font-bold text-white shadow-xs transition hover:bg-[#0e7468] disabled:opacity-50"
               >
                 {unlocking
                   ? ar
@@ -558,7 +546,7 @@ export function OrderTracker({
           </p>
           <Link
             href={`/${locale}/shop` as Route}
-            className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xs bg-[#073b36] px-6 text-xs font-bold uppercase tracking-[.14em] text-white hover:bg-[#0e7468]"
+            className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xs bg-[#073b36] px-6 text-sm font-bold text-white hover:bg-[#0e7468]"
           >
             {ar ? "العودة للمتجر" : "Back to shop"}
           </Link>
@@ -606,6 +594,14 @@ export function OrderTracker({
       </div>
 
       {/* Post-Purchase Account Suggestion */}
+      {accountFailed && !order.has_account && (
+        <p role="status" className="mt-6 rounded-xs border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          {ar
+            ? "تم تسجيل طلبك، لكن لم نتمكن من إعداد حسابك. يمكنك المحاولة مرة أخرى أدناه."
+            : "Your order is placed, but we could not set up your account. You can try again below."}
+        </p>
+      )}
+
       {!order.has_account && (
         <OrderAccountPrompt
           orderNumber={order.order_number}
@@ -705,7 +701,7 @@ export function OrderTracker({
                         index + 1
                       )}
                     </span>
-                    <strong className="text-[11px] font-bold uppercase tracking-[.08em] text-[var(--text-strong)]">
+                    <strong className="text-xs font-bold text-[var(--text-strong)]">
                       {labels[status][ar ? 1 : 0]}
                     </strong>
                   </div>
@@ -794,7 +790,7 @@ export function OrderTracker({
                     href={order.tracking_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-3 inline-flex items-center gap-1.5 font-bold uppercase tracking-[.1em] text-[#0e7468] underline"
+                    className="mt-3 inline-flex items-center gap-1.5 font-bold text-[#0e7468] underline"
                   >
                     <span>
                       {ar ? "تتبع الشحنة خارجياً" : "Track with courier"}
@@ -898,10 +894,10 @@ export function OrderTracker({
               key={entry.id}
               className="border-s-2 border-[#0e7468] ps-4 text-xs"
             >
-              <strong className="block font-bold uppercase tracking-[.1em] text-[var(--text-strong)]">
+              <strong className="block font-bold text-[var(--text-strong)]">
                 {entry.status.replaceAll("_", " ")}
               </strong>
-              <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
                 {new Intl.DateTimeFormat(locale, {
                   dateStyle: "medium",
                   timeStyle: "short",

@@ -55,7 +55,7 @@ function SubmitButton({
     <button
       type="submit"
       disabled={pending}
-      className="min-h-11 rounded-xs bg-[#073b36] px-5 text-xs font-bold uppercase tracking-[.1em] text-white transition hover:bg-[#0e7468] disabled:cursor-wait disabled:opacity-60"
+      className="min-h-11 rounded-xs bg-[#073b36] px-5 text-sm font-bold text-white transition hover:bg-[#0e7468] disabled:cursor-wait disabled:opacity-60"
     >
       <span role="status" aria-live="polite" aria-atomic="true">
         {pending
@@ -119,7 +119,7 @@ export function ReturnReviewForm(props: Props) {
       <input type="hidden" name="id" value={props.returnId} />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="text-[11px] font-bold uppercase tracking-[.08em] text-neutral-700">
+        <label className="text-xs font-bold text-neutral-700">
           {ar ? "الحالة التالية" : "Next status"}
           <select
             name="status"
@@ -134,7 +134,7 @@ export function ReturnReviewForm(props: Props) {
             ))}
           </select>
         </label>
-        <label className="text-[11px] font-bold uppercase tracking-[.08em] text-neutral-700">
+        <label className="text-xs font-bold text-neutral-700">
           {ar ? "طريقة التسوية" : "Resolution"}
           <select
             name="resolution"
@@ -159,7 +159,7 @@ export function ReturnReviewForm(props: Props) {
 
       {receiving && (
         <fieldset className="rounded-xs border border-black/10 bg-[#f8faf9] p-4">
-          <legend className="px-2 text-xs font-bold uppercase tracking-[.1em] text-[#073b36]">
+          <legend className="px-2 text-xs font-bold text-[#073b36]">
             {ar ? "فحص المنتجات المستلمة" : "Received-item inspection"}
           </legend>
           <p className="mb-4 text-xs leading-5 text-neutral-600">
@@ -188,7 +188,7 @@ export function ReturnReviewForm(props: Props) {
                     )}
                   </div>
                   <input type="hidden" name="itemId" value={item.id} />
-                  <label className="text-[10px] font-bold uppercase text-neutral-600">
+                  <label className="text-xs font-bold text-neutral-600">
                     {ar ? "تم الاستلام" : "Received"}
                     <input
                       name="receivedQuantity"
@@ -217,7 +217,7 @@ export function ReturnReviewForm(props: Props) {
                       required
                     />
                   </label>
-                  <label className="text-[10px] font-bold uppercase text-neutral-600">
+                  <label className="text-xs font-bold text-neutral-600">
                     {ar ? "أضيف للمخزون" : "Restocked"}
                     <input
                       name="restockedQuantity"
@@ -257,7 +257,7 @@ export function ReturnReviewForm(props: Props) {
 
       {refunding && (
         <fieldset className="rounded-xs border border-[#0e7468]/25 bg-[#edf5f2] p-4">
-          <legend className="px-2 text-xs font-bold uppercase tracking-[.1em] text-[#073b36]">
+          <legend className="px-2 text-xs font-bold text-[#073b36]">
             {ar ? "تسوية الاسترداد" : "Refund settlement"}
           </legend>
           <p className="mb-4 text-xs leading-5 text-neutral-600">
@@ -266,7 +266,7 @@ export function ReturnReviewForm(props: Props) {
               : `Requested merchandise value ${formatMoney(props.eligibleItemsMinor, props.locale)}; order total ${formatMoney(props.orderTotalMinor, props.locale)}.`}
           </p>
           <div className="grid gap-4 sm:grid-cols-3">
-            <label className="text-[10px] font-bold uppercase text-neutral-700">
+            <label className="text-xs font-bold text-neutral-700">
               {ar ? "المبلغ المسترد (ج.م)" : "Refund amount (EGP)"}
               <input
                 name="refundAmount"
@@ -280,7 +280,7 @@ export function ReturnReviewForm(props: Props) {
                 className={field}
               />
             </label>
-            <label className="text-[10px] font-bold uppercase text-neutral-700">
+            <label className="text-xs font-bold text-neutral-700">
               {ar ? "وسيلة الاسترداد" : "Refund method"}
               <select
                 name="refundMethod"
@@ -298,7 +298,7 @@ export function ReturnReviewForm(props: Props) {
                 ))}
               </select>
             </label>
-            <label className="text-[10px] font-bold uppercase text-neutral-700">
+            <label className="text-xs font-bold text-neutral-700">
               {ar ? "رقم العملية / الإيصال" : "Transaction / receipt reference"}
               <input
                 name="refundReference"
@@ -328,7 +328,7 @@ export function ReturnReviewForm(props: Props) {
       )}
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <label className="text-[11px] font-bold uppercase tracking-[.08em] text-neutral-700">
+        <label className="text-xs font-bold text-neutral-700">
           {ar ? "رسالة تظهر للعميل" : "Customer-facing update"}
           <textarea
             name="note"
@@ -341,13 +341,13 @@ export function ReturnReviewForm(props: Props) {
             }
             className={`${field} min-h-24 py-3 normal-case`}
           />
-          <span className="mt-1 block text-[11px] font-normal normal-case text-neutral-500">
+          <span className="mt-1 block text-xs font-normal normal-case text-neutral-500">
             {ar
               ? "تظهر في حساب العميل وتُرسل بالبريد الإلكتروني."
               : "Visible in the customer account and sent by email."}
           </span>
         </label>
-        <label className="text-[11px] font-bold uppercase tracking-[.08em] text-neutral-700">
+        <label className="text-xs font-bold text-neutral-700">
           {ar ? "ملاحظة داخلية خاصة" : "Private internal note"}
           <textarea
             name="internalNote"

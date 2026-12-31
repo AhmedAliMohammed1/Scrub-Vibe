@@ -41,7 +41,7 @@ export default async function UserRolesPage({
     `/${locale}/admin/users?${new URLSearchParams({ q: query, page: String(next) })}`;
 
   return (
-    <main className="mx-auto max-w-[1440px] px-5 py-8 md:px-10 md:py-12">
+    <main className="mx-auto max-w-[1440px] px-4 py-5 md:px-8">
       <header className="mb-8 flex flex-wrap items-start justify-between gap-5 border-b border-[var(--border-subtle)] pb-8">
         <div>
           <p className="eyebrow text-[var(--brand-700)]">
@@ -49,7 +49,7 @@ export default async function UserRolesPage({
               ? "سكراب فايب / إدارة الوصول"
               : "SCRUB VIBE / ACCESS MANAGEMENT"}
           </p>
-          <h1 className="mt-3 font-serif text-4xl md:text-5xl">
+          <h1 className="mt-3 font-serif text-xl md:text-2xl">
             {ar ? "المستخدمون والصلاحيات" : "Users & roles"}
           </h1>
           <p className="mt-4 max-w-xl text-sm text-[var(--text-muted)]">

@@ -59,7 +59,7 @@ describe("store authentication navigation", () => {
       canAccessAdmin: true,
     });
 
-    expect(container.querySelectorAll('a[href="/en/admin"]')).toHaveLength(4);
+    expect(container.querySelectorAll('a[href="/en/admin"]')).toHaveLength(3);
     expect(screen.getByTitle("Admin Dashboard")).toBeInTheDocument();
   });
 
@@ -79,11 +79,8 @@ describe("store authentication navigation", () => {
       canAccessAdmin: false,
     });
 
-    expect(screen.getByLabelText("Search catalog")).toHaveClass(
-      "hidden",
-      "size-11",
-      "lg:grid",
-    );
+    // Search stays one tap away on phones too.
+    expect(screen.getByLabelText("Search catalog")).toHaveClass("grid", "size-11");
     expect(screen.getByTitle("Sign In")).toHaveClass(
       "hidden",
       "min-h-11",

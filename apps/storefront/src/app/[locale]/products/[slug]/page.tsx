@@ -57,6 +57,14 @@ export default async function ProductPage({ params, searchParams }: Props) {
     getProductReviewSnapshot(productId, parsePage(query.reviewPage)),
   ]);
   const sale = discountPercent(p.price, p.compareAt);
+  const categoryLabel =
+    p.collection?.name[locale] ??
+    (({
+      women: ar ? "سكراب حريمي" : "Female scrubs",
+      men: ar ? "سكراب رجالي" : "Male scrubs",
+      unisex: ar ? "للجميع" : "Unisex",
+    }) as Record<string, string>)[p.category] ??
+    p.category;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -91,7 +99,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
 
   return (
     <main
-      className="mx-auto max-w-[1440px] px-5 py-6 sm:px-6 md:px-10 md:py-12"
+      className="mx-auto max-w-[1440px] px-4 py-3 sm:px-6 md:py-8 lg:px-8"
       data-product-id={p.id}
     >
       <script
@@ -103,20 +111,20 @@ export default async function ProductPage({ params, searchParams }: Props) {
       {/* Breadcrumb Navigation */}
       <nav
         aria-label={ar ? "مسار التنقل" : "Breadcrumb"}
-        className="mb-8 flex items-center gap-2 text-xs font-semibold text-[var(--text-muted)]"
+        className="mb-3 flex min-w-0 items-center gap-2 text-xs font-semibold text-[var(--text-muted)] md:mb-6"
       >
         <Link
           href={`/${locale}/shop`}
-          className="transition-colors hover:text-[#0e7468]"
+          className="flex min-h-11 items-center transition-colors hover:text-[#0e7468]"
         >
           {ar ? "المتجر" : "Shop"}
         </Link>
         <ChevronRight size={14} className="rtl:rotate-180 text-black/30" aria-hidden="true" />
         <Link
           href={`/${locale}/shop?category=${p.category}`}
-          className="capitalize transition-colors hover:text-[#0e7468]"
+          className="flex min-h-11 items-center transition-colors hover:text-[#0e7468]"
         >
-          {p.category}
+          {categoryLabel}
         </Link>
         <ChevronRight size={14} className="rtl:rotate-180 text-black/30" aria-hidden="true" />
         <span aria-current="page" className="truncate text-[var(--text-strong)]">
@@ -135,16 +143,16 @@ export default async function ProductPage({ params, searchParams }: Props) {
         headerContent={
           <>
             <p className="eyebrow text-[#0e7468]">
-              SCRUB VIBE · {p.category}
+              {categoryLabel}
             </p>
 
-            <h1 className="mt-3 font-serif text-3xl sm:text-4xl lg:text-5xl text-[var(--text-strong)] leading-tight">
+            <h1 className="mt-1 font-serif text-2xl leading-tight text-[var(--text-strong)] md:text-4xl">
               {p.title[locale]}
             </h1>
 
             <a
               href="#reviews"
-              className="mt-3 inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-[var(--text-muted)] underline decoration-transparent underline-offset-4 hover:text-[#0e7468] hover:decoration-current"
+              className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--text-muted)] underline decoration-transparent underline-offset-4 hover:text-[#0e7468] hover:decoration-current"
             >
               <ReviewStars
                 rating={reviewSnapshot.summary.average}
@@ -164,7 +172,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
             </a>
 
             {/* Pricing Row */}
-            <div className="mt-5 flex flex-wrap items-baseline gap-3">
+            <div className="mt-2 flex flex-wrap items-baseline gap-3">
               <strong className="text-2xl font-bold text-[var(--text-strong)]">
                 {formatMoney(p.price, locale)}
               </strong>
@@ -181,7 +189,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
             </div>
 
             {/* Description */}
-            <p className="mt-5 max-w-lg text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
+            <p className="mt-3 max-w-lg text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
               {p.description[locale]}
             </p>
           </>

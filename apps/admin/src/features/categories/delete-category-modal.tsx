@@ -139,14 +139,14 @@ export function DeleteCategoryModal({
             type="button"
             onClick={onClose}
             disabled={isPending}
-            className="rounded-xs border border-[var(--border-control)] px-4 py-2 text-xs font-bold uppercase tracking-[.1em] text-[var(--text-strong)] hover:bg-neutral-50 transition"
+            className="rounded-xs border border-[var(--border-control)] px-4 py-2 text-xs font-bold text-[var(--text-strong)] hover:bg-neutral-50 transition"
           >
             {ar ? "إلغاء" : "Cancel"}
           </button>
           <button
             type="submit"
             disabled={isPending || hasProducts}
-            className="inline-flex items-center gap-2 rounded-xs bg-red-600 px-4 py-2 text-xs font-bold uppercase tracking-[.1em] text-white hover:bg-red-700 transition disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xs bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700 transition disabled:opacity-50"
           >
             {isPending && <Loader2 size={13} className="animate-spin" />}
             {ar ? "تأكيد الحذف" : "Confirm Delete"}

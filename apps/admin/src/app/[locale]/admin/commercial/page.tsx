@@ -113,11 +113,11 @@ export default async function CommercialPage({
   };
 
   return (
-    <main className="mx-auto max-w-[1500px] px-4 py-10 md:px-8">
-      <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#0e7468]">
+    <main className="mx-auto max-w-[1500px] px-4 py-5 md:px-8">
+      <p className="text-xs font-bold text-[#0e7468]">
         {locale === "ar" ? "النمو التجاري" : "COMMERCIAL GROWTH"}
       </p>
-      <h1 className="mt-2 font-serif text-4xl">
+      <h1 className="mt-1 font-serif text-2xl md:text-3xl">
         {locale === "ar"
           ? "المبيعات وخدمة ما بعد البيع"
           : "Merchandising & after-sales"}
@@ -143,7 +143,7 @@ export default async function CommercialPage({
             <strong className="font-serif text-4xl text-[#073b36]">
               {value}
             </strong>
-            <p className="mt-2 text-[10px] font-bold uppercase tracking-[.12em] text-neutral-500">
+            <p className="mt-2 text-xs font-bold text-neutral-500">
               {label}
             </p>
           </article>
@@ -239,7 +239,7 @@ export default async function CommercialPage({
                   ))}
               </div>
             </fieldset>
-            <button className="min-h-11 bg-[#073b36] px-5 text-xs font-bold uppercase tracking-[.1em] text-white sm:col-span-2">
+            <button className="min-h-11 bg-[#073b36] px-5 text-sm font-bold text-white sm:col-span-2">
               {ar ? "إنشاء مجموعة" : "Create bundle"}
             </button>
           </form>
@@ -265,7 +265,7 @@ export default async function CommercialPage({
                     <form action={archiveBundleAction}>
                       <input type="hidden" name="locale" value={locale} />
                       <input type="hidden" name="id" value={bundle.id} />
-                      <button className="text-[10px] font-bold uppercase text-[#a5472f]">
+                      <button className="text-xs font-bold text-[#a5472f]">
                         {ar ? "أرشفة" : "Archive"}
                       </button>
                     </form>
@@ -311,7 +311,7 @@ export default async function CommercialPage({
             <option value="complete_the_look">Complete the look</option>
             <option value="cross_sell">Cross-sell</option>
           </select>
-          <button className="mt-1.5 min-h-11 bg-[#073b36] px-5 text-xs font-bold uppercase text-white">
+          <button className="mt-1.5 min-h-11 bg-[#073b36] px-5 text-sm font-bold text-white">
             {ar ? "إضافة" : "Add"}
           </button>
         </form>
@@ -337,7 +337,7 @@ export default async function CommercialPage({
                   value={row.related_product_id}
                 />
                 <input type="hidden" name="kind" value={row.kind} />
-                <button className="text-[10px] font-bold uppercase text-[#a5472f]">
+                <button className="text-xs font-bold text-[#a5472f]">
                   {ar ? "حذف" : "Remove"}
                 </button>
               </form>
@@ -436,7 +436,7 @@ export default async function CommercialPage({
                           {item.reason_code.replaceAll("_", " ")}
                         </p>
                       </div>
-                      <span className="self-start rounded-full bg-[#e7f2ef] px-3 py-1 text-[10px] font-bold uppercase text-[#073b36]">
+                      <span className="self-start rounded-full bg-[#e7f2ef] px-3 py-1 text-xs font-bold text-[#073b36]">
                         {returnStatusLabel(item.status, locale)}
                       </span>
                     </div>
@@ -458,7 +458,7 @@ export default async function CommercialPage({
                     </div>
                     {item.customer_note && (
                       <div className="mt-3 rounded-xs bg-neutral-50 p-3 text-xs">
-                        <strong className="block text-[10px] uppercase text-neutral-500">
+                        <strong className="block text-xs text-neutral-500">
                           {ar ? "ملاحظة العميل" : "Customer request note"}
                         </strong>
                         <p className="mt-1">{item.customer_note}</p>
@@ -576,7 +576,7 @@ export default async function CommercialPage({
             <a
               key={report}
               href={`/api/admin/exports/${report}`}
-              className="border border-white/25 px-4 py-2 text-[10px] font-bold uppercase tracking-[.1em] hover:bg-white hover:text-[#073b36]"
+              className="border border-white/25 px-4 py-2 text-xs font-bold hover:bg-white hover:text-[#073b36]"
             >
               {ar ? "تصدير" : "Export"} {report} CSV
             </a>

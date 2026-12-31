@@ -138,7 +138,7 @@ export default async function AdminReviewsPage({
     <main className="mx-auto max-w-[1500px] px-4 py-8 sm:px-6 md:px-8 lg:py-12">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#0e7468]">
+          <p className="text-xs font-bold text-[#0e7468]">
             {ar ? "الثقة وصوت العميل" : "TRUST & CUSTOMER VOICE"}
           </p>
           <h1 className="mt-2 font-serif text-3xl text-[#092f2b] sm:text-4xl">
@@ -152,7 +152,7 @@ export default async function AdminReviewsPage({
         </div>
         <Link
           href={`/${locale}/admin` as Route}
-          className="inline-flex min-h-11 w-fit items-center rounded-xs border border-[#0e7468]/30 px-5 text-[10px] font-bold uppercase tracking-[.1em] text-[#0e7468] hover:bg-white"
+          className="inline-flex min-h-11 w-fit items-center rounded-xs border border-[#0e7468]/30 px-5 text-sm font-bold text-[#0e7468] hover:bg-white"
         >
           {ar ? "العودة للرئيسية" : "Back to overview"}
         </Link>
@@ -208,7 +208,7 @@ export default async function AdminReviewsPage({
               <strong className="mt-3 block text-2xl text-[#092f2b]">
                 {value as string | number}
               </strong>
-              <span className="mt-1 block text-[10px] font-bold uppercase tracking-[.08em] text-neutral-500">
+              <span className="mt-1 block text-xs font-bold text-neutral-500">
                 {label as string}
               </span>
             </div>
@@ -220,7 +220,7 @@ export default async function AdminReviewsPage({
         method="get"
         className="mt-6 grid gap-3 rounded-xs border border-black/6 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.4fr_auto_auto]"
       >
-        <label className="text-[10px] font-bold uppercase tracking-[.08em] text-neutral-600">
+        <label className="text-xs font-bold text-neutral-600">
           {ar ? "الحالة" : "Status"}
           <select
             name="status"
@@ -235,7 +235,7 @@ export default async function AdminReviewsPage({
             ))}
           </select>
         </label>
-        <label className="text-[10px] font-bold uppercase tracking-[.08em] text-neutral-600">
+        <label className="text-xs font-bold text-neutral-600">
           {ar ? "النجوم" : "Rating"}
           <select
             name="rating"
@@ -250,7 +250,7 @@ export default async function AdminReviewsPage({
             ))}
           </select>
         </label>
-        <label className="text-[10px] font-bold uppercase tracking-[.08em] text-neutral-600 sm:col-span-2 lg:col-span-1">
+        <label className="text-xs font-bold text-neutral-600 sm:col-span-2 lg:col-span-1">
           {ar ? "المنتج" : "Product"}
           <select
             name="product"
@@ -271,12 +271,12 @@ export default async function AdminReviewsPage({
             })}
           </select>
         </label>
-        <button className="min-h-11 self-end rounded-xs bg-[#073b36] px-5 text-[10px] font-bold uppercase tracking-[.1em] text-white hover:bg-[#0e7468]">
+        <button className="min-h-11 self-end rounded-xs bg-[#073b36] px-5 text-sm font-bold text-white hover:bg-[#0e7468]">
           {ar ? "تطبيق" : "Apply"}
         </button>
         <Link
           href={`/${locale}/admin/reviews` as Route}
-          className="inline-flex min-h-11 items-center justify-center self-end px-4 text-[10px] font-bold uppercase tracking-[.1em] text-neutral-600 underline underline-offset-4"
+          className="inline-flex min-h-11 items-center justify-center self-end px-4 text-sm font-bold text-neutral-600 underline underline-offset-4"
         >
           {ar ? "مسح" : "Clear"}
         </Link>
@@ -322,12 +322,12 @@ export default async function AdminReviewsPage({
                       }
                     />
                     <span
-                      className={`rounded-full px-3 py-1 text-[9px] font-bold uppercase tracking-[.09em] ${statusClasses(review.status)}`}
+                      className={`rounded-full px-3 py-1 text-xs font-bold ${statusClasses(review.status)}`}
                     >
                       {statusLabel(review.status)}
                     </span>
                     {review.is_featured && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#efe5f7] px-3 py-1 text-[9px] font-bold uppercase tracking-[.09em] text-[#68417f]">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#efe5f7] px-3 py-1 text-xs font-bold text-[#68417f]">
                         <Sparkles size={12} aria-hidden="true" />
                         {ar ? "مميّز" : "Featured"}
                       </span>

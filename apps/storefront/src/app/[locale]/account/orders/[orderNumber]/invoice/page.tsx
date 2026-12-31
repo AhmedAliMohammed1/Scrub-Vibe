@@ -53,7 +53,7 @@ export default async function InvoicePage({
       </header>
       <section className="grid gap-6 border-b border-black/10 py-7 sm:grid-cols-2">
         <div>
-          <h2 className="text-[10px] font-bold uppercase tracking-[.14em] text-neutral-500">
+          <h2 className="text-xs font-bold text-neutral-500">
             {ar ? "بيانات العميل" : "Billed to"}
           </h2>
           <p className="mt-2 text-sm leading-6">
@@ -65,11 +65,11 @@ export default async function InvoicePage({
           </p>
         </div>
         <div>
-          <h2 className="text-[10px] font-bold uppercase tracking-[.14em] text-neutral-500">
+          <h2 className="text-xs font-bold text-neutral-500">
             {ar ? "عنوان التوصيل" : "Delivery address"}
           </h2>
           <p className="mt-2 text-sm leading-6">{address}</p>
-          <p className="mt-2 text-xs uppercase text-neutral-500">
+          <p className="mt-2 text-xs text-neutral-500">
             {order.payment_method.replaceAll("_", " ")} ·{" "}
             {order.payment_status.replaceAll("_", " ")}
           </p>
@@ -78,7 +78,7 @@ export default async function InvoicePage({
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-sm">
           <thead>
-            <tr className="border-b border-black/20 text-[10px] uppercase tracking-[.12em] text-neutral-500">
+            <tr className="border-b border-black/20 text-xs text-neutral-500">
               <th className="py-4 text-start">{ar ? "المنتج" : "Item"}</th>
               <th className="py-4 text-center">{ar ? "الكمية" : "Qty"}</th>
               <th className="py-4 text-end">{ar ? "السعر" : "Price"}</th>
@@ -126,7 +126,7 @@ export default async function InvoicePage({
         )}
         <div className="flex justify-between">
           <dt>{ar ? "الشحن" : "Shipping"}</dt>
-          <dd>{formatMoney(order.shipping_minor, locale)}</dd>
+          <dd>{formatMoney(order.shipping_minor - order.cod_surcharge_minor, locale)}</dd>
         </div>
         {order.cod_surcharge_minor > 0 && (
           <div className="flex justify-between">

@@ -70,7 +70,7 @@ export function ProductTableActions({
         return;
       }
       setShowDeleteModal(false);
-      router.push(`/${locale}/admin?deleted=1#products-list`);
+      router.push(`/${locale}/admin/products?deleted=1`);
       router.refresh();
     } catch {
       setDeleteError(
@@ -88,10 +88,10 @@ export function ProductTableActions({
         {/* Edit Button */}
         <Link
           href={`/${locale}/admin/products/${productId}/edit` as Route}
-          className="inline-flex items-center gap-1.5 border border-[#073b36] bg-[#073b36] px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-white transition hover:bg-[#0e7468]"
+          className="inline-flex items-center gap-1.5 border border-[#073b36] bg-[#073b36] min-h-11 rounded-full px-3.5 text-xs font-bold tracking-wider text-white transition hover:bg-[#0e7468]"
           title={ar ? "تعديل تفاصيل المنتج" : "Edit product details"}
         >
-          <Pencil size={11} />
+          <Pencil size={14} aria-hidden="true" />
           <span>{ar ? "تعديل" : "Edit"}</span>
         </Link>
 
@@ -101,7 +101,7 @@ export function ProductTableActions({
             type="button"
             disabled={isPendingStatus}
             onClick={() => handleStatusChange("active")}
-            className="inline-flex items-center gap-1 border border-[#0e7468]/30 bg-emerald-50 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800 transition hover:bg-emerald-100 disabled:opacity-50"
+            className="inline-flex items-center gap-1 border border-[#0e7468]/30 bg-emerald-50 min-h-11 rounded-full px-3.5 text-xs font-bold tracking-wider text-emerald-800 transition hover:bg-emerald-100 disabled:opacity-50"
           >
             {isPendingStatus ? (
               <Loader2 size={11} className="animate-spin" />
@@ -115,7 +115,7 @@ export function ProductTableActions({
             type="button"
             disabled={isPendingStatus}
             onClick={() => handleStatusChange("draft")}
-            className="inline-flex items-center gap-1 border border-neutral-300 bg-neutral-100 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-neutral-700 transition hover:bg-neutral-200 disabled:opacity-50"
+            className="inline-flex items-center gap-1 border border-neutral-300 bg-neutral-100 min-h-11 rounded-full px-3.5 text-xs font-bold tracking-wider text-neutral-700 transition hover:bg-neutral-200 disabled:opacity-50"
           >
             {isPendingStatus ? (
               <Loader2 size={11} className="animate-spin" />
@@ -129,10 +129,10 @@ export function ProductTableActions({
             type="button"
             disabled={isPendingStatus}
             onClick={() => handleStatusChange("archived")}
-            className="inline-flex items-center gap-1 border border-stone-300 bg-stone-100 px-2 py-1.5 text-[10px] font-bold uppercase tracking-wider text-stone-600 transition hover:bg-stone-200 disabled:opacity-50"
+            className="inline-flex items-center gap-1 border border-stone-300 bg-stone-100 min-h-11 rounded-full px-3.5 text-xs font-bold tracking-wider text-stone-600 transition hover:bg-stone-200 disabled:opacity-50"
             title={ar ? "أرشفة المنتج" : "Archive product"}
           >
-            <Archive size={11} />
+            <Archive size={14} aria-hidden="true" />
             <span>{ar ? "أرشفة" : "Archive"}</span>
           </button>
         )}
@@ -142,7 +142,7 @@ export function ProductTableActions({
             type="button"
             disabled={isPendingStatus}
             onClick={() => handleStatusChange("draft")}
-            className="inline-flex items-center gap-1 border border-stone-300 bg-stone-100 px-2 py-1.5 text-[10px] font-bold uppercase tracking-wider text-stone-700 transition hover:bg-stone-200 disabled:opacity-50"
+            className="inline-flex items-center gap-1 border border-stone-300 bg-stone-100 min-h-11 rounded-full px-3.5 text-xs font-bold tracking-wider text-stone-700 transition hover:bg-stone-200 disabled:opacity-50"
             title={ar ? "استعادة كمسودة" : "Restore as draft"}
           >
             <RotateCcw size={11} />
@@ -154,12 +154,12 @@ export function ProductTableActions({
         {status === "active" && (
           <Link
             href={storefrontUrl(locale, `/products/${slug}`) as Route}
-            className="inline-flex items-center gap-1 border border-black/15 bg-white px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-neutral-700 transition hover:border-black/30 hover:bg-neutral-50"
+            className="inline-flex items-center gap-1 border border-black/15 bg-white min-h-11 rounded-full px-3.5 text-xs font-bold tracking-wider text-neutral-700 transition hover:border-black/30 hover:bg-neutral-50"
             target="_blank"
             rel="noopener noreferrer"
             title={ar ? "معاينة في المتجر" : "View in store"}
           >
-            <Eye size={11} />
+            <Eye size={14} aria-hidden="true" />
             <span>{ar ? "عرض" : "View"}</span>
           </Link>
         )}
@@ -171,10 +171,10 @@ export function ProductTableActions({
             setDeleteError("");
             setShowDeleteModal(true);
           }}
-          className="inline-flex items-center gap-1 border border-red-200 bg-red-50/70 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-red-700 transition hover:border-red-400 hover:bg-red-100"
+          className="inline-flex items-center gap-1 border border-red-200 bg-red-50/70 min-h-11 rounded-full px-3.5 text-xs font-bold tracking-wider text-red-700 transition hover:border-red-400 hover:bg-red-100"
           title={ar ? "حذف المنتج نهائياً" : "Delete product permanently"}
         >
-          <Trash2 size={11} />
+          <Trash2 size={14} aria-hidden="true" />
           <span>{ar ? "حذف" : "Delete"}</span>
         </button>
       </div>
@@ -201,7 +201,7 @@ export function ProductTableActions({
                   <TriangleAlert size={20} />
                 </div>
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[.14em] text-red-700">
+                  <p className="text-xs font-bold text-red-700">
                     {ar ? "إجراء لا يمكن التراجع عنه" : "Destructive Action"}
                   </p>
                   <h3
@@ -245,7 +245,7 @@ export function ProductTableActions({
                   </>
                 )}
               </p>
-              <p className="mt-2 text-[11px] text-neutral-500">
+              <p className="mt-2 text-xs text-neutral-500">
                 {ar
                   ? "سيتم إزالة المنتج ومتغيراته ومخزونه وصوره وقوائم الرغبات المرتبطة به فوراً. طلبات العملاء السابقة التي تحتوي على هذا المنتج ستظل محفوظة ومحمية بسجلاتها التاريخية."
                   : "The product, its size/colour variants, inventory, and wishlist entries will be removed immediately. Past customer orders containing this product will remain completely safe with preserved snapshots."}
@@ -266,7 +266,7 @@ export function ProductTableActions({
                 type="button"
                 disabled={isDeleting}
                 onClick={() => setShowDeleteModal(false)}
-                className="h-10 border border-black/20 bg-white px-4 text-xs font-bold uppercase tracking-wider text-neutral-700 hover:bg-neutral-50 transition disabled:opacity-50"
+                className="h-10 border border-black/20 bg-white px-4 text-xs font-bold tracking-wider text-neutral-700 hover:bg-neutral-50 transition disabled:opacity-50"
               >
                 {ar ? "إلغاء" : "Cancel"}
               </button>
@@ -274,7 +274,7 @@ export function ProductTableActions({
                 type="button"
                 disabled={isDeleting}
                 onClick={handleDelete}
-                className="flex h-10 min-w-32 items-center justify-center gap-2 bg-red-700 px-5 text-xs font-bold uppercase tracking-wider text-white hover:bg-red-800 transition disabled:opacity-50"
+                className="flex h-10 min-w-32 items-center justify-center gap-2 bg-red-700 px-5 text-xs font-bold tracking-wider text-white hover:bg-red-800 transition disabled:opacity-50"
               >
                 {isDeleting ? (
                   <Loader2 size={15} className="animate-spin" />

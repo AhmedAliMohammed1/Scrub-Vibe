@@ -310,7 +310,7 @@ export function ProductEditForm({
         setIsDeleting(false);
         return;
       }
-      router.push(`/${locale}/admin?deleted=1`);
+      router.push(`/${locale}/admin/products?deleted=1`);
     } catch {
       setDeleteError(
         ar ? "حدث خطأ غير متوقع." : "An unexpected error occurred.",
@@ -325,8 +325,8 @@ export function ProductEditForm({
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-black/10 bg-white p-6 md:p-8">
         <div>
           <Link
-            href={`/${locale}/admin#products-list`}
-            className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0e7468] hover:underline"
+            href={`/${locale}/admin/products`}
+            className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider text-[#0e7468] hover:underline"
           >
             <ArrowLeft size={14} className={ar ? "rotate-180" : undefined} />
             <span>{ar ? "العودة لقائمة المنتجات" : "Back to products"}</span>
@@ -336,7 +336,7 @@ export function ProductEditForm({
               {ar ? titleAr || product.slug : titleEn || product.slug}
             </h1>
             <span
-              className={`inline-block px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${
+              className={`inline-block px-2.5 py-1 text-xs font-bold tracking-wider ${
                 product.status === "active"
                   ? "bg-emerald-100 text-emerald-800"
                   : product.status === "draft"
@@ -359,7 +359,7 @@ export function ProductEditForm({
               href={storefrontUrl(locale, `/products/${product.slug}`)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 border border-black/15 bg-white px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider text-neutral-700 hover:border-black/30 hover:bg-neutral-50"
+              className="inline-flex items-center gap-1.5 border border-black/15 bg-white px-3.5 py-2.5 text-xs font-bold tracking-wider text-neutral-700 hover:border-black/30 hover:bg-neutral-50"
             >
               <ExternalLink size={14} />
               <span>{ar ? "معاينة بالمتجر" : "View in store"}</span>
@@ -368,7 +368,7 @@ export function ProductEditForm({
           <button
             type="button"
             onClick={() => setShowDeleteModal(true)}
-            className="inline-flex items-center gap-1.5 border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider text-red-700 hover:bg-red-100"
+            className="inline-flex items-center gap-1.5 border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-bold tracking-wider text-red-700 hover:bg-red-100"
           >
             <Trash2 size={14} />
             <span>{ar ? "حذف المنتج" : "Delete"}</span>
@@ -716,7 +716,7 @@ export function ProductEditForm({
 
           {/* Current / Active Images List */}
           <div className="mt-6">
-            <label className="block text-[10px] font-bold uppercase tracking-[.14em] text-neutral-600 mb-3">
+            <label className="block text-xs font-bold text-neutral-600 mb-3">
               {ar ? "الصور الحالية والمرفوعة" : "Current & Uploaded Images"}
             </label>
 
@@ -752,7 +752,7 @@ export function ProductEditForm({
                           className="object-cover object-top"
                         />
                         {assignedColour ? (
-                          <div className="absolute top-2 left-2 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-neutral-800 shadow-xs backdrop-blur-xs">
+                          <div className="absolute top-2 left-2 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-neutral-800 shadow-xs backdrop-blur-xs">
                             <span
                               className="size-2.5 rounded-full border border-black/20"
                               style={{ backgroundColor: assignedColour.hex }}
@@ -762,7 +762,7 @@ export function ProductEditForm({
                             </span>
                           </div>
                         ) : (
-                          <div className="absolute top-2 left-2 rounded-full bg-neutral-900/80 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-xs backdrop-blur-xs">
+                          <div className="absolute top-2 left-2 rounded-full bg-neutral-900/80 px-2.5 py-1 text-xs font-bold tracking-wider text-white shadow-xs backdrop-blur-xs">
                             {ar ? "كافة الألوان" : "All Colours"}
                           </div>
                         )}
@@ -783,7 +783,7 @@ export function ProductEditForm({
                       {/* Card Settings */}
                       <div className="mt-3 space-y-2">
                         <div>
-                          <label className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                          <label className="text-xs font-bold tracking-wider text-neutral-500">
                             {ar ? "اللون المخصص" : "Assigned Colour"}
                           </label>
                           <select
@@ -813,7 +813,7 @@ export function ProductEditForm({
                         </div>
 
                         <div className="flex items-center justify-between gap-2">
-                          <label className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                          <label className="text-xs font-bold tracking-wider text-neutral-500">
                             {ar ? "الترتيب" : "Position"}
                           </label>
                           <input
@@ -861,7 +861,7 @@ export function ProductEditForm({
                           className="object-cover object-top"
                         />
                         {assignedColour ? (
-                          <div className="absolute top-2 left-2 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-neutral-800 shadow-xs backdrop-blur-xs">
+                          <div className="absolute top-2 left-2 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-neutral-800 shadow-xs backdrop-blur-xs">
                             <span
                               className="size-2.5 rounded-full border border-black/20"
                               style={{ backgroundColor: assignedColour.hex }}
@@ -869,7 +869,7 @@ export function ProductEditForm({
                             <span>{ar ? assignedColour.ar : assignedColour.en}</span>
                           </div>
                         ) : (
-                          <div className="absolute top-2 left-2 flex items-center gap-1 rounded-full bg-[#0e7468] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                          <div className="absolute top-2 left-2 flex items-center gap-1 rounded-full bg-[#0e7468] px-2 py-0.5 text-xs font-bold tracking-wider text-white">
                             <span>{ar ? "جديد" : "New"}</span>
                           </div>
                         )}
@@ -889,7 +889,7 @@ export function ProductEditForm({
 
                       <div className="mt-3 space-y-2">
                         <div>
-                          <label className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                          <label className="text-xs font-bold tracking-wider text-neutral-500">
                             {ar ? "اللون المخصص" : "Assigned Colour"}
                           </label>
                           <select
@@ -919,7 +919,7 @@ export function ProductEditForm({
                         </div>
 
                         <div className="flex items-center justify-between gap-2">
-                          <label className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                          <label className="text-xs font-bold tracking-wider text-neutral-500">
                             {ar ? "الترتيب" : "Position"}
                           </label>
                           <input
@@ -978,7 +978,7 @@ export function ProductEditForm({
 
                     <div className="mt-3 space-y-2">
                       <div>
-                        <label className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                        <label className="text-xs font-bold tracking-wider text-neutral-500">
                           {ar ? "اللون المخصص" : "Assigned Colour"}
                         </label>
                         <select
@@ -1008,7 +1008,7 @@ export function ProductEditForm({
                       </div>
 
                       <div className="flex items-center justify-between gap-2">
-                        <label className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                        <label className="text-xs font-bold tracking-wider text-neutral-500">
                           {ar ? "الترتيب" : "Position"}
                         </label>
                         <input
@@ -1041,14 +1041,14 @@ export function ProductEditForm({
 
           {/* Upload New Images / Add URL Controls */}
           <div className="mt-8 border-t border-black/10 pt-6">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-neutral-900 mb-3">
+            <h3 className="text-sm font-bold tracking-wider text-neutral-900 mb-3">
               {ar ? "إضافة صور جديدة للمنتج" : "Upload New Images"}
             </h3>
 
             <div className="grid gap-6 md:grid-cols-2">
               {/* Multi-file Uploader */}
               <div className="rounded-xs border border-black/10 bg-[#fafafa] p-4">
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-600 mb-2">
+                <label className="block text-xs font-bold tracking-wider text-neutral-600 mb-2">
                   {ar
                     ? "١. حدد اللون المراد الرفع له:"
                     : "1. Select Colour for Upload:"}
@@ -1070,7 +1070,7 @@ export function ProductEditForm({
                   ))}
                 </select>
 
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-600 mb-2">
+                <label className="block text-xs font-bold tracking-wider text-neutral-600 mb-2">
                   {ar
                     ? "٢. اختر ملفات الصور (واحدة أو أكثر):"
                     : "2. Choose Image Files (One or Multiple):"}
@@ -1094,7 +1094,7 @@ export function ProductEditForm({
 
               {/* URL Adder */}
               <div className="rounded-xs border border-black/10 bg-[#fafafa] p-4">
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-600 mb-2">
+                <label className="block text-xs font-bold tracking-wider text-neutral-600 mb-2">
                   {ar
                     ? "أو أضف رابط صورة خارجي (URL):"
                     : "Or Add External Image URL:"}
@@ -1196,7 +1196,7 @@ export function ProductEditForm({
                   { code: "", en: "", ar: "", hex: "#0e7468" },
                 ])
               }
-              className="inline-flex h-10 items-center gap-2 border border-black/20 bg-white px-4 text-xs font-bold uppercase tracking-wider text-neutral-800 hover:bg-neutral-50"
+              className="inline-flex h-10 items-center gap-2 border border-black/20 bg-white px-4 text-xs font-bold tracking-wider text-neutral-800 hover:bg-neutral-50"
             >
               <Plus size={15} />
               <span>{ar ? "أضف لوناً جديداً" : "Add Colour"}</span>
@@ -1205,7 +1205,7 @@ export function ProductEditForm({
 
           {/* Quick presets */}
           <div className="mt-4 flex flex-wrap gap-2">
-            <span className="self-center text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+            <span className="self-center text-xs font-bold tracking-wider text-neutral-500">
               {ar ? "ألوان سريعة:" : "Quick Palette:"}
             </span>
             {originalPalette.map((p) => {
@@ -1355,7 +1355,7 @@ export function ProductEditForm({
 
             <div className="mt-6 overflow-x-auto">
               <table className="w-full text-start text-xs">
-                <thead className="bg-[#073b36] text-[10px] font-bold uppercase tracking-wider text-white">
+                <thead className="bg-[#073b36] text-xs font-bold tracking-wider text-white">
                   <tr>
                     <th className="px-4 py-3 text-start">
                       {ar ? "كود SKU" : "SKU"}
@@ -1382,7 +1382,7 @@ export function ProductEditForm({
                       </td>
                       <td className="px-4 py-3">
                         <span
-                          className={`inline-block px-2 py-0.5 text-[9px] font-bold uppercase ${
+                          className={`inline-block px-2 py-0.5 text-xs font-bold ${
                             v.is_active
                               ? "bg-emerald-100 text-emerald-800"
                               : "bg-neutral-100 text-neutral-500"
@@ -1417,8 +1417,8 @@ export function ProductEditForm({
         {/* Sticky Action Footer */}
         <div className="sticky bottom-0 z-20 flex items-center justify-between gap-4 border border-black/10 bg-white/95 p-4 shadow-lg backdrop-blur-md md:px-8">
           <Link
-            href={`/${locale}/admin#products-list`}
-            className="text-xs font-bold uppercase tracking-wider text-neutral-600 hover:text-black hover:underline"
+            href={`/${locale}/admin/products`}
+            className="text-xs font-bold tracking-wider text-neutral-600 hover:text-black hover:underline"
           >
             {ar ? "إلغاء التعديلات" : "Cancel"}
           </Link>
@@ -1426,7 +1426,7 @@ export function ProductEditForm({
           <button
             type="submit"
             disabled={pending}
-            className="flex h-12 min-w-44 items-center justify-center gap-2 bg-[#073b36] px-6 text-xs font-bold uppercase tracking-[.15em] text-white hover:bg-[#0e7468] transition disabled:opacity-60 shadow-md"
+            className="flex h-12 min-w-44 items-center justify-center gap-2 bg-[#073b36] px-6 text-xs font-bold text-white hover:bg-[#0e7468] transition disabled:opacity-60 shadow-md"
           >
             {pending ? (
               <LoaderCircle className="animate-spin" size={17} />
@@ -1468,7 +1468,7 @@ export function ProductEditForm({
                   <TriangleAlert size={20} />
                 </div>
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[.14em] text-red-700">
+                  <p className="text-xs font-bold text-red-700">
                     {ar
                       ? "إجراء خطير لا يمكن التراجع عنه"
                       : "Destructive Action"}
@@ -1514,7 +1514,7 @@ export function ProductEditForm({
                   </>
                 )}
               </p>
-              <p className="mt-2 text-[11px] text-neutral-500">
+              <p className="mt-2 text-xs text-neutral-500">
                 {ar
                   ? "سيتم حذف هذا المنتج وجميع متغيراته ومخزونه وصوره وقوائم الرغبات نهائياً من قاعدة البيانات. سجلات الطلبات التاريخية للعملاء ستبقى محفوظة بالكامل دون أي تعديل."
                   : "This product, its variants, inventory records, and images will be permanently removed from the database. Existing customer order histories and invoices will remain completely preserved."}
@@ -1535,7 +1535,7 @@ export function ProductEditForm({
                 type="button"
                 disabled={isDeleting}
                 onClick={() => setShowDeleteModal(false)}
-                className="h-10 border border-black/20 bg-white px-4 text-xs font-bold uppercase tracking-wider text-neutral-700 hover:bg-neutral-50 transition disabled:opacity-50"
+                className="h-10 border border-black/20 bg-white px-4 text-xs font-bold tracking-wider text-neutral-700 hover:bg-neutral-50 transition disabled:opacity-50"
               >
                 {ar ? "إلغاء" : "Cancel"}
               </button>
@@ -1543,7 +1543,7 @@ export function ProductEditForm({
                 type="button"
                 disabled={isDeleting}
                 onClick={handleDelete}
-                className="flex h-10 min-w-32 items-center justify-center gap-2 bg-red-700 px-5 text-xs font-bold uppercase tracking-wider text-white hover:bg-red-800 transition disabled:opacity-50"
+                className="flex h-10 min-w-32 items-center justify-center gap-2 bg-red-700 px-5 text-xs font-bold tracking-wider text-white hover:bg-red-800 transition disabled:opacity-50"
               >
                 {isDeleting ? (
                   <LoaderCircle size={15} className="animate-spin" />
@@ -1580,7 +1580,7 @@ function Label({
   children: React.ReactNode;
 }) {
   return (
-    <label className="block text-[10px] font-bold uppercase tracking-[.14em] text-neutral-600">
+    <label className="block text-xs font-bold text-neutral-600">
       <span>{text}</span>
       {hint && (
         <span className="ms-2 normal-case tracking-normal text-neutral-400">
@@ -1589,7 +1589,7 @@ function Label({
       )}
       {children}
       {error && (
-        <span className="mt-1 block text-[11px] normal-case tracking-normal text-red-700">
+        <span className="mt-1 block text-xs normal-case tracking-normal text-red-700">
           {error}
         </span>
       )}

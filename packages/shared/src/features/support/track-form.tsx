@@ -35,7 +35,7 @@ export function TrackForm({ locale }: { locale: Locale }) {
       </p>
       <button
         type="submit"
-        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xs bg-[var(--brand-950)] px-8 text-xs font-bold uppercase tracking-[.14em] text-white transition hover:bg-[var(--brand-700)]"
+        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xs bg-[var(--brand-950)] px-8 text-sm font-bold text-white transition hover:bg-[var(--brand-700)]"
       >
         {ar ? "متابعة الطلب" : "Find my order"}
       </button>

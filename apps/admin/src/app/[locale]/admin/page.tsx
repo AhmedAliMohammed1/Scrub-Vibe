@@ -1,7 +1,5 @@
-import { storefrontUrl } from "@/lib/application-urls";
 import type { Metadata } from "next";
 import type { Route } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowDownRight,
@@ -12,29 +10,20 @@ import {
   Lightbulb,
   Mail,
   MousePointerClick,
-  Package,
   ShoppingBag,
   Sparkles,
-  BadgePercent,
-  Ruler,
-  TriangleAlert,
   Users,
-  CheckCircle2,
-  FolderTree,
+  Plus,
 } from "lucide-react";
 import { notFound } from "next/navigation";
-import { ProductForm } from "@/features/admin/product-form";
-import { ProductTableActions } from "@/features/admin/product-table-actions";
 import {
-  adjustInventoryAction,
-  setProductDepositAction,
-} from "@/features/admin/actions";
-import { formatMoney } from "@/lib/money";
+  MiniMetric,
+  catalogueMetrics,
+  productSelect,
+  type AdminProduct,
+} from "@/features/admin/product-list";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { requireRoles } from "@/server/auth/roles";
-import { canManageUserRoles } from "@/server/auth/policy";
-import { PaginationNav } from "@/components/ui/pagination-nav";
-import { paginateItems, parsePage } from "@/lib/pagination";
 
 export const metadata: Metadata = {
   title: "Admin dashboard | Scrub Vibe",
@@ -71,30 +60,6 @@ type AnalyticsSummary = {
   locales: { locale: string; visitors: number }[];
 };
 
-type AdminProduct = {
-  id: number;
-  slug: string;
-  status: "draft" | "active" | "scheduled" | "archived";
-  gender: string | null;
-  base_price_minor: number;
-  cod_deposit_minor: number;
-  compare_at_price_minor: number | null;
-  cost_minor: number | null;
-  updated_at: string;
-  product_translations: { locale: string; title: string }[];
-  product_images: { storage_path: string; alt_en: string; position: number }[];
-  product_variants: {
-    id: number;
-    sku: string;
-    is_active: boolean;
-    inventory: {
-      on_hand: number;
-      reserved: number;
-      low_stock_threshold: number;
-    } | null;
-  }[];
-};
-
 const emptyAnalytics: AnalyticsSummary = {
   rangeDays: 30,
   metrics: {
@@ -119,27 +84,6 @@ const emptyAnalytics: AnalyticsSummary = {
   locales: [],
 };
 
-const productSelect = `
-  id,
-  slug,
-  status,
-  gender,
-  base_price_minor,
-  cod_deposit_minor,
-  compare_at_price_minor,
-  cost_minor,
-  updated_at,
-  product_translations(locale, title),
-  product_images(storage_path, alt_en, position),
-  product_variants(
-    id,
-    sku,
-    is_active,
-    inventory(on_hand, reserved, low_stock_threshold)
-  )
-`;
-const PRODUCTS_PER_PAGE = 10;
-
 export default async function AdminPage({
   params,
   searchParams,
@@ -147,19 +91,16 @@ export default async function AdminPage({
   params: Promise<{ locale: string }>;
   searchParams: Promise<{
     period?: string;
-    productPage?: string;
-    deleted?: string;
-  }>;
+      }>;
 }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
   const period =
     query.period === "7" || query.period === "90" ? Number(query.period) : 30;
-  const { supabase, roles } = await requireRoles(["admin", "super_admin"]);
+  const { supabase } = await requireRoles(["admin", "super_admin"]);
 
   const [
     productsResult,
-    categoriesResult,
     analyticsResult,
     customerResult,
     subscriberResult,
@@ -168,10 +109,6 @@ export default async function AdminPage({
       .from("products")
       .select(productSelect)
       .order("updated_at", { ascending: false }),
-    supabase
-      .from("categories")
-      .select("id, slug, category_translations(locale, name)")
-      .order("position"),
     supabase.rpc("admin_analytics_summary", { p_days: period }),
     supabase.from("profiles").select("id", { count: "exact", head: true }),
     supabase
@@ -180,29 +117,14 @@ export default async function AdminPage({
       .eq("is_active", true),
   ]);
 
-  if (productsResult.error || categoriesResult.error) {
+  if (productsResult.error) {
     throw new Error("The admin catalogue could not be loaded.");
   }
 
   const products = productsResult.data as unknown as AdminProduct[];
-  const pagedProducts = paginateItems(
-    products,
-    parsePage(query.productPage),
-    PRODUCTS_PER_PAGE,
-  );
   const analytics = analyticsResult.error
     ? { ...emptyAnalytics, rangeDays: period }
     : (analyticsResult.data as unknown as AnalyticsSummary);
-  const categories = categoriesResult.data.map((category) => ({
-    id: category.id,
-    slug: category.slug,
-    name:
-      category.category_translations.find((item) => item.locale === locale)
-        ?.name ??
-      category.category_translations.find((item) => item.locale === "en")
-        ?.name ??
-      category.slug,
-  }));
 
   const catalogue = catalogueMetrics(products);
   const insights = marketingInsights(
@@ -213,104 +135,35 @@ export default async function AdminPage({
   const ar = locale === "ar";
 
   return (
-    <main className="min-h-screen bg-[#eef2ef]">
-      <section className="border-b border-white/10 bg-[#062f2b] text-white">
-        <div className="mx-auto max-w-[1600px] px-5 py-10 md:px-10 md:py-14">
-          <div className="flex flex-wrap items-end justify-between gap-6">
-            <div>
-              <p className="eyebrow text-[#81c5b8]">
-                SCRUB VIBE · CONTROL ROOM
-              </p>
-              <h1 className="mt-3 font-serif text-5xl md:text-7xl">
-                {ar ? "لوحة الإدارة" : "Admin intelligence"}
-              </h1>
-              <p className="mt-4 max-w-2xl text-sm leading-6 text-white/60">
-                {ar
-                  ? "إدارة المنتجات والمخزون وقراءة إشارات التسويق الحقيقية من مكان واحد."
-                  : "Manage the catalogue and inventory while turning real shopper behaviour into marketing decisions."}
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {canManageUserRoles(roles) && <Link href={`/${locale}/admin/users` as Route} className="inline-flex min-h-11 items-center gap-2 border border-[var(--brand-highlight)] px-4 py-3 text-sm font-semibold text-[var(--brand-highlight)] hover:bg-white/10"><Users size={16} aria-hidden="true"/>{ar ? "المستخدمون والصلاحيات" : "Users & roles"}</Link>}
-              <Link
-                href={`/${locale}/admin/discounts` as Route}
-                className="border border-white/25 px-4 py-3 text-[10px] font-bold uppercase tracking-[.14em]"
-              >
-                <span className="flex items-center gap-2">
-                  <BadgePercent size={14} />
-                  {ar ? "الخصومات" : "Discounts"}
-                </span>
-              </Link>
-              <Link
-                href={`/${locale}/admin/banners` as Route}
-                className="border border-white/25 px-4 py-3 text-[10px] font-bold uppercase tracking-[.14em]"
-              >
-                <span className="flex items-center gap-2">
-                  <Sparkles size={14} />
-                  {ar ? "البانرات" : "Banners"}
-                </span>
-              </Link>
-              <Link
-                href={`/${locale}/admin/categories` as Route}
-                className="border border-white/25 px-4 py-3 text-[10px] font-bold uppercase tracking-[.14em]"
-              >
-                <span className="flex items-center gap-2">
-                  <FolderTree size={14} />
-                  {ar ? "الأقسام" : "Categories"}
-                </span>
-              </Link>
-              <Link
-                href={`/${locale}/admin/sizes` as Route}
-                className="border border-white/25 px-4 py-3 text-[10px] font-bold uppercase tracking-[.14em]"
-              >
-                <span className="flex items-center gap-2">
-                  <Ruler size={14} />
-                  {ar ? "المقاسات" : "Sizes"}
-                </span>
-              </Link>
-              <Link
-                href={`/${locale}/admin/shipping` as Route}
-                className="border border-white/25 px-4 py-3 text-[10px] font-bold uppercase tracking-[.14em]"
-              >
-                {ar ? "التوصيل" : "Delivery"}
-              </Link>
-              <Link
-                href={`/${locale}/admin/orders` as Route}
-                className="border border-white/25 px-4 py-3 text-[10px] font-bold uppercase tracking-[.14em]"
-              >
-                {ar ? "الطلبات" : "Orders"}
-              </Link>
-              <a
-                href={storefrontUrl(locale, "/shop")}
-                className="border border-white/25 px-4 py-3 text-[10px] font-bold uppercase tracking-[.14em]"
-              >
-                {ar ? "عرض المتجر" : "View store"}
-              </a>
-              <a
-                href="#new-product"
-                className="bg-white px-4 py-3 text-[10px] font-bold uppercase tracking-[.14em] text-[#062f2b]"
-              >
-                {ar ? "منتج جديد" : "New product"}
-              </a>
-            </div>
+    <main className="min-w-0">
+      <div className="mx-auto grid min-w-0 max-w-[1400px] gap-6 px-4 py-5 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-serif text-2xl md:text-3xl">{ar ? "لوحة الإدارة" : "Overview"}</h1>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/${locale}/admin/orders` as Route} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--border-control)] bg-white px-5 text-sm font-bold">
+              <ShoppingBag size={17} aria-hidden="true" />
+              {ar ? "الطلبات" : "Orders"}
+            </Link>
+            <Link href={`/${locale}/admin/products/new` as Route} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#073b36] px-5 text-sm font-bold text-white hover:bg-[#0e7468]">
+              <Plus size={17} aria-hidden="true" />
+              {ar ? "منتج جديد" : "New product"}
+            </Link>
           </div>
         </div>
-      </section>
 
-      <div className="mx-auto grid min-w-0 max-w-[1600px] gap-8 px-4 py-8 sm:px-5 md:px-10 md:py-12">
-        <section aria-labelledby="overview-heading">
+        <section>
           <SectionHeading
             eyebrow={ar ? "نظرة عامة" : "PERFORMANCE OVERVIEW"}
             title={
               ar ? "ما الذي يحدث في المتجر؟" : "What’s happening in the store?"
             }
             action={
-              <div className="flex border border-black/10 bg-white p-1">
+              <div className="flex rounded-full border border-black/10 bg-white p-1">
                 {[7, 30, 90].map((days) => (
                   <Link
                     key={days}
                     href={`/${locale}/admin?period=${days}` as Route}
-                    className={`px-3 py-2 text-[10px] font-bold ${period === days ? "bg-[#073b36] text-white" : "text-neutral-500"}`}
+                    className={`flex min-h-11 min-w-11 items-center justify-center rounded-full px-3 text-sm font-bold ${period === days ? "bg-[#073b36] text-white" : "text-neutral-500"}`}
                   >
                     {days}D
                   </Link>
@@ -353,7 +206,7 @@ export default async function AdminPage({
           </div>
 
           <div className="mt-4 grid gap-4 xl:grid-cols-[1.5fr_.5fr]">
-            <div className="border border-black/10 bg-white p-5 md:p-7">
+            <div className="rounded-xs border border-black/10 bg-white p-5 md:p-7">
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <h3 className="font-serif text-2xl">
@@ -462,109 +315,24 @@ export default async function AdminPage({
           </div>
         </section>
 
-        <section className="min-w-0">
-          <SectionHeading
-            eyebrow={ar ? "صحة الكتالوج" : "CATALOGUE HEALTH"}
-            title={ar ? "المنتجات والمخزون" : "Products and inventory"}
-          />
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            <MiniMetric
-              label={ar ? "كل المنتجات" : "Products"}
-              value={products.length}
-            />
-            <MiniMetric
-              label={ar ? "منشور" : "Published"}
-              value={catalogue.active}
-              tone="green"
-            />
-            <MiniMetric
-              label={ar ? "مسودة" : "Drafts"}
-              value={catalogue.drafts}
-            />
+        <section className="grid gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-serif text-xl md:text-2xl">{ar ? "صحة الكتالوج" : "Catalogue health"}</h2>
+            <Link href={`/${locale}/admin/products` as Route} className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-[#0e7468]">
+              {ar ? "إدارة المنتجات" : "Manage products"}
+              <ArrowUpRight size={16} className="rtl:-scale-x-100" aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <MiniMetric label={ar ? "كل المنتجات" : "Products"} value={products.length} />
+            <MiniMetric label={ar ? "منشور" : "Published"} value={catalogue.active} tone="green" />
+            <MiniMetric label={ar ? "مسودة" : "Drafts"} value={catalogue.drafts} />
             <MiniMetric
               label={ar ? "مخزون منخفض" : "Low-stock SKUs"}
               value={catalogue.lowStockVariants}
               tone={catalogue.lowStockVariants ? "amber" : "green"}
             />
-            <MiniMetric
-              label={ar ? "قيمة البيع للمخزون" : "Retail stock value"}
-              value={formatMoney(catalogue.retailValue, locale)}
-            />
           </div>
-
-          {query.deleted === "1" && (
-            <div className="mt-4 flex items-center gap-3 border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-              <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
-              <p>
-                {ar
-                  ? "تم حذف المنتج نهائياً بنجاح مع الحفاظ على سجل الطلبات والفواتير السابقة."
-                  : "Product permanently deleted. Past customer orders and invoice records were safely preserved."}
-              </p>
-            </div>
-          )}
-
-          <div
-            id="products-list"
-            className="mt-4 min-w-0 scroll-mt-6 overflow-hidden border border-black/10 bg-white"
-          >
-            <div
-              className="max-w-full overflow-x-auto"
-              role="region"
-              aria-label={ar ? "جدول المنتجات" : "Products table"}
-              tabIndex={0}
-            >
-              <table className="w-full min-w-[920px] text-start text-sm">
-                <thead className="bg-[#073b36] text-[10px] uppercase tracking-[.13em] text-white/70">
-                  <tr>
-                    <th className="px-4 py-4 text-start">
-                      {ar ? "المنتج" : "Product"}
-                    </th>
-                    <th className="px-4 py-4 text-start">
-                      {ar ? "الحالة" : "Status"}
-                    </th>
-                    <th className="px-4 py-4 text-start">
-                      {ar ? "السعر" : "Price"}
-                    </th>
-                    <th className="px-4 py-4 text-start">
-                      {ar ? "المخزون" : "Stock"}
-                    </th>
-                    <th className="px-4 py-4 text-start">
-                      {ar ? "التنبيهات" : "Alerts"}
-                    </th>
-                    <th className="px-4 py-4 text-start">
-                      {ar ? "إجراءات" : "Actions"}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-black/10">
-                  {pagedProducts.items.map((product) => (
-                    <ProductRow
-                      key={product.id}
-                      product={product}
-                      locale={locale}
-                    />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {!products.length && (
-              <p className="p-10 text-center text-sm text-neutral-500">
-                {ar ? "لا توجد منتجات بعد." : "No products yet."}
-              </p>
-            )}
-          </div>
-          <PaginationNav
-            locale={locale}
-            pathname={`/${locale}/admin`}
-            searchParams={{ period: String(period) }}
-            currentPage={pagedProducts.pagination.currentPage}
-            totalItems={pagedProducts.pagination.totalItems}
-            pageSize={PRODUCTS_PER_PAGE}
-            pageParam="productPage"
-            anchor="products-list"
-            itemLabel={{ en: "products", ar: "منتج" }}
-            className="mt-4"
-          />
         </section>
 
         <section className="grid gap-4 xl:grid-cols-2">
@@ -596,10 +364,6 @@ export default async function AdminPage({
           />
         </section>
 
-        <section id="new-product" className="scroll-mt-6">
-          <ProductForm locale={locale} categories={categories} />
-        </section>
-
         <section className="border border-[#0e7468]/20 bg-[#dce9e5] p-5 text-xs leading-6 text-neutral-700 md:p-7">
           <div className="flex gap-3">
             <Sparkles className="mt-1 shrink-0 text-[#0e7468]" size={18} />
@@ -613,219 +377,6 @@ export default async function AdminPage({
       </div>
     </main>
   );
-}
-
-function ProductRow({
-  product,
-  locale,
-}: {
-  product: AdminProduct;
-  locale: Locale;
-}) {
-  const ar = locale === "ar";
-  const title =
-    product.product_translations.find((item) => item.locale === locale)
-      ?.title ??
-    product.product_translations.find((item) => item.locale === "en")?.title ??
-    product.slug;
-  const image = product.product_images.toSorted(
-    (a, b) => a.position - b.position,
-  )[0];
-  const stock = product.product_variants.reduce(
-    (sum, variant) =>
-      sum +
-      Math.max(
-        0,
-        (variant.inventory?.on_hand ?? 0) - (variant.inventory?.reserved ?? 0),
-      ),
-    0,
-  );
-  const low = product.product_variants.filter((variant) => {
-    const inventory = variant.inventory;
-    return (
-      inventory &&
-      inventory.on_hand - inventory.reserved <= inventory.low_stock_threshold
-    );
-  });
-
-  return (
-    <tr className="align-top hover:bg-[#f7faf8]">
-      <td className="px-4 py-4">
-        <div className="flex min-w-[250px] gap-3">
-          <div className="relative size-14 shrink-0 overflow-hidden bg-neutral-100">
-            {image ? (
-              <Image
-                src={image.storage_path}
-                alt={image.alt_en}
-                fill
-                sizes="56px"
-                className="object-cover"
-              />
-            ) : (
-              <Package className="absolute inset-0 m-auto text-neutral-300" />
-            )}
-          </div>
-          <div>
-            <strong className="block max-w-[260px]">{title}</strong>
-            <span className="mt-1 block text-[11px] text-neutral-500">
-              {product.slug} · {product.product_variants.length} SKUs
-            </span>
-          </div>
-        </div>
-      </td>
-      <td className="px-4 py-4">
-        <StatusBadge status={product.status} />
-      </td>
-      <td className="px-4 py-4 whitespace-nowrap">
-        <strong>{formatMoney(product.base_price_minor, locale)}</strong>
-        <span
-          className={`mt-1 block text-[11px] ${product.cod_deposit_minor ? "text-[#0e7468]" : "font-bold text-amber-700"}`}
-        >
-          {product.cod_deposit_minor
-            ? `${ar ? "مقدم COD" : "COD deposit"}: ${formatMoney(product.cod_deposit_minor, locale)}`
-            : ar
-              ? "مقدم COD غير محدد"
-              : "COD deposit not configured"}
-        </span>
-        {product.cost_minor !== null && (
-          <span className="mt-1 block text-[11px] text-neutral-500">
-            {ar ? "التكلفة" : "Cost"}: {formatMoney(product.cost_minor, locale)}
-          </span>
-        )}
-      </td>
-      <td className="px-4 py-4">
-        <strong>{stock}</strong>
-        <span className="mt-1 block text-[11px] text-neutral-500">
-          {product.product_variants.length} {ar ? "متغير" : "variants"}
-        </span>
-      </td>
-      <td className="px-4 py-4">
-        {low.length ? (
-          <span className="inline-flex items-center gap-1 bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-900">
-            <TriangleAlert size={12} /> {low.length} {ar ? "منخفض" : "low"}
-          </span>
-        ) : (
-          <span className="text-xs text-emerald-700">
-            {ar ? "جيد" : "Healthy"}
-          </span>
-        )}
-      </td>
-      <td className="px-4 py-4">
-        <ProductTableActions
-          productId={product.id}
-          slug={product.slug}
-          title={title}
-          status={product.status}
-          locale={locale}
-        />
-        <details className="mt-3">
-          <summary className="cursor-pointer text-[11px] font-semibold text-[#0e7468]">
-            {ar ? "تعديل مقدم الدفع" : "Edit COD deposit"}
-          </summary>
-          <form
-            action={setProductDepositAction}
-            className="mt-3 flex items-end gap-2 border-s-2 border-[#0e7468]/20 ps-3"
-          >
-            <input type="hidden" name="locale" value={locale} />
-            <input type="hidden" name="productId" value={product.id} />
-            <label className="text-[9px] uppercase tracking-wider text-neutral-500">
-              {ar ? "المبلغ (ج.م)" : "Amount (EGP)"}
-              <input
-                name="deposit"
-                type="number"
-                min="0.01"
-                max={product.base_price_minor / 100}
-                step="0.01"
-                required
-                defaultValue={product.cod_deposit_minor / 100 || ""}
-                className="mt-1 h-8 w-28 border border-black/15 px-2 text-xs"
-              />
-            </label>
-            <button className="h-8 bg-[#073b36] px-3 text-[9px] font-bold uppercase text-white">
-              {ar ? "حفظ" : "Save"}
-            </button>
-          </form>
-        </details>
-        <details className="mt-3">
-          <summary className="cursor-pointer text-[11px] font-semibold text-[#0e7468]">
-            {ar ? "تعديل المخزون" : "Adjust inventory"}
-          </summary>
-          <div className="mt-3 grid gap-2 border-s-2 border-[#0e7468]/20 ps-3">
-            {product.product_variants.map((variant) => (
-              <form
-                key={variant.id}
-                action={adjustInventoryAction}
-                className="grid grid-cols-[1fr_70px_auto] items-end gap-2"
-              >
-                <input type="hidden" name="locale" value={locale} />
-                <input type="hidden" name="variantId" value={variant.id} />
-                <label className="text-[9px] uppercase tracking-wider text-neutral-500">
-                  {variant.sku}
-                  <input
-                    name="reason"
-                    required
-                    minLength={3}
-                    className="mt-1 h-8 w-full border border-black/15 px-2 text-[10px]"
-                    placeholder={ar ? "سبب التعديل" : "Reason"}
-                  />
-                </label>
-                <label className="text-[9px] uppercase tracking-wider text-neutral-500">
-                  {ar ? "الكمية" : "Qty"}
-                  <input
-                    name="onHand"
-                    type="number"
-                    min="0"
-                    required
-                    defaultValue={variant.inventory?.on_hand ?? 0}
-                    className="mt-1 h-8 w-full border border-black/15 px-2 text-xs"
-                  />
-                </label>
-                <button className="h-8 bg-[#073b36] px-3 text-[9px] font-bold uppercase text-white">
-                  {ar ? "حفظ" : "Save"}
-                </button>
-              </form>
-            ))}
-          </div>
-        </details>
-      </td>
-    </tr>
-  );
-}
-
-function StatusBadge({ status }: { status: AdminProduct["status"] }) {
-  const styles = {
-    active: "bg-emerald-100 text-emerald-800",
-    draft: "bg-neutral-100 text-neutral-700",
-    scheduled: "bg-blue-100 text-blue-800",
-    archived: "bg-stone-200 text-stone-600",
-  };
-  return (
-    <span
-      className={`inline-block px-2 py-1 text-[10px] font-bold uppercase tracking-wide ${styles[status]}`}
-    >
-      {status}
-    </span>
-  );
-}
-
-function catalogueMetrics(products: AdminProduct[]) {
-  let retailValue = 0;
-  let lowStockVariants = 0;
-  for (const product of products) {
-    for (const variant of product.product_variants) {
-      const inventory = variant.inventory;
-      if (!inventory) continue;
-      const available = Math.max(0, inventory.on_hand - inventory.reserved);
-      retailValue += available * product.base_price_minor;
-      if (available <= inventory.low_stock_threshold) lowStockVariants += 1;
-    }
-  }
-  return {
-    active: products.filter((product) => product.status === "active").length,
-    drafts: products.filter((product) => product.status === "draft").length,
-    lowStockVariants,
-    retailValue,
-  };
 }
 
 function marketingInsights(
@@ -908,8 +459,8 @@ function SectionHeading({
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <p className="eyebrow text-[#0e7468]">{eyebrow}</p>
-        <h2 className="mt-2 font-serif text-4xl md:text-5xl">{title}</h2>
+        <p className="text-xs font-semibold text-[#0e7468]">{eyebrow}</p>
+        <h2 className="mt-1 font-serif text-xl md:text-2xl">{title}</h2>
       </div>
       {action}
     </div>
@@ -930,12 +481,12 @@ function MetricCard({
   change?: number;
 }) {
   return (
-    <article className="border border-black/10 bg-white p-5">
+    <article className="rounded-xs border border-black/10 bg-white p-5">
       <div className="flex items-start justify-between">
         <Icon size={19} className="text-[#0e7468]" strokeWidth={1.5} />
         {change !== undefined && (
           <span
-            className={`flex items-center text-[10px] font-bold ${change >= 0 ? "text-emerald-700" : "text-red-700"}`}
+            className={`flex items-center text-xs font-bold ${change >= 0 ? "text-emerald-700" : "text-red-700"}`}
           >
             {change >= 0 ? (
               <ArrowUpRight size={12} />
@@ -946,36 +497,13 @@ function MetricCard({
           </span>
         )}
       </div>
-      <p className="mt-6 text-[10px] font-bold uppercase tracking-[.13em] text-neutral-500">
+      <p className="mt-6 text-xs font-bold text-neutral-500">
         {label}
       </p>
       <strong className="mt-2 block font-serif text-4xl font-normal">
         {typeof value === "number" ? value.toLocaleString() : value}
       </strong>
-      {detail && <p className="mt-2 text-[11px] text-neutral-500">{detail}</p>}
-    </article>
-  );
-}
-
-function MiniMetric({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: number | string;
-  tone?: "green" | "amber";
-}) {
-  return (
-    <article
-      className={`border p-4 ${tone === "amber" ? "border-amber-300 bg-amber-50" : tone === "green" ? "border-emerald-200 bg-emerald-50" : "border-black/10 bg-white"}`}
-    >
-      <p className="text-[9px] font-bold uppercase tracking-[.12em] text-neutral-500">
-        {label}
-      </p>
-      <strong className="mt-2 block font-serif text-2xl font-normal">
-        {typeof value === "number" ? value.toLocaleString() : value}
-      </strong>
+      {detail && <p className="mt-2 text-xs text-neutral-500">{detail}</p>}
     </article>
   );
 }
@@ -1017,10 +545,11 @@ function TrafficChart({
       </div>
     );
   return (
+    <>
     <div
       className="mt-8 flex h-44 items-end gap-1"
       role="img"
-      aria-label="Daily traffic bar chart"
+      aria-label={locale === "ar" ? "المشاهدات اليومية، الأرقام في الجدول أدناه" : "Daily page views; the numbers are in the table below"}
     >
       {data.map((item) => (
         <div
@@ -1031,7 +560,7 @@ function TrafficChart({
             className="w-full bg-[#0e7468] transition hover:bg-[#073b36]"
             style={{ height: `${Math.max(3, (item.pageViews / max) * 100)}%` }}
           />
-          <span className="pointer-events-none absolute bottom-full start-1/2 z-10 mb-2 hidden -translate-x-1/2 whitespace-nowrap bg-neutral-950 px-2 py-1 text-[9px] text-white group-hover:block">
+          <span className="pointer-events-none absolute bottom-full start-1/2 z-10 mb-2 hidden -translate-x-1/2 whitespace-nowrap bg-neutral-950 px-2 py-1 text-xs text-white group-hover:block">
             {new Intl.DateTimeFormat(locale, {
               month: "short",
               day: "numeric",
@@ -1041,6 +570,30 @@ function TrafficChart({
         </div>
       ))}
     </div>
+    <details className="mt-2">
+      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-[#0e7468]">
+        {locale === "ar" ? "عرض الأرقام" : "View numbers"}
+      </summary>
+      <div className="max-h-64 overflow-y-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-start">
+              <th scope="col" className="py-1 text-start">{locale === "ar" ? "اليوم" : "Day"}</th>
+              <th scope="col" className="py-1 text-end">{locale === "ar" ? "المشاهدات" : "Page views"}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((item) => (
+              <tr key={item.date} className="border-t border-black/5">
+                <td className="py-1">{new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }).format(new Date(item.date))}</td>
+                <td className="py-1 text-end">{item.pageViews}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+    </>
   );
 }
 
@@ -1055,13 +608,13 @@ function Breakdown({
 }) {
   const max = Math.max(1, ...items.map((item) => item.value));
   return (
-    <article className="border border-black/10 bg-white p-5">
+    <article className="rounded-xs border border-black/10 bg-white p-5">
       <h3 className="font-serif text-xl">{title}</h3>
       {items.length ? (
         <div className="mt-4 grid gap-3">
           {items.slice(0, 5).map((item) => (
             <div key={item.label}>
-              <div className="flex justify-between text-[10px]">
+              <div className="flex justify-between text-xs">
                 <span className="max-w-[75%] truncate">{item.label}</span>
                 <strong>{item.value}</strong>
               </div>
@@ -1091,18 +644,18 @@ function RankedList({
   empty: string;
 }) {
   return (
-    <article className="border border-black/10 bg-white p-5 md:p-7">
+    <article className="rounded-xs border border-black/10 bg-white p-5 md:p-7">
       <h3 className="font-serif text-2xl">{title}</h3>
       {items.length ? (
         <ol className="mt-5 divide-y divide-black/10">
           {items.slice(0, 6).map((item, index) => (
             <li key={item.label} className="flex items-center gap-4 py-3">
-              <span className="grid size-7 place-items-center rounded-full bg-[#dce9e5] text-[10px] font-bold">
+              <span className="grid size-7 place-items-center rounded-full bg-[#dce9e5] text-xs font-bold">
                 {index + 1}
               </span>
               <div className="min-w-0 flex-1">
                 <strong className="block truncate text-xs">{item.label}</strong>
-                <span className="text-[10px] text-neutral-500">
+                <span className="text-xs text-neutral-500">
                   {item.detail}
                 </span>
               </div>

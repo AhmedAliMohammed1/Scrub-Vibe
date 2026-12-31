@@ -61,7 +61,7 @@ export function CheckoutAddressSelector({
         </label>
         {saveNewAddress && (
           <div className="mt-3 border-t border-[var(--color-primary)]/20 pt-3">
-            <span className="block text-[11px] font-bold text-[var(--text-secondary)]">
+            <span className="block text-xs font-bold text-[var(--text-secondary)]">
               {isAr ? "نوع المكان:" : "Address location type:"}
             </span>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -94,7 +94,7 @@ export function CheckoutAddressSelector({
   return (
     <div className="sm:col-span-2 space-y-3">
       <div className="flex items-center justify-between">
-        <label className="block text-xs font-bold uppercase tracking-wider text-[var(--color-primary)]">
+        <label className="block text-xs font-bold tracking-wider text-[var(--color-primary)]">
           {isAr ? "اختر من عناوينك المحفوظة" : "Select from your saved addresses"}
         </label>
         {selectedAddressId !== "new" && (
@@ -137,7 +137,7 @@ export function CheckoutAddressSelector({
                     <span>{displayLabel}</span>
                   </span>
                   {addr.isDefault && (
-                    <span className="rounded-xs bg-[var(--color-secondary)] px-2 py-0.5 text-[10px] font-bold text-[var(--color-primary-dark)]">
+                    <span className="rounded-xs bg-[var(--color-secondary)] px-2 py-0.5 text-xs font-bold text-[var(--color-primary-dark)]">
                       {isAr ? "افتراضي" : "Default"}
                     </span>
                   )}
@@ -145,11 +145,11 @@ export function CheckoutAddressSelector({
                 <strong className="mt-2 block text-xs font-semibold text-[var(--text-primary)]">
                   {addr.recipientName}
                 </strong>
-                <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-[var(--text-secondary)]">
+                <p className="mt-1 line-clamp-2 text-xs leading-snug text-[var(--text-secondary)]">
                   {formatted}
                 </p>
               </div>
-              <div className="mt-2 flex items-center justify-between border-t border-[var(--border-subtle)] pt-1.5 text-[11px] text-[var(--text-muted)] font-mono">
+              <div className="mt-2 flex items-center justify-between border-t border-[var(--border-subtle)] pt-1.5 text-xs text-[var(--text-muted)] font-mono">
                 <span className="dir-ltr text-start">{addr.phone}</span>
                 {isSelected && (
                   <span className="flex items-center gap-1 font-bold text-[var(--color-primary)]">
@@ -195,7 +195,7 @@ export function CheckoutAddressSelector({
           </label>
           {saveNewAddress && (
             <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-[var(--color-primary)]/20 pt-2.5">
-              <span className="text-[11px] font-bold text-[var(--text-secondary)]">
+              <span className="text-xs font-bold text-[var(--text-secondary)]">
                 {isAr ? "نوع المكان:" : "Location type:"}
               </span>
               {(["clinic", "home", "work", "other"] as AddressLabel[]).map((lbl) => {
@@ -206,7 +206,7 @@ export function CheckoutAddressSelector({
                     key={lbl}
                     type="button"
                     onClick={() => onSelectNewAddressLabel(lbl)}
-                    className={`flex items-center gap-1 rounded-xs border px-2 py-1 text-[11px] font-medium transition-all ${
+                    className={`flex items-center gap-1 rounded-xs border px-2 py-1 text-xs font-medium transition-all ${
                       active
                         ? "border-[var(--color-primary)] bg-white text-[var(--color-primary)] shadow-xs"
                         : "border-[var(--border-subtle)] bg-white/60 text-[var(--text-secondary)] hover:bg-white"

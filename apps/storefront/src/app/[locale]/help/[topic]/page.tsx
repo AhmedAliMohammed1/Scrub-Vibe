@@ -68,13 +68,13 @@ export default async function HelpPage({ params }: Props) {
               href="https://wa.me/201096733209"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xs bg-[var(--brand-950)] px-8 text-xs font-bold uppercase tracking-[.14em] text-white transition hover:bg-[var(--brand-700)]"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xs bg-[var(--brand-950)] px-8 text-sm font-bold text-white transition hover:bg-[var(--brand-700)]"
             >
               {ar ? "تحدث معنا على واتساب" : "Chat on WhatsApp"}
             </a>
             <Link
               href={`/${locale}/shop`}
-              className="inline-flex min-h-11 items-center gap-2 border-b border-current pb-1 text-xs font-bold uppercase tracking-[.14em]"
+              className="inline-flex min-h-11 items-center gap-2 border-b border-current pb-1 text-sm font-bold"
             >
               {ar ? "العودة للمتجر" : "Back to shop"}
             </Link>

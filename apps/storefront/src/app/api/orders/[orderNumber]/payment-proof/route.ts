@@ -84,14 +84,17 @@ export async function POST(
     );
   }
 
-  if (order.status === "cancelled" || order.status === "returned") {
+  const open =
+    ["awaiting_payment", "payment_review"].includes(order.status) &&
+    ["pending", "proof_submitted", "rejected"].includes(order.payment_status);
+  if (!open) {
     return NextResponse.json(
       {
         error: ar
-          ? "لا يمكن تعديل طلب ملغى أو مرتجع."
-          : "Cannot update a cancelled or returned order.",
+          ? "لم يعد هذا الطلب يقبل إيصال دفع جديد."
+          : "This order no longer accepts a new payment receipt.",
       },
-      { status: 400 },
+      { status: 409 },
     );
   }
 
@@ -120,19 +123,11 @@ export async function POST(
     );
   }
 
-  // 1. Remove previous proof file(s) and previous database records to replace the old proof
+  // 1. Note the earlier receipts; they are removed once the new one is safe.
   const { data: oldProofs } = await admin
     .from("payment_proofs")
     .select("id, storage_path")
     .eq("order_id", order.id);
-
-  if (oldProofs && oldProofs.length > 0) {
-    const pathsToRemove = oldProofs.map((p) => p.storage_path).filter(Boolean);
-    if (pathsToRemove.length > 0) {
-      await admin.storage.from("payment-proofs").remove(pathsToRemove);
-    }
-    await admin.from("payment_proofs").delete().eq("order_id", order.id);
-  }
 
   // 2. Upload new proof file to storage
   const newProofPath = `submissions/${crypto.randomUUID()}.${extension}`;
@@ -182,6 +177,15 @@ export async function POST(
       },
       { status: 500 },
     );
+  }
+
+  if (oldProofs && oldProofs.length > 0) {
+    await admin
+      .from("payment_proofs")
+      .delete()
+      .in("id", oldProofs.map((item) => item.id));
+    const stale = oldProofs.map((item) => item.storage_path).filter(Boolean);
+    if (stale.length > 0) await admin.storage.from("payment-proofs").remove(stale);
   }
 
   // 4. Update order status to payment_review & payment_status to proof_submitted

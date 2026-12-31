@@ -46,7 +46,7 @@ export function ShippingZoneForm({
       <input type="hidden" name="zoneId" value={zone.id} />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[.14em] text-[#0e7468]">
+          <p className="text-xs font-bold text-[#0e7468]">
             {zone.code.replaceAll("_", " ")}
           </p>
           <h2 className="mt-1 font-serif text-3xl">
@@ -95,7 +95,7 @@ export function ShippingZoneForm({
         <p aria-live="polite" className={`text-xs ${state.status === "error" ? "text-[#a6432b]" : "text-[#0e7468]"}`}>
           {state.message}
         </p>
-        <button disabled={pending} className="flex h-11 min-w-36 items-center justify-center gap-2 bg-[#073b36] px-5 text-[10px] font-bold uppercase tracking-[.14em] text-white disabled:opacity-50">
+        <button disabled={pending} className="flex h-11 min-w-36 items-center justify-center gap-2 bg-[#073b36] px-5 text-xs font-bold text-white disabled:opacity-50">
           {pending && <Loader2 size={15} className="animate-spin" />}
           {ar ? "حفظ المنطقة" : "Save zone"}
         </button>

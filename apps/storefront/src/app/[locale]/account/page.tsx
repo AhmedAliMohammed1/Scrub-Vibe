@@ -35,7 +35,7 @@ function isWithinReturnWindow(deliveredAt: string | null): boolean {
 export default async function AccountPage({ params, searchParams }: Props) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
-  if (!hasSupabaseEnvironment()) return <AuthShell eyebrow="SCRUB VIBE / ACCOUNT" title={locale === "ar" ? "حسابك في سكراب فايب" : "Your Scrub Vibe account"} body={locale === "ar" ? "طلباتك وعناوينك وقطعك المفضلة في مكان واحد." : "Your orders, addresses and saved pieces, together."}><p role="status">{locale === "ar" ? "تسجيل الدخول غير متاح حالياً. تواصل معنا للمساعدة." : "Sign-in is temporarily unavailable. Please contact us for help."}</p><a href="https://wa.me/201096733209" className="inline-flex min-h-11 items-center gap-2 border-b border-current pb-1 text-xs font-bold uppercase tracking-[.14em] mt-6">{locale === "ar" ? "تواصل معنا" : "Contact support"}</a></AuthShell>;
+  if (!hasSupabaseEnvironment()) return <AuthShell eyebrow="SCRUB VIBE / ACCOUNT" title={locale === "ar" ? "حسابك في سكراب فايب" : "Your Scrub Vibe account"} body={locale === "ar" ? "طلباتك وعناوينك وقطعك المفضلة في مكان واحد." : "Your orders, addresses and saved pieces, together."}><p role="status">{locale === "ar" ? "تسجيل الدخول غير متاح حالياً. تواصل معنا للمساعدة." : "Sign-in is temporarily unavailable. Please contact us for help."}</p><a href="https://wa.me/201096733209" className="inline-flex min-h-11 items-center gap-2 border-b border-current pb-1 text-sm font-bold mt-6">{locale === "ar" ? "تواصل معنا" : "Contact support"}</a></AuthShell>;
 
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
@@ -158,13 +158,13 @@ export default async function AccountPage({ params, searchParams }: Props) {
                           <strong className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--color-primary)] transition-colors">
                             {order.order_number}
                           </strong>
-                          <span className="rounded-xs bg-[var(--color-secondary)] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[var(--color-primary-dark)]">
+                          <span className="rounded-xs bg-[var(--color-secondary)] px-2 py-0.5 text-xs font-bold tracking-wider text-[var(--color-primary-dark)]">
                             {order.status.replaceAll("_", " ")}
                           </span>
                         </div>
                         {order.payment_status === "rejected" ? (
                           <div className="mt-2 flex flex-wrap items-center gap-2">
-                            <span className="rounded-xs border border-[#a5472f]/40 bg-[#a5472f]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#a5472f]">
+                            <span className="rounded-xs border border-[#a5472f]/40 bg-[#a5472f]/10 px-2 py-0.5 text-xs font-bold tracking-wider text-[#a5472f]">
                               {locale === "ar"
                                 ? "تم رفض إيصال الدفع"
                                 : "Payment proof rejected"}
@@ -173,7 +173,7 @@ export default async function AccountPage({ params, searchParams }: Props) {
                               href={
                                 `/${locale}/track/${order.order_number}#reupload-proof` as Route
                               }
-                              className="inline-flex min-h-11 items-center text-[10px] font-bold uppercase tracking-wider text-[#a5472f] underline underline-offset-4 hover:text-[#073b36]"
+                              className="inline-flex min-h-11 items-center text-sm font-bold tracking-wider text-[#a5472f] underline underline-offset-4 hover:text-[#073b36]"
                             >
                               {locale === "ar"
                                 ? "إعادة رفع الإيصال ←"
@@ -181,11 +181,11 @@ export default async function AccountPage({ params, searchParams }: Props) {
                             </Link>
                           </div>
                         ) : (
-                          <small className="mt-1.5 block text-[10px] uppercase text-[var(--text-muted)]">
+                          <small className="mt-1.5 block text-xs text-[var(--text-muted)]">
                             {order.payment_status.replaceAll("_", " ")}
                           </small>
                         )}
-                        <span className="mt-2 flex flex-wrap gap-x-4 text-[10px] font-bold uppercase tracking-[.08em] text-[var(--color-primary)] [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center">
+                        <span className="mt-2 flex flex-wrap gap-x-4 text-sm font-bold text-[var(--color-primary)] [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center">
                           <Link
                             href={
                               `/${locale}/track/${order.order_number}` as Route
@@ -223,7 +223,7 @@ export default async function AccountPage({ params, searchParams }: Props) {
                         <strong className="block text-sm font-semibold text-[var(--text-primary)]">
                           {formatMoney(order.total_minor, locale)}
                         </strong>
-                        <small className="mt-1.5 block text-[10px] text-[var(--text-muted)]">
+                        <small className="mt-1.5 block text-xs text-[var(--text-muted)]">
                           {new Intl.DateTimeFormat(locale, {
                             dateStyle: "medium",
                           }).format(new Date(order.created_at))}
@@ -254,7 +254,7 @@ export default async function AccountPage({ params, searchParams }: Props) {
                 </p>
                 <Link
                   href={`/${locale}/shop`}
-                  className="mt-4 inline-block text-xs font-bold uppercase tracking-[.12em] text-[var(--color-primary)] underline underline-offset-4 hover:text-[var(--color-primary-hover)]"
+                  className="mt-4 inline-block text-xs font-bold text-[var(--color-primary)] underline underline-offset-4 hover:text-[var(--color-primary-hover)]"
                 >
                   {locale === "ar" ? "استكشف التشكيلة" : "Browse catalog"}
                 </Link>
@@ -274,7 +274,7 @@ export default async function AccountPage({ params, searchParams }: Props) {
           </h2>
           <dl className="mt-6 divide-y divide-[var(--border-subtle)] text-sm">
             <div className="py-4">
-              <dt className="text-[10px] font-bold uppercase tracking-[.14em] text-[var(--text-muted)]">
+              <dt className="text-xs font-bold text-[var(--text-muted)]">
                 {locale === "ar" ? "البريد الإلكتروني" : "Email"}
               </dt>
               <dd className="mt-2 break-all text-[var(--text-primary)] font-mono text-xs">
@@ -282,10 +282,10 @@ export default async function AccountPage({ params, searchParams }: Props) {
               </dd>
             </div>
             <div className="py-4">
-              <dt className="text-[10px] font-bold uppercase tracking-[.14em] text-[var(--text-muted)]">
+              <dt className="text-xs font-bold text-[var(--text-muted)]">
                 {locale === "ar" ? "اللغة المفضلة" : "Preferred language"}
               </dt>
-              <dd className="mt-2 uppercase font-medium text-[var(--text-primary)]">
+              <dd className="mt-2 font-medium text-[var(--text-primary)]">
                 {profile?.preferred_locale ?? locale}
               </dd>
             </div>
@@ -313,14 +313,14 @@ export default async function AccountPage({ params, searchParams }: Props) {
           {canAdmin && (
             <a
               href={adminUrl(locale)}
-              className="mt-4 block rounded-xs bg-[var(--color-primary)] px-5 py-3.5 text-center text-xs font-bold uppercase tracking-[.14em] text-white shadow-subtle transition-all hover:bg-[var(--color-primary-hover)] active:scale-[0.99]"
+              className="mt-4 block rounded-xs bg-[var(--color-primary)] px-5 py-3.5 text-center text-xs font-bold text-white shadow-subtle transition-all hover:bg-[var(--color-primary-hover)] active:scale-[0.99]"
             >
               {locale === "ar" ? "لوحة الإدارة والتحكم" : "Admin Dashboard"}
             </a>
           )}
           <form action={signOutAction} className="mt-6">
             <input type="hidden" name="locale" value={locale} />
-            <button className="h-12 w-full rounded-xs border border-[var(--border-subtle)] bg-white text-xs font-bold uppercase tracking-[.14em] text-[var(--text-primary)] transition-all hover:border-[var(--border-strong)] hover:bg-[var(--surface-sunken)] active:scale-[0.99]">
+            <button className="h-12 w-full rounded-xs border border-[var(--border-subtle)] bg-white text-xs font-bold text-[var(--text-primary)] transition-all hover:border-[var(--border-strong)] hover:bg-[var(--surface-sunken)] active:scale-[0.99]">
               {locale === "ar" ? "تسجيل الخروج" : "Sign out"}
             </button>
           </form>

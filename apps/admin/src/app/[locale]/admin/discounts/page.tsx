@@ -1,6 +1,5 @@
 import { storefrontUrl } from "@/lib/application-urls";
-import type { Metadata, Route } from "next";
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
   BarChart3,
@@ -105,39 +104,27 @@ export default async function AdminDiscountsPage({
   const ar = locale === "ar";
 
   return (
-    <main className="min-h-screen bg-[#eef2ef]">
-      <header className="bg-[#062f2b] text-white">
-        <div className="mx-auto max-w-7xl px-5 py-10 md:px-10 md:py-14">
+    <main className="min-w-0">
+      <header className="border-b border-[var(--border-subtle)] bg-white">
+        <div className="mx-auto max-w-7xl px-5 py-4 md:px-8 md:py-5">
           <div className="flex flex-wrap items-end justify-between gap-5">
             <div>
-              <p className="eyebrow text-[#81c5b8]">
+              <p className="eyebrow text-[#0e7468]">
                 SCRUB VIBE · GROWTH CONTROL
               </p>
-              <h1 className="mt-3 font-serif text-5xl md:text-7xl">
+              <h1 className="mt-1 font-serif text-2xl md:text-3xl">
                 {ar ? "الخصومات والحملات" : "Discounts & campaigns"}
               </h1>
-              <p className="mt-4 max-w-2xl text-sm leading-6 text-white/65">
+              <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--text-muted)]">
                 {ar
                   ? "أنشئ حملات قابلة للقياس وأكواد خصم آمنة بحدود وجدولة وميزانيات واضحة."
                   : "Create measurable campaigns and secure discount codes with schedules, limits and controlled budgets."}
               </p>
             </div>
             <div className="flex gap-2">
-              <Link
-                href={`/${locale}/admin` as Route}
-                className="border border-white/25 px-4 py-3 text-[10px] font-bold uppercase tracking-[.14em]"
-              >
-                {ar ? "لوحة الإدارة" : "Dashboard"}
-              </Link>
-              <Link
-                href={`/${locale}/admin/banners` as Route}
-                className="border border-white/25 px-4 py-3 text-[10px] font-bold uppercase tracking-[.14em]"
-              >
-                {ar ? "البانرات" : "Banners"}
-              </Link>
               <a
                 href={storefrontUrl(locale, "/checkout")}
-                className="bg-white px-4 py-3 text-[10px] font-bold uppercase tracking-[.14em] text-[#062f2b]"
+                className="inline-flex min-h-11 items-center rounded-full border border-[var(--border-control)] px-5 text-sm font-bold"
               >
                 {ar ? "اختبار الكود" : "Test at checkout"}
               </a>
@@ -146,7 +133,7 @@ export default async function AdminDiscountsPage({
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-7xl gap-8 px-5 py-8 md:px-10 md:py-12">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-5 md:px-8">
         <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           <Metric
             icon={BarChart3}
@@ -181,13 +168,13 @@ export default async function AdminDiscountsPage({
 
         <section className="grid gap-6 xl:grid-cols-2">
           <div>
-            <h2 className="mb-4 font-serif text-4xl">
+            <h2 className="mb-3 font-serif text-xl md:text-2xl">
               {ar ? "إنشاء حملة" : "Create a campaign"}
             </h2>
             <CampaignForm locale={locale} today={today} />
           </div>
           <div>
-            <h2 className="mb-4 font-serif text-4xl">
+            <h2 className="mb-3 font-serif text-xl md:text-2xl">
               {ar ? "إنشاء كود خصم" : "Create a discount code"}
             </h2>
             <DiscountCodeForm locale={locale} campaigns={campaigns} />
@@ -200,7 +187,7 @@ export default async function AdminDiscountsPage({
               <p className="eyebrow text-[#0e7468]">
                 {ar ? "الأداء" : "CAMPAIGN PERFORMANCE"}
               </p>
-              <h2 className="mt-2 font-serif text-4xl md:text-5xl">
+              <h2 className="mt-2 font-serif text-xl md:text-2xl">
                 {ar ? "الحملات الحالية" : "Current campaigns"}
               </h2>
             </div>
@@ -291,7 +278,7 @@ export default async function AdminDiscountsPage({
                   </div>
                   {campaign.budget_minor && (
                     <div className="mt-5">
-                      <div className="flex justify-between text-[10px]">
+                      <div className="flex justify-between text-xs">
                         <span>{ar ? "استهلاك الميزانية" : "Budget used"}</span>
                         <strong>
                           {Math.min(
@@ -318,7 +305,7 @@ export default async function AdminDiscountsPage({
                     </div>
                   )}
                   <details className="mt-5 border-t border-black/10 pt-4">
-                    <summary className="cursor-pointer text-xs font-bold uppercase tracking-[.12em]">
+                    <summary className="cursor-pointer text-xs font-bold">
                       {ar ? "تعديل الحملة" : "Edit campaign"}
                     </summary>
                     <div className="mt-4">
@@ -359,7 +346,7 @@ export default async function AdminDiscountsPage({
           <p className="eyebrow text-[#0e7468]">
             {ar ? "الأكواد" : "DISCOUNT CODES"}
           </p>
-          <h2 className="mt-2 font-serif text-4xl md:text-5xl">
+          <h2 className="mt-2 font-serif text-xl md:text-2xl">
             {ar ? "الاستخدام والحدود" : "Usage & limits"}
           </h2>
           <PaginationNav
@@ -431,7 +418,7 @@ export default async function AdminDiscountsPage({
                       />
                     </div>
                   </div>
-                  <p className="mt-4 text-[11px] text-neutral-500">
+                  <p className="mt-4 text-xs text-neutral-500">
                     {ar ? "حد الطلب" : "Minimum order"}:{" "}
                     {formatMoney(code.minimum_subtotal_minor, locale)}
                     {code.maximum_discount_minor
@@ -442,7 +429,7 @@ export default async function AdminDiscountsPage({
                       : ""}
                   </p>
                   <details className="mt-4 border-t border-black/10 pt-4">
-                    <summary className="cursor-pointer text-xs font-bold uppercase tracking-[.12em]">
+                    <summary className="cursor-pointer text-xs font-bold">
                       {ar ? "تعديل الكود" : "Edit code"}
                     </summary>
                     <div className="mt-4">
@@ -493,7 +480,7 @@ function Metric({
   return (
     <article className="border border-black/10 bg-white p-5">
       <Icon size={19} className="text-[#0e7468]" />
-      <p className="mt-5 text-[9px] font-bold uppercase tracking-[.12em] text-neutral-500">
+      <p className="mt-5 text-xs font-bold text-neutral-500">
         {label}
       </p>
       <strong className="mt-2 block font-serif text-3xl font-normal">
@@ -505,7 +492,7 @@ function Metric({
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <span className="block text-[9px] font-bold uppercase tracking-wide text-neutral-500">
+      <span className="block text-xs font-bold tracking-wide text-neutral-500">
         {label}
       </span>
       <strong className="mt-1 block">{value}</strong>
@@ -514,7 +501,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 function Tag({ children }: { children: React.ReactNode }) {
   return (
-    <span className="bg-[#dce9e5] px-2 py-1 text-[9px] font-bold uppercase text-[#073b36]">
+    <span className="bg-[#dce9e5] px-2 py-1 text-xs font-bold text-[#073b36]">
       {children}
     </span>
   );

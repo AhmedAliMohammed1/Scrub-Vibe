@@ -151,7 +151,9 @@ export async function uploadBannerImage(
   file: File,
   filename: string,
 ): Promise<string> {
-  const path = `banners/${Date.now()}-${filename}`;
+  // Storage rejects Arabic letters and some symbols in file names.
+  const safeName = filename.replace(/[^a-zA-Z0-9._-]+/g, "-").slice(-80) || "image";
+  const path = `banners/${Date.now()}-${safeName}`;
   const { error } = await supabase.storage.from("banners").upload(path, file, {
     cacheControl: "3600",
     upsert: false,

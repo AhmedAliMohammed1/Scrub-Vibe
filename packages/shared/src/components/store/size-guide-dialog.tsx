@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo , useRef } from "react";
+import { useDialogFocus } from "@/components/ui/use-dialog-focus";
 import { X, Ruler, Sparkles, HelpCircle, Check, Info } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
 import type {
@@ -48,6 +49,9 @@ export function SizeGuideDialog({
   const [chestInput, setChestInput] = useState<string>("");
   const [waistInput, setWaistInput] = useState<string>("");
   const [hipInput, setHipInput] = useState<string>("");
+
+  const focusRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(focusRef, isOpen);
 
   // Close on Escape key
   useEffect(() => {
@@ -102,6 +106,7 @@ export function SizeGuideDialog({
 
   return (
     <div
+      ref={focusRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="size-guide-title"
@@ -123,7 +128,7 @@ export function SizeGuideDialog({
                 {ar ? "دليل المقاسات الطبي" : "MEDICAL SIZING GUIDE"}
               </span>
               {isProductOverride && (
-                <span className="rounded bg-[#0e7468] px-2 py-0.5 text-[9px] font-bold uppercase text-white">
+                <span className="rounded bg-[#0e7468] px-2 py-0.5 text-xs font-bold text-white">
                   {ar ? "مقاسات خاصة بهذا المنتج" : "Custom Product Sizing"}
                 </span>
               )}
@@ -155,7 +160,7 @@ export function SizeGuideDialog({
               aria-selected={activeTab === "chart"}
               type="button"
               onClick={() => setActiveTab("chart")}
-              className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold uppercase tracking-[.1em] transition ${
+              className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold transition ${
                 activeTab === "chart"
                   ? "border-b-2 border-[#0e7468] bg-white text-[#062f2b] shadow-sm"
                   : "text-neutral-600 hover:text-black"
@@ -169,7 +174,7 @@ export function SizeGuideDialog({
               aria-selected={activeTab === "calculator"}
               type="button"
               onClick={() => setActiveTab("calculator")}
-              className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold uppercase tracking-[.1em] transition ${
+              className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold transition ${
                 activeTab === "calculator"
                   ? "border-b-2 border-[#0e7468] bg-white text-[#062f2b] shadow-sm"
                   : "text-neutral-600 hover:text-black"
@@ -183,7 +188,7 @@ export function SizeGuideDialog({
               aria-selected={activeTab === "howToMeasure"}
               type="button"
               onClick={() => setActiveTab("howToMeasure")}
-              className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold uppercase tracking-[.1em] transition ${
+              className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold transition ${
                 activeTab === "howToMeasure"
                   ? "border-b-2 border-[#0e7468] bg-white text-[#062f2b] shadow-sm"
                   : "text-neutral-600 hover:text-black"
@@ -195,7 +200,7 @@ export function SizeGuideDialog({
           </div>
 
           {/* Unit Switcher */}
-          <div className="flex items-center gap-1.5 rounded bg-black/5 p-1 text-[11px] font-bold uppercase">
+          <div className="flex items-center gap-1.5 rounded bg-black/5 p-1 text-xs font-bold">
             <button
               type="button"
               onClick={() => setUnit("cm")}
@@ -228,7 +233,7 @@ export function SizeGuideDialog({
             <div className="grid gap-6">
               <div className="overflow-x-auto rounded border border-black/10">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#f0f4f2] text-[10px] font-bold uppercase tracking-[.1em] text-[#062f2b]">
+                  <thead className="bg-[#f0f4f2] text-xs font-bold text-[#062f2b]">
                     <tr>
                       <th className="border-b border-black/10 px-4 py-3">
                         {ar ? "المقاس" : "Size"}
@@ -280,12 +285,12 @@ export function SizeGuideDialog({
                                 {e.size}
                               </span>
                               {isSelected && (
-                                <span className="rounded bg-[#0e7468] px-1.5 py-0.5 text-[9px] font-bold text-white">
+                                <span className="rounded bg-[#0e7468] px-1.5 py-0.5 text-xs font-bold text-white">
                                   {ar ? "المحدد" : "Current"}
                                 </span>
                               )}
                               {!isAvailable && (
-                                <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[9px] text-neutral-400">
+                                <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-xs text-neutral-400">
                                   {ar ? "غير متوفر" : "Out of stock"}
                                 </span>
                               )}
@@ -319,7 +324,7 @@ export function SizeGuideDialog({
                                   onSelectSize(e.size);
                                   onClose();
                                 }}
-                                className={`rounded px-3 py-1 text-[10px] font-bold uppercase tracking-[.1em] transition ${
+                                className={`rounded px-3 py-1 text-xs font-bold transition ${
                                   isSelected
                                     ? "bg-[#062f2b] text-white"
                                     : isAvailable
@@ -373,7 +378,7 @@ export function SizeGuideDialog({
 
                 <div className="grid gap-4 sm:grid-cols-3">
                   <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-[.1em] text-neutral-700">
+                    <label className="block text-xs font-bold text-neutral-700">
                       {ar ? "محيط الصدر" : "Chest / Bust"}
                     </label>
                     <div className="relative mt-1.5">
@@ -387,14 +392,14 @@ export function SizeGuideDialog({
                         placeholder={unit === "cm" ? "e.g. 96" : "e.g. 38"}
                         className="h-10 w-full rounded border bg-white px-3 pe-8 text-xs font-semibold"
                       />
-                      <span className="pointer-events-none absolute inset-y-0 end-2.5 flex items-center text-[10px] font-bold text-neutral-400">
+                      <span className="pointer-events-none absolute inset-y-0 end-2.5 flex items-center text-xs font-bold text-neutral-400">
                         {unit}
                       </span>
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-[.1em] text-neutral-700">
+                    <label className="block text-xs font-bold text-neutral-700">
                       {ar ? "محيط الخصر" : "Waist"}
                     </label>
                     <div className="relative mt-1.5">
@@ -408,14 +413,14 @@ export function SizeGuideDialog({
                         placeholder={unit === "cm" ? "e.g. 80" : "e.g. 31.5"}
                         className="h-10 w-full rounded border bg-white px-3 pe-8 text-xs font-semibold"
                       />
-                      <span className="pointer-events-none absolute inset-y-0 end-2.5 flex items-center text-[10px] font-bold text-neutral-400">
+                      <span className="pointer-events-none absolute inset-y-0 end-2.5 flex items-center text-xs font-bold text-neutral-400">
                         {unit}
                       </span>
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-[.1em] text-neutral-700">
+                    <label className="block text-xs font-bold text-neutral-700">
                       {ar ? "محيط الأرداف" : "Hips"}
                     </label>
                     <div className="relative mt-1.5">
@@ -429,7 +434,7 @@ export function SizeGuideDialog({
                         placeholder={unit === "cm" ? "e.g. 100" : "e.g. 39"}
                         className="h-10 w-full rounded border bg-white px-3 pe-8 text-xs font-semibold"
                       />
-                      <span className="pointer-events-none absolute inset-y-0 end-2.5 flex items-center text-[10px] font-bold text-neutral-400">
+                      <span className="pointer-events-none absolute inset-y-0 end-2.5 flex items-center text-xs font-bold text-neutral-400">
                         {unit}
                       </span>
                     </div>
@@ -437,7 +442,7 @@ export function SizeGuideDialog({
                 </div>
 
                 {/* Quick Examples */}
-                <div className="flex flex-wrap items-center gap-2 pt-2 text-[10px] text-neutral-600">
+                <div className="flex flex-wrap items-center gap-2 pt-2 text-xs text-neutral-600">
                   <span>
                     {ar ? "أمثلة سريعة للتجربة:" : "Quick test presets:"}
                   </span>
@@ -487,7 +492,7 @@ export function SizeGuideDialog({
                       <span className="eyebrow text-[#0e7468]">
                         {ar ? "المقاس المقترح" : "RECOMMENDED SIZE"}
                       </span>
-                      <span className="rounded bg-emerald-100 px-2 py-0.5 text-[9px] font-bold text-emerald-800">
+                      <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">
                         {recommendation.confidence === "high"
                           ? ar
                             ? "تطابق دقيق"
@@ -519,7 +524,7 @@ export function SizeGuideDialog({
                     {/* Breakdown Badges */}
                     <div className="flex flex-wrap gap-2 pt-2">
                       {recommendation.fitBreakdown.chestFit && (
-                        <span className="rounded border border-black/10 bg-white px-2 py-1 text-[10px]">
+                        <span className="rounded border border-black/10 bg-white px-2 py-1 text-xs">
                           {ar ? "الصدر: " : "Chest: "}
                           <strong>
                             {recommendation.fitBreakdown.chestFit}
@@ -527,7 +532,7 @@ export function SizeGuideDialog({
                         </span>
                       )}
                       {recommendation.fitBreakdown.waistFit && (
-                        <span className="rounded border border-black/10 bg-white px-2 py-1 text-[10px]">
+                        <span className="rounded border border-black/10 bg-white px-2 py-1 text-xs">
                           {ar ? "الخصر: " : "Waist: "}
                           <strong>
                             {recommendation.fitBreakdown.waistFit}
@@ -535,7 +540,7 @@ export function SizeGuideDialog({
                         </span>
                       )}
                       {recommendation.fitBreakdown.hipFit && (
-                        <span className="rounded border border-black/10 bg-white px-2 py-1 text-[10px]">
+                        <span className="rounded border border-black/10 bg-white px-2 py-1 text-xs">
                           {ar ? "الأرداف: " : "Hips: "}
                           <strong>{recommendation.fitBreakdown.hipFit}</strong>
                         </span>
@@ -551,7 +556,7 @@ export function SizeGuideDialog({
                             onClose();
                           }
                         }}
-                        className="mt-4 flex h-11 w-full items-center justify-center gap-2 bg-[#062f2b] text-xs font-bold uppercase tracking-[.12em] text-white transition hover:bg-[#0e7468]"
+                        className="mt-4 flex h-11 w-full items-center justify-center gap-2 bg-[#062f2b] text-xs font-bold text-white transition hover:bg-[#0e7468]"
                       >
                         <Check size={16} />
                         {ar
@@ -568,7 +573,7 @@ export function SizeGuideDialog({
                         ? "أدخل قياساتك لمعرفة المقاس الأنسب"
                         : "Enter your measurements to calculate your size"}
                     </p>
-                    <p className="mt-1 max-w-xs text-[11px] text-neutral-600">
+                    <p className="mt-1 max-w-xs text-xs text-neutral-600">
                       {ar
                         ? "سنقوم بمقارنة أبعاد جسمك فوراً مع أبعاد هذا الموديل واقتراح أفضل مقاس."
                         : "We’ll cross-reference your dimensions with this garment to pinpoint your ideal fit."}
@@ -659,7 +664,7 @@ export function SizeGuideDialog({
           <button
             type="button"
             onClick={onClose}
-            className="border border-black/20 bg-white px-4 py-2 text-xs font-bold uppercase tracking-[.1em] hover:bg-neutral-50"
+            className="border border-black/20 bg-white px-4 py-2 text-xs font-bold hover:bg-neutral-50"
           >
             {ar ? "إغلاق" : "Close"}
           </button>

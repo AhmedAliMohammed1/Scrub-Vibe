@@ -79,13 +79,13 @@ export function BannerCard({
       <div className="flex items-start gap-4">
         {/* Visual preview */}
         <div
-          className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-md border text-[10px] font-bold text-white shadow-xs"
+          className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-md border text-xs font-bold text-white shadow-xs"
           style={{ backgroundColor: banner.bgColor }}
         >
           {imageUrl ? (
             <Image
               src={imageUrl}
-              alt={banner.titleEn}
+              alt={banner.titleEn || "Banner photo"}
               fill
               sizes="64px"
               className="object-cover"
@@ -104,10 +104,10 @@ export function BannerCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h4 className="font-serif text-lg font-medium text-neutral-900">
-              {ar ? banner.titleAr || banner.titleEn : banner.titleEn}
+              {(ar ? banner.titleAr || banner.titleEn : banner.titleEn) || (ar ? "صورة بدون عنوان" : "Photo only")}
             </h4>
             <span
-              className={`inline-block rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider ${statusColor}`}
+              className={`inline-block rounded-full border px-2 py-0.5 text-xs font-bold tracking-wider ${statusColor}`}
             >
               {STATUS_LABELS[status][ar ? "ar" : "en"]}
             </span>
@@ -124,7 +124,7 @@ export function BannerCard({
           )}
 
           {banner.ctaUrl && (
-            <p className="mt-1 text-[11px] text-[#0e7468]">
+            <p className="mt-1 text-xs text-[#0e7468]">
               <span className="font-semibold">{ar ? "الرابط:" : "Link:"}</span>{" "}
               {banner.ctaUrl}
               {banner.ctaTextEn && ` (${banner.ctaTextEn})`}
@@ -133,7 +133,7 @@ export function BannerCard({
 
           {/* Schedule range */}
           {(banner.startsAt || banner.endsAt) && (
-            <div className="mt-2 flex items-center gap-1 text-[10px] text-neutral-500">
+            <div className="mt-2 flex items-center gap-1 text-xs text-neutral-500">
               <Clock size={12} />
               <span>
                 {banner.startsAt

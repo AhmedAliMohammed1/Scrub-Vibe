@@ -59,7 +59,7 @@ const initialAuthState: AuthActionState = { status: "idle" };
 function FieldError({ errors, id }: { errors?: string[]; id: string }) {
   if (!errors?.length) return null;
   return (
-    <span id={id} className="mt-1.5 block text-[11px] font-medium text-[var(--color-accent)]">{errors[0]}</span>
+    <span id={id} className="mt-1.5 block text-xs font-medium text-[var(--color-accent)]">{errors[0]}</span>
   );
 }
 
@@ -88,7 +88,7 @@ export function AuthForm({ mode, locale, staff = false }: { mode: Mode; locale: 
       {state.status === "error" && <div ref={errorSummary} tabIndex={-1} role="alert" className="border border-[var(--status-danger)] bg-red-50 p-4 text-sm text-[var(--status-danger)]"><p>{state.message}</p>{state.fieldErrors && <ul className="mt-2 grid gap-2">{Object.entries(state.fieldErrors).filter(([,errors]) => errors?.length).map(([name,errors]) => <li key={name}><a href={`#auth-${name}`} className="underline">{errors[0]}</a></li>)}</ul>}</div>}
       <input type="hidden" name="locale" value={locale} />
       {mode === "sign-up" && (
-        <label className="block text-xs font-bold uppercase tracking-[.12em] text-[var(--text-secondary)]">
+        <label className="block text-xs font-bold text-[var(--text-secondary)]">
           {t.fullName}
           <input
             type="text"
@@ -104,7 +104,7 @@ export function AuthForm({ mode, locale, staff = false }: { mode: Mode; locale: 
         </label>
       )}
       {mode !== "update-password" && (
-        <label className="block text-xs font-bold uppercase tracking-[.12em] text-[var(--text-secondary)]">
+        <label className="block text-xs font-bold text-[var(--text-secondary)]">
           {t.email}
           <input
             type="email"
@@ -120,7 +120,7 @@ export function AuthForm({ mode, locale, staff = false }: { mode: Mode; locale: 
         </label>
       )}
       {isPasswordForm && (
-        <label className="block text-xs font-bold uppercase tracking-[.12em] text-[var(--text-secondary)]">
+        <label className="block text-xs font-bold text-[var(--text-secondary)]">
           {t.password}
           <input
             type="password"
@@ -139,7 +139,7 @@ export function AuthForm({ mode, locale, staff = false }: { mode: Mode; locale: 
         </label>
       )}
       {(mode === "sign-up" || mode === "update-password") && (
-        <label className="block text-xs font-bold uppercase tracking-[.12em] text-[var(--text-secondary)]">
+        <label className="block text-xs font-bold text-[var(--text-secondary)]">
           {t.confirmPassword}
           <input
             type="password"
@@ -171,7 +171,7 @@ export function AuthForm({ mode, locale, staff = false }: { mode: Mode; locale: 
       <button
         type="submit"
         disabled={pending || !available}
-        className="h-12 w-full rounded-xs bg-[var(--color-primary)] text-xs font-bold uppercase tracking-[.14em] text-white transition-all hover:bg-[var(--color-primary-hover)] active:scale-[0.99] disabled:cursor-wait disabled:opacity-55"
+        className="h-12 w-full rounded-xs bg-[var(--color-primary)] text-xs font-bold text-white transition-all hover:bg-[var(--color-primary-hover)] active:scale-[0.99] disabled:cursor-wait disabled:opacity-55"
       >
         {pending ? t.pending : submitLabel}
       </button>

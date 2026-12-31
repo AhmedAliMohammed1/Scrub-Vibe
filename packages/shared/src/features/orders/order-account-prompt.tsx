@@ -145,7 +145,7 @@ export function OrderAccountPrompt({
               <CheckCircle2 size={22} />
             </div>
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[.14em] text-[#0e7468]">
+              <p className="text-xs font-bold text-[#0e7468]">
                 {ar ? "تم تأكيد الارتباط" : "ORDER LINKED"}
               </p>
               <h3 className="font-serif text-lg text-[#073b36]">
@@ -162,7 +162,7 @@ export function OrderAccountPrompt({
           </div>
           <Link
             href={`/${locale}/account` as Route}
-            className="inline-flex h-11 items-center justify-center rounded-xs bg-[#073b36] px-5 text-xs font-bold uppercase tracking-[.14em] text-white transition hover:bg-[#0e7468]"
+            className="inline-flex h-11 items-center justify-center rounded-xs bg-[#073b36] px-5 text-xs font-bold text-white transition hover:bg-[#0e7468]"
           >
             {ar ? "فتح حسابي" : "Go to account"}
           </Link>
@@ -180,7 +180,7 @@ export function OrderAccountPrompt({
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="rounded-xs bg-[#0e7468]/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[.1em] text-[#073b36]">
+              <span className="rounded-xs bg-[#0e7468]/15 px-2 py-0.5 text-xs font-bold text-[#073b36]">
                 {accountExists
                   ? ar
                     ? "حساب مسجل مسبقاً"
@@ -273,7 +273,7 @@ export function OrderAccountPrompt({
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-xs bg-[#073b36] px-6 text-xs font-bold uppercase tracking-[.14em] text-white shadow-xs transition hover:bg-[#0e7468] disabled:opacity-50 active:scale-[0.99]"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xs bg-[#073b36] px-6 text-xs font-bold text-white shadow-xs transition hover:bg-[#0e7468] disabled:opacity-50 active:scale-[0.99]"
             >
               {submitting ? (
                 <>

@@ -24,6 +24,7 @@ function message(locale: Locale, en: string, ar: string) {
 
 function revalidateCatalogue(locale: Locale) {
   revalidatePath(`/${locale}/admin`);
+  revalidatePath(`/${locale}/admin/products`);
   revalidatePath(`/${locale}`);
   revalidatePath(`/${locale}/shop`);
 }

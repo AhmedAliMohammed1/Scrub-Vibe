@@ -162,7 +162,7 @@ export function ProductGallery({
           />
         )}
         {images.length > 1 && (
-          <div className="absolute bottom-4 end-4 rounded-full bg-black/60 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-xs">
+          <div className="absolute bottom-4 end-4 rounded-full bg-black/60 px-3 py-1 text-xs font-medium text-white backdrop-blur-xs">
             {activeIndex + 1} / {images.length}
           </div>
         )}

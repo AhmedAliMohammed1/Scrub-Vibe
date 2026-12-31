@@ -1,6 +1,6 @@
 "use client";
 
-import { createClient } from "@/lib/supabase/client";
+import { loadClient } from "@/lib/supabase/lazy";
 import { hasSupabaseEnvironment } from "@/lib/supabase/config";
 import type { Json } from "@/types/database";
 
@@ -163,30 +163,35 @@ export function trackStoreEvent(
   trackMarketing(eventName, options.productId, options.metadata ?? {});
   if (!hasSupabaseEnvironment()) return;
 
-  // Query strings can contain private tracking tokens, phone numbers or auth codes.
-  const path = (options.path ?? window.location.pathname).split(/[?#]/)[0];
-  const locale = window.location.pathname.split("/")[1];
-  const params = new URLSearchParams(window.location.search);
+  try {
+    // Query strings can contain private tracking tokens, phone numbers or auth codes.
+    const path = (options.path ?? window.location.pathname).split(/[?#]/)[0];
+    const locale = window.location.pathname.split("/")[1];
+    const params = new URLSearchParams(window.location.search);
 
-  void createClient()
-    .rpc("track_store_event", {
-      p_event_name: eventName,
-      p_session_id: sessionId(),
-      p_anonymous_id: anonymousId(),
-      p_path: path,
-      p_locale: locale === "ar" || locale === "en" ? locale : undefined,
-      p_product_id:
-        options.productId === undefined ? undefined : Number(options.productId),
-      p_referrer_host: referrerHost(),
-      p_utm_source: params.get("utm_source") ?? undefined,
-      p_utm_medium: params.get("utm_medium") ?? undefined,
-      p_utm_campaign: params.get("utm_campaign") ?? undefined,
-      p_device_type: deviceType(),
-      p_metadata: options.metadata ?? {},
-    })
-    .then(({ error }) => {
-      if (error && process.env.NODE_ENV === "development") {
-        console.warn("Analytics event was not recorded", error.message);
-      }
-    });
+    void loadClient().then((client) => client
+      .rpc("track_store_event", {
+        p_event_name: eventName,
+        p_session_id: sessionId(),
+        p_anonymous_id: anonymousId(),
+        p_path: path,
+        p_locale: locale === "ar" || locale === "en" ? locale : undefined,
+        p_product_id:
+          options.productId === undefined ? undefined : Number(options.productId),
+        p_referrer_host: referrerHost(),
+        p_utm_source: params.get("utm_source") ?? undefined,
+        p_utm_medium: params.get("utm_medium") ?? undefined,
+        p_utm_campaign: params.get("utm_campaign") ?? undefined,
+        p_device_type: deviceType(),
+        p_metadata: options.metadata ?? {},
+      })
+      .then(({ error }) => {
+        if (error && process.env.NODE_ENV === "development") {
+          console.warn("Analytics event was not recorded", error.message);
+        }
+      }))
+      .catch(() => { /* Offline or blocked storage must not break the page. */ });
+  } catch {
+    /* Blocked storage or a missing browser API must not break the page. */
+  }
 }

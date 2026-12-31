@@ -49,10 +49,10 @@ describe("mobile layout regressions", () => {
   });
 
   it("contains wide admin tables instead of expanding the page", () => {
-    const admin = source("apps/admin/src/app/[locale]/admin/page.tsx");
+    const admin = source("apps/admin/src/app/[locale]/admin/products/page.tsx");
 
     expect(admin).toContain(
-      'className="mt-4 min-w-0 scroll-mt-6 overflow-hidden',
+      'className="min-w-0 scroll-mt-32 overflow-hidden',
     );
     expect(admin).toContain('className="max-w-full overflow-x-auto"');
     expect(admin).toContain(

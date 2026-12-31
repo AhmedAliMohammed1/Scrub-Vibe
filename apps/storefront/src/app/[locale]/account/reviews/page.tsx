@@ -44,7 +44,7 @@ export default async function CustomerReviewsPage({
     <main className="mx-auto min-h-[70vh] max-w-[1100px] px-5 py-12 sm:px-6 md:px-10 md:py-20">
       <Link
         href={`/${locale}/account` as Route}
-        className="inline-flex min-h-11 items-center text-xs font-bold uppercase tracking-[.1em] text-[#0e7468] hover:underline"
+        className="inline-flex min-h-11 items-center text-sm font-bold text-[#0e7468] hover:underline"
       >
         <ArrowRight
           size={15}
@@ -170,7 +170,7 @@ export default async function CustomerReviewsPage({
                         />
                       </div>
                       <span
-                        className={`rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-[.08em] ${statusStyle(review.status)}`}
+                        className={`rounded-full px-3 py-1 text-xs font-bold ${statusStyle(review.status)}`}
                       >
                         {review.status === "approved"
                           ? ar

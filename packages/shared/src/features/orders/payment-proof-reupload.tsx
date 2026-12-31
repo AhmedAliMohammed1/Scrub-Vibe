@@ -186,7 +186,7 @@ export function PaymentProofReupload({
             <CheckCircle2 size={22} />
           </div>
           <div>
-            <span className="rounded-xs bg-[#0e7468]/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[.1em] text-[#073b36]">
+            <span className="rounded-xs bg-[#0e7468]/15 px-2 py-0.5 text-xs font-bold text-[#073b36]">
               {ar ? "تم استلام الإيصال" : "PROOF SUBMITTED"}
             </span>
             <h3 className="mt-1.5 font-serif text-lg text-[#073b36]">
@@ -216,7 +216,7 @@ export function PaymentProofReupload({
           <AlertCircle size={22} strokeWidth={2} />
         </div>
         <div className="flex-1">
-          <span className="inline-block rounded-xs bg-[#a5472f]/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[.1em] text-[#a5472f]">
+          <span className="inline-block rounded-xs bg-[#a5472f]/15 px-2 py-0.5 text-xs font-bold text-[#a5472f]">
             {ar ? "تم رفض إيصال الدفع" : "PAYMENT PROOF REJECTED"}
           </span>
           <h2 className="mt-1 font-serif text-xl sm:text-2xl text-[var(--text-strong)]">
@@ -248,7 +248,7 @@ export function PaymentProofReupload({
         <div className="mt-4 rounded-xs border border-[var(--border-subtle)] bg-[#f6f7f4] p-3.5 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              <span className="text-xs font-bold tracking-wider text-[var(--text-muted)]">
                 {paymentMethod === "cod"
                   ? ar
                     ? "مقدم الطلب المطلوب"
@@ -267,7 +267,7 @@ export function PaymentProofReupload({
             {targetDestination && (
               <div className="flex items-center gap-2">
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  <span className="text-xs font-bold tracking-wider text-[var(--text-muted)]">
                     {paymentMethod === "vodafone_cash"
                       ? "Vodafone Cash"
                       : "InstaPay"}
@@ -334,7 +334,7 @@ export function PaymentProofReupload({
                 ? "اضغط هنا لاختيار صورة الإيصال أو اسحب الصورة وأفلتها هنا"
                 : "Click to choose receipt image or drag and drop here"}
             </p>
-            <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+            <p className="mt-1 text-xs text-[var(--text-muted)]">
               {ar
                 ? "صيغ مدعومة: JPEG, PNG, WEBP (الحد الأقصى ٥ ميجابايت)"
                 : "Supported formats: JPEG, PNG, WEBP (Up to 5MB)"}
@@ -363,7 +363,7 @@ export function PaymentProofReupload({
                 <p className="truncate text-xs font-bold text-[var(--text-strong)]">
                   {file.name}
                 </p>
-                <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+                <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                   {(file.size / (1024 * 1024)).toFixed(2)} MB · {file.type}
                 </p>
               </div>
@@ -389,7 +389,7 @@ export function PaymentProofReupload({
           <button
             type="submit"
             disabled={!file || uploading}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xs bg-[#073b36] px-6 text-xs font-bold uppercase tracking-[.14em] text-white shadow-xs transition hover:bg-[#0e7468] disabled:opacity-50"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-xs bg-[#073b36] px-6 text-xs font-bold text-white shadow-xs transition hover:bg-[#0e7468] disabled:opacity-50"
           >
             {uploading ? (
               <>

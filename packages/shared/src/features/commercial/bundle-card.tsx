@@ -80,7 +80,7 @@ export function BundleCard({
           type="button"
           disabled={!available}
           onClick={addSet}
-          className="inline-flex min-h-12 items-center justify-center gap-2 bg-[#073b36] px-6 text-xs font-bold uppercase tracking-[.12em] text-white disabled:cursor-not-allowed disabled:opacity-45"
+          className="inline-flex min-h-12 items-center justify-center gap-2 bg-[#073b36] px-6 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-45"
         >
           {added ? <Check size={17} /> : <Layers3 size={17} />}
           {added

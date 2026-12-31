@@ -61,8 +61,6 @@ export async function GET(
       {
         error: "tracking_token_required",
         has_account: Boolean(order.user_id),
-        email: order.email ?? null,
-        phone_hint: order.phone ? order.phone.slice(-4) : null,
       },
       { status: 401 },
     );

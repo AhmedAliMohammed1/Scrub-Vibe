@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useDialogFocus } from "@/components/ui/use-dialog-focus";
 import Link from "next/link";
 import type { Route } from "next";
 import { usePathname } from "next/navigation";
@@ -8,6 +9,8 @@ import {
   ChevronRight,
   CircleHelp,
   Heart,
+  Home,
+  LayoutGrid,
   Instagram,
   LayoutDashboard,
   LogOut,
@@ -47,6 +50,9 @@ export function Header({
     setPrevPathname(pathname);
     setMobileNavOpen(false);
   }
+
+  const drawerRef = useRef<HTMLElement>(null);
+  useDialogFocus(drawerRef, mobileNavOpen);
 
   // Lock body scroll and handle Escape key
   useEffect(() => {
@@ -101,207 +107,155 @@ export function Header({
         help: "Help",
       };
 
+  const navLinks = [
+    { label: t.nav[0], href: `/${locale}/shop?category=new` },
+    { label: t.nav[1], href: `/${locale}/shop?category=women` },
+    { label: t.nav[2], href: `/${locale}/shop?category=men` },
+    { label: t.nav[3], href: `/${locale}/shop?q=lab+coat` },
+    { label: t.nav[6], href: `/${locale}/shop?sale=1` },
+  ];
+
+  // Product, bag and checkout pages show their own bottom action instead.
+  const showTabBar = !/\/(products|cart|checkout)(\/|$)/.test(pathname);
+  const tabs = [
+    { label: ar ? "الرئيسية" : "Home", href: `/${locale}`, Icon: Home, count: 0 },
+    { label: ar ? "المتجر" : "Shop", href: `/${locale}/shop`, Icon: LayoutGrid, count: 0 },
+    { label: ar ? "المفضلة" : "Saved", href: `/${locale}/wishlist`, Icon: Heart, count: wishlist.length },
+    { label: ar ? "الحقيبة" : "Bag", href: `/${locale}/cart`, Icon: ShoppingBag, count: cart },
+    { label: ar ? "حسابي" : "Account", href: `/${locale}/account`, Icon: UserRound, count: 0 },
+  ];
+
+  const iconButton =
+    "relative size-11 place-items-center rounded-full text-[var(--text-strong)] transition-colors hover:bg-[var(--brand-surface)]";
+
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[#f6f7f4]/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-3 sm:h-18 sm:px-6 lg:px-8">
-          {/* Mobile menu trigger */}
+      <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-white/75 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-1 px-2 sm:px-6 lg:px-8">
           <button
             type="button"
             onClick={() => setMobileNavOpen(true)}
-            className="grid size-11 place-items-center rounded-sm text-[var(--text-strong)] hover:bg-black/5 xl:hidden"
+            className={`grid xl:hidden ${iconButton}`}
             aria-label={labels.menu}
             aria-expanded={mobileNavOpen}
           >
             <Menu size={22} strokeWidth={1.8} aria-hidden="true" />
           </button>
 
-          {/* Desktop primary navigation */}
-          <nav
-            className="hidden items-center gap-7 xl:flex"
-            aria-label="Primary navigation"
-          >
-            {t.nav.slice(0, 4).map((item, i) => {
-              const href = (
-                i === 0
-                  ? `/${locale}/shop?category=new`
-                  : i === 1
-                    ? `/${locale}/shop?category=women`
-                    : i === 2
-                      ? `/${locale}/shop?category=men`
-                      : `/${locale}/shop?q=lab+coat`
-              ) as Route;
-              const isActive = pathname === href;
-              return (
-                <Link
-                  key={item}
-                  href={href}
-                  className={`py-2 text-[11px] font-bold uppercase tracking-[.14em] transition-colors ${
-                    isActive
-                      ? "text-[#0e7468]"
-                      : "text-[var(--text-strong)] hover:text-[#0e7468]"
-                  }`}
-                >
-                  {item}
-                </Link>
-              );
-            })}
-          </nav>
-
-          {/* Logo brand mark */}
           <Link
             href={`/${locale}`}
-            className="absolute left-1/2 inline-flex min-h-11 -translate-x-1/2 items-center whitespace-nowrap text-base font-black tracking-[-.04em] min-[360px]:text-lg sm:text-2xl"
+            className="inline-flex min-h-11 items-center whitespace-nowrap ps-1 text-lg font-black tracking-[-.04em] sm:text-xl"
             aria-label={labels.home}
+            dir="ltr"
           >
-            <span className="text-[#073b36]">SCRUB</span>
-            <span className="ms-1.5 font-light text-[#0e7468]">VIBE</span>
+            <span className="text-[var(--brand-950)]">SCRUB</span>
+            <span className="ms-1.5 font-light text-[var(--brand-700)]">VIBE</span>
           </Link>
 
-          {/* Utility actions */}
-          <div className="flex items-center gap-1 sm:gap-2">
-            {/* Search */}
+          <nav className="ms-6 hidden items-center gap-1 xl:flex" aria-label="Primary navigation">
+            {navLinks.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href as Route}
+                className="flex min-h-11 items-center rounded-full px-3.5 text-sm font-semibold text-[var(--text-strong)] transition-colors hover:bg-[var(--brand-surface)] hover:text-[var(--brand-950)]"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="ms-auto flex items-center gap-0.5 sm:gap-1">
             <Link
-              href={`/${locale}/shop#catalog-search`}
-              className="hidden size-11 place-items-center rounded-xs text-[var(--text-strong)] hover:bg-black/5 lg:grid"
-              aria-label={labels.search}
+              href={`/${locale}/track` as Route}
+              className="me-2 hidden min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-[var(--text-muted)] hover:text-[var(--brand-950)] 2xl:flex"
             >
-              <Search size={19} strokeWidth={1.8} aria-hidden="true" />
+              <Truck size={17} aria-hidden="true" />
+              {labels.track}
             </Link>
 
-            {/* Sign In / My Account Button */}
+            <Link href={`/${locale}/shop#catalog-search`} className={`grid ${iconButton}`} aria-label={labels.search}>
+              <Search size={20} strokeWidth={1.8} aria-hidden="true" />
+            </Link>
+
             <Link
               href={`/${locale}/account` as Route}
-              className="hidden min-h-11 items-center gap-1.5 rounded-xs border border-[var(--border-subtle)] bg-white px-2.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-strong)] shadow-2xs transition-all hover:border-[#0e7468] hover:text-[#0e7468] active:scale-[0.98] lg:flex"
-              aria-label={
-                viewer.isAuthenticated ? labels.account : labels.signIn
-              }
+              className="hidden min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-[var(--text-strong)] hover:bg-[var(--brand-surface)] lg:flex"
+              aria-label={viewer.isAuthenticated ? labels.account : labels.signIn}
               title={viewer.isAuthenticated ? labels.account : labels.signIn}
             >
-              <UserRound size={15} strokeWidth={2} aria-hidden="true" />
+              <UserRound size={19} strokeWidth={1.8} aria-hidden="true" />
               <span className="hidden xl:inline">
                 {viewer.isAuthenticated ? labels.account : labels.signIn}
               </span>
             </Link>
 
             {viewer.isAuthenticated && (
-              <form action={signOutAction}>
+              <form action={signOutAction} className="hidden lg:block">
                 <input type="hidden" name="locale" value={locale} />
-                <button
-                  type="submit"
-                  className="hidden size-11 items-center justify-center rounded-xs border border-[var(--border-subtle)] bg-white text-[var(--text-strong)] shadow-2xs hover:border-[#0e7468] hover:text-[#0e7468] lg:flex xl:w-auto xl:gap-1.5 xl:px-2.5"
-                  aria-label={labels.signOut}
-                  title={labels.signOut}
-                >
-                  <LogOut size={15} strokeWidth={2} aria-hidden="true" />
-                  <span className="hidden text-[10px] font-bold uppercase tracking-wider xl:inline">
-                    {labels.signOut}
-                  </span>
+                <button type="submit" className={`grid ${iconButton}`} aria-label={labels.signOut} title={labels.signOut}>
+                  <LogOut size={18} strokeWidth={1.8} aria-hidden="true" />
                 </button>
               </form>
             )}
 
-            {/* Admin Dashboard button joins the full desktop navigation. */}
             {viewer.canAccessAdmin && (
               <a
                 href={adminUrl(locale)}
-                className="hidden min-h-11 items-center gap-1.5 rounded-xs bg-[#073b36] px-2.5 text-[10px] font-bold uppercase tracking-[.12em] text-white shadow-2xs transition-all hover:bg-[#0e7468] active:scale-[0.98] xl:flex"
+                className="hidden min-h-11 items-center gap-1.5 rounded-full bg-[var(--brand-950)] px-4 text-sm font-semibold text-white hover:bg-[var(--brand-700)] lg:flex"
                 title={labels.admin}
               >
-                <LayoutDashboard size={13} strokeWidth={2} aria-hidden="true" />
-                <span>{labels.admin}</span>
+                <LayoutDashboard size={16} strokeWidth={2} aria-hidden="true" />
+                <span className="hidden 2xl:inline">{labels.admin}</span>
+                <span className="2xl:hidden">{ar ? "الإدارة" : "Admin"}</span>
               </a>
             )}
 
-            {/* Wishlist */}
-            <Link
-              href={`/${locale}/wishlist`}
-              className="relative grid size-11 place-items-center rounded-xs text-[var(--text-strong)] hover:bg-black/5"
-              aria-label={labels.wishlist}
-            >
-              <Heart size={19} strokeWidth={1.8} aria-hidden="true" />
-              {wishlist.length > 0 && (
-                <span className="counter">{wishlist.length}</span>
-              )}
+            <Link href={`/${locale}/wishlist`} className={`hidden sm:grid ${iconButton}`} aria-label={labels.wishlist}>
+              <Heart size={20} strokeWidth={1.8} aria-hidden="true" />
+              {wishlist.length > 0 && <span className="counter">{wishlist.length}</span>}
             </Link>
 
-            {/* Cart */}
-            <Link
-              href={`/${locale}/cart`}
-              className="relative grid size-11 place-items-center rounded-xs text-[var(--text-strong)] hover:bg-black/5"
-              aria-label={labels.cart}
-            >
-              <ShoppingBag size={19} strokeWidth={1.8} aria-hidden="true" />
+            <Link href={`/${locale}/cart`} className={`grid ${iconButton}`} aria-label={labels.cart}>
+              <ShoppingBag size={20} strokeWidth={1.8} aria-hidden="true" />
               {cart > 0 && <span className="counter">{cart}</span>}
             </Link>
 
-            {/* Language switch */}
             <LocaleSwitch
               locale={locale}
-              className="ms-1 hidden min-h-11 items-center rounded-xs border-s border-black/15 ps-3 text-[11px] font-bold uppercase text-[var(--text-strong)] hover:text-[#0e7468] lg:flex"
+              className="ms-1 hidden min-h-11 items-center rounded-full border border-[var(--border-subtle)] px-3.5 text-sm font-semibold text-[var(--text-strong)] hover:border-[var(--brand-700)] lg:flex"
             >
               {other === "ar" ? "العربية" : "EN"}
             </LocaleSwitch>
           </div>
         </div>
-
-        {/* Secondary desktop bar */}
-        <nav className="mx-auto hidden max-w-[1440px] items-center justify-between border-t border-black/5 px-6 py-2.5 lg:flex">
-          <div className="flex items-center gap-7">
-            {t.nav.slice(4).map((item, i) => (
-              <Link
-                key={item}
-                href={
-                  i === 0
-                    ? "https://www.instagram.com/scrubvibe_egy/"
-                    : i === 1
-                      ? `/${locale}#quality`
-                      : i === 2
-                        ? `/${locale}/shop?sale=1`
-                        : `/${locale}/shop`
-                }
-                target={i === 0 ? "_blank" : undefined}
-                rel={i === 0 ? "noreferrer" : undefined}
-                onClick={
-                  i === 0 ? () => trackStoreEvent("instagram_click") : undefined
-                }
-                className={i === 2 ? "nav-sale" : "nav-secondary"}
-              >
-                {item}
-              </Link>
-            ))}
-          </div>
-          <div className="flex items-center gap-5 text-xs">
-            <Link
-              href={`/${locale}/track` as Route}
-              className="flex items-center gap-1.5 font-semibold text-neutral-600 transition-colors hover:text-[#0e7468]"
-            >
-              <Truck size={14} />
-              <span>{labels.track}</span>
-            </Link>
-            <span className="text-neutral-300">·</span>
-            <Link
-              href={`/${locale}/help/contact` as Route}
-              className="flex items-center gap-1.5 font-semibold text-neutral-600 transition-colors hover:text-[#0e7468]"
-            >
-              <CircleHelp size={14} aria-hidden="true" />
-              <span>{labels.help}</span>
-            </Link>
-            {viewer.canAccessAdmin && (
-              <>
-                <span className="text-neutral-300">·</span>
-                <a
-                  href={adminUrl(locale)}
-                  className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-[#073b36] transition-colors hover:text-[#0e7468]"
-                >
-                  <Shield size={13} aria-hidden="true" />
-                  <span>{labels.admin}</span>
-                </a>
-              </>
-            )}
-          </div>
-        </nav>
       </header>
+
+      {showTabBar && (
+        <nav
+          aria-label={ar ? "التنقل السريع" : "Quick navigation"}
+          className="safe-bottom fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[var(--border-subtle)] bg-white/85 pt-1 backdrop-blur-xl lg:hidden"
+        >
+          {tabs.map(({ label, href, Icon, count }) => {
+            const active = pathname === href;
+            return (
+              <Link
+                key={href}
+                href={href as Route}
+                aria-current={active ? "page" : undefined}
+                className={`flex min-h-13 flex-col items-center justify-center gap-0.5 text-xs font-semibold ${
+                  active ? "text-[var(--brand-700)]" : "text-[var(--text-muted)]"
+                }`}
+              >
+                <span className="relative">
+                  <Icon size={21} strokeWidth={active ? 2.2 : 1.7} aria-hidden="true" />
+                  {count > 0 && <span className="counter">{count}</span>}
+                </span>
+                {label}
+              </Link>
+            );
+          })}
+        </nav>
+      )}
 
       {/* Mobile Drawer Overlay */}
       {mobileNavOpen && (
@@ -314,6 +268,7 @@ export function Header({
 
       {/* Mobile Drawer Content */}
       <aside
+        ref={drawerRef}
         className={`fixed inset-y-0 start-0 z-50 flex w-[85%] max-w-sm flex-col bg-white shadow-2xl transition-transform duration-300 ease-out xl:hidden ${
           mobileNavOpen
             ? "translate-x-0"
@@ -331,6 +286,7 @@ export function Header({
             href={`/${locale}`}
             onClick={() => setMobileNavOpen(false)}
             className="inline-flex min-h-11 items-center text-lg font-black tracking-[-.04em]"
+            dir="ltr"
           >
             <span className="text-[#073b36]">SCRUB</span>
             <span className="ms-1.5 font-light text-[#0e7468]">VIBE</span>
@@ -366,7 +322,7 @@ export function Header({
                         ? "تسجيل الدخول / حسابي"
                         : "Sign In / My Account"}
                   </strong>
-                  <span className="text-[10px] text-[var(--text-muted)]">
+                  <span className="text-xs text-[var(--text-muted)]">
                     {ar
                       ? "متابعة الطلبات وتفاصيل الحساب"
                       : "Orders, addresses & profile"}
@@ -384,7 +340,7 @@ export function Header({
                 <input type="hidden" name="locale" value={locale} />
                 <button
                   type="submit"
-                  className="flex min-h-11 w-full items-center gap-2.5 rounded-xs border border-[var(--border-subtle)] bg-white px-3 text-xs font-bold uppercase tracking-wider text-[var(--text-strong)] hover:border-[#0e7468] hover:text-[#0e7468]"
+                  className="flex min-h-11 w-full items-center gap-2.5 rounded-xs border border-[var(--border-subtle)] bg-white px-3 text-sm font-bold tracking-wider text-[var(--text-strong)] hover:border-[#0e7468] hover:text-[#0e7468]"
                 >
                   <LogOut size={16} aria-hidden="true" />
                   {labels.signOut}
@@ -403,11 +359,11 @@ export function Header({
                     size={16}
                     className="text-[#073b36] group-hover:text-white"
                   />
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#073b36] group-hover:text-white">
+                  <span className="text-xs font-bold tracking-wider text-[#073b36] group-hover:text-white">
                     {ar ? "لوحة الإدارة والتحكم" : "Admin Dashboard"}
                   </span>
                 </div>
-                <span className="rounded-xs bg-[#073b36]/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#073b36] group-hover:bg-white group-hover:text-[#073b36]">
+                <span className="rounded-xs bg-[#073b36]/15 px-1.5 py-0.5 text-xs font-bold tracking-wider text-[#073b36] group-hover:bg-white group-hover:text-[#073b36]">
                   {ar ? "المشرفين" : "Staff"}
                 </span>
               </a>
@@ -429,7 +385,7 @@ export function Header({
                         : `/${locale}/shop?q=lab+coat`) as Route
                 }
                 onClick={() => setMobileNavOpen(false)}
-                className="flex min-h-12 items-center border-b border-black/5 text-sm font-bold tracking-[.06em] text-[var(--text-strong)] hover:text-[#0e7468]"
+                className="flex min-h-12 items-center border-b border-black/5 text-sm font-bold text-[var(--text-strong)] hover:text-[#0e7468]"
               >
                 {item}
               </Link>
@@ -437,14 +393,14 @@ export function Header({
             <Link
               href={`/${locale}/shop?sale=1` as Route}
               onClick={() => setMobileNavOpen(false)}
-              className="flex min-h-12 items-center border-b border-black/5 text-sm font-bold tracking-[.06em] text-[#0e7468]"
+              className="flex min-h-12 items-center border-b border-black/5 text-sm font-bold text-[#0e7468]"
             >
               {t.nav[6]}
             </Link>
             <Link
               href={`/${locale}#quality` as Route}
               onClick={() => setMobileNavOpen(false)}
-              className="flex min-h-12 items-center border-b border-black/5 text-sm font-bold tracking-[.06em] text-[var(--text-strong)] hover:text-[#0e7468]"
+              className="flex min-h-12 items-center border-b border-black/5 text-sm font-bold text-[var(--text-strong)] hover:text-[#0e7468]"
             >
               {t.nav[5]}
             </Link>
@@ -455,7 +411,7 @@ export function Header({
             <Link
               href={`/${locale}/track` as Route}
               onClick={() => setMobileNavOpen(false)}
-              className="flex min-h-11 items-center gap-3 text-xs font-semibold text-[var(--text-strong)] hover:text-[#0e7468]"
+              className="flex min-h-11 items-center gap-3 text-sm font-semibold text-[var(--text-strong)] hover:text-[#0e7468]"
             >
               <Truck size={17} strokeWidth={1.8} aria-hidden="true" />
               {labels.track}
@@ -463,7 +419,7 @@ export function Header({
             <Link
               href={`/${locale}/account/returns` as Route}
               onClick={() => setMobileNavOpen(false)}
-              className="flex min-h-11 items-center gap-3 text-xs font-semibold text-[var(--text-strong)] hover:text-[#0e7468]"
+              className="flex min-h-11 items-center gap-3 text-sm font-semibold text-[var(--text-strong)] hover:text-[#0e7468]"
             >
               <Shield size={17} strokeWidth={1.8} aria-hidden="true" />
               {ar ? "الاسترجاع والاستبدال" : "Returns & Exchanges"}
@@ -471,7 +427,7 @@ export function Header({
             <Link
               href={`/${locale}/help/contact` as Route}
               onClick={() => setMobileNavOpen(false)}
-              className="flex min-h-11 items-center gap-3 text-xs font-semibold text-[var(--text-strong)] hover:text-[#0e7468]"
+              className="flex min-h-11 items-center gap-3 text-sm font-semibold text-[var(--text-strong)] hover:text-[#0e7468]"
             >
               <CircleHelp size={17} strokeWidth={1.8} aria-hidden="true" />
               {labels.help}
@@ -479,7 +435,7 @@ export function Header({
             <Link
               href={`/${locale}/shop#catalog-search` as Route}
               onClick={() => setMobileNavOpen(false)}
-              className="flex min-h-11 items-center gap-3 text-xs font-semibold text-[var(--text-strong)] hover:text-[#0e7468]"
+              className="flex min-h-11 items-center gap-3 text-sm font-semibold text-[var(--text-strong)] hover:text-[#0e7468]"
             >
               <Search size={17} strokeWidth={1.8} aria-hidden="true" />
               {labels.search}
@@ -488,7 +444,7 @@ export function Header({
               href="https://wa.me/201096733209"
               target="_blank"
               rel="noreferrer"
-              className="flex min-h-11 items-center gap-3 text-xs font-semibold text-[#073b36] hover:text-[#0e7468]"
+              className="flex min-h-11 items-center gap-3 text-sm font-semibold text-[#073b36] hover:text-[#0e7468]"
             >
               <MessageCircle size={17} strokeWidth={1.8} aria-hidden="true" />
               {labels.whatsapp}
@@ -501,7 +457,7 @@ export function Header({
                 trackStoreEvent("instagram_click");
                 setMobileNavOpen(false);
               }}
-              className="flex min-h-11 items-center gap-3 text-xs font-semibold text-[var(--text-strong)] hover:text-[#0e7468]"
+              className="flex min-h-11 items-center gap-3 text-sm font-semibold text-[var(--text-strong)] hover:text-[#0e7468]"
             >
               <Instagram size={17} strokeWidth={1.8} aria-hidden="true" />
               {t.nav[4]}
@@ -513,7 +469,7 @@ export function Header({
         <div className="border-t border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-5">
           <LocaleSwitch
             locale={locale}
-            className="flex min-h-12 w-full items-center justify-center rounded-xs border border-[var(--border-subtle)] bg-white text-xs font-bold uppercase tracking-[.14em] text-[var(--text-strong)] hover:border-[#0e7468]"
+            className="flex min-h-12 w-full items-center justify-center rounded-xs border border-[var(--border-subtle)] bg-white text-sm font-bold text-[var(--text-strong)] hover:border-[#0e7468]"
           >
             {other === "ar" ? "تغيير إلى اللغة العربية" : "Switch to English"}
           </LocaleSwitch>

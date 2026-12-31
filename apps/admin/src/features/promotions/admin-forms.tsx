@@ -376,7 +376,7 @@ export function DiscountCodeForm({
           />
         </Field>
       </div>
-      <p className="mt-4 text-[11px] leading-5 text-neutral-500">
+      <p className="mt-4 text-xs leading-5 text-neutral-500">
         {ar
           ? "الكود بدون تواريخ خاصة يتبع تواريخ الحملة. الخصم الثابت بالجنيه؛ خصم النسبة يقبل حداً أقصى اختيارياً."
           : "A code without its own dates follows its campaign schedule. Fixed values are EGP; percentage codes may have an optional EGP cap."}
@@ -445,7 +445,7 @@ function FormFooter({
       </p>
       <button
         disabled={pending}
-        className="flex h-11 min-w-36 items-center justify-center gap-2 bg-[#073b36] px-5 text-[10px] font-bold uppercase tracking-[.14em] text-white disabled:opacity-50"
+        className="flex h-11 min-w-36 items-center justify-center gap-2 bg-[#073b36] px-5 text-xs font-bold text-white disabled:opacity-50"
       >
         {pending && <Loader2 size={15} className="animate-spin" />}
         {label}

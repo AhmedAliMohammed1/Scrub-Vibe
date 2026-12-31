@@ -28,7 +28,7 @@ export function ReviewModerationForm({
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="reviewId" value={review.id} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="text-[10px] font-bold uppercase tracking-[.1em] text-neutral-700">
+        <label className="text-xs font-bold text-neutral-700">
           {ar ? "قرار المراجعة" : "Moderation decision"}
           <select
             name="status"
@@ -55,7 +55,7 @@ export function ReviewModerationForm({
         </label>
       </div>
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <label className="text-[10px] font-bold uppercase tracking-[.1em] text-neutral-700">
+        <label className="text-xs font-bold text-neutral-700">
           {ar ? "رد عام للعميل" : "Public customer response"}
           <textarea
             name="adminResponse"
@@ -69,7 +69,7 @@ export function ReviewModerationForm({
             className="mt-2 min-h-24 w-full rounded-xs border border-neutral-300 bg-white px-3 py-2.5 text-sm font-normal leading-6 normal-case outline-none focus:border-[#0e7468] focus:ring-2 focus:ring-[#0e7468]/15"
           />
         </label>
-        <label className="text-[10px] font-bold uppercase tracking-[.1em] text-neutral-700">
+        <label className="text-xs font-bold text-neutral-700">
           {ar ? "ملاحظة داخلية" : "Private moderation note"}
           <textarea
             name="moderationNote"
@@ -100,7 +100,7 @@ export function ReviewModerationForm({
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xs bg-[#073b36] px-5 text-[10px] font-bold uppercase tracking-[.12em] text-white hover:bg-[#0e7468] disabled:cursor-wait disabled:opacity-60"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xs bg-[#073b36] px-5 text-sm font-bold text-white hover:bg-[#0e7468] disabled:cursor-wait disabled:opacity-60"
         >
           {pending && (
             <LoaderCircle

@@ -23,7 +23,8 @@ export function AdminBannersManager({
   initialBanners,
   locale,
 }: AdminBannersManagerProps) {
-  const [banners] = useState<CmsBanner[]>(initialBanners);
+  // Read straight from props so the list updates after every save.
+  const banners = initialBanners;
   const [activeTab, setActiveTab] = useState<BannerType>("hero");
   const [editingBanner, setEditingBanner] = useState<CmsBanner | null>(null);
   const [isCreating, setIsCreating] = useState(false);
@@ -72,7 +73,7 @@ export function AdminBannersManager({
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
-                className={`flex items-center gap-2 rounded-md px-4 py-2.5 text-xs font-bold uppercase tracking-wider transition ${
+                className={`flex items-center gap-2 rounded-md px-4 py-2.5 text-xs font-bold tracking-wider transition ${
                   activeTab === tab
                     ? "bg-[#073b36] text-white shadow-xs"
                     : "border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50"
@@ -81,7 +82,7 @@ export function AdminBannersManager({
                 <Icon size={14} />
                 <span>{TYPE_LABELS[tab][ar ? "ar" : "en"]}</span>
                 <span
-                  className={`rounded-full px-1.5 py-0.2 text-[10px] ${
+                  className={`rounded-full px-1.5 py-0.2 text-xs ${
                     activeTab === tab
                       ? "bg-white/20 text-white"
                       : "bg-neutral-100 text-neutral-600"
@@ -99,7 +100,7 @@ export function AdminBannersManager({
             setEditingBanner(null);
             setIsCreating(true);
           }}
-          className="flex items-center justify-center gap-2 rounded-md bg-[#0e7468] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-xs hover:bg-[#0b5d53]"
+          className="flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-[#0e7468] px-5 py-2.5 text-xs font-bold tracking-wider text-white shadow-xs hover:bg-[#0b5d53]"
         >
           <Plus size={16} />
           <span>
@@ -117,7 +118,7 @@ export function AdminBannersManager({
             ? `إجمالي البانرات: ${tabBanners.length} (${liveCount} نشط ومباشر حالياً)`
             : `Total: ${tabBanners.length} (${liveCount} live on storefront)`}
         </p>
-        <p className="text-[11px]">
+        <p className="text-xs">
           {activeTab === "announcement" &&
             (ar
               ? "يظهر شريط الإعلانات أعلى كل صفحات المتجر مع دوران تلقائي."
@@ -166,7 +167,7 @@ export function AdminBannersManager({
               setEditingBanner(null);
               setIsCreating(true);
             }}
-            className="mt-5 flex items-center gap-2 rounded-md bg-[#073b36] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#062f2b]"
+            className="mt-5 flex items-center gap-2 rounded-md bg-[#073b36] px-4 py-2 text-xs font-bold tracking-wider text-white hover:bg-[#062f2b]"
           >
             <Plus size={14} />
             <span>

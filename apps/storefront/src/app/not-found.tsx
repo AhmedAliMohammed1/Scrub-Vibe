@@ -12,7 +12,7 @@ export default async function NotFound() {
         </h1>
         <Link
           href={ar ? "/ar" : "/en"}
-          className="mt-8 inline-flex min-h-11 items-center border-b border-current pb-1 text-xs font-bold uppercase tracking-[.15em]"
+          className="mt-8 inline-flex min-h-11 items-center border-b border-current pb-1 text-sm font-bold"
         >
           {ar ? "العودة للرئيسية" : "Return home"}
         </Link>

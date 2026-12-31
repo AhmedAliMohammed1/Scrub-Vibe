@@ -640,6 +640,8 @@ export function CheckoutForm({
 
   async function placeOrder(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // React clears currentTarget after the first await, so keep the form now.
+    const formElement = event.currentTarget;
     const normalizedCustomerName = normalizeCustomerName(customerName);
     if (!isReliableCustomerName(normalizedCustomerName)) {
       setCustomerName(normalizedCustomerName);
@@ -717,7 +719,7 @@ export function CheckoutForm({
     }
     setBusy("order");
     setError("");
-    const form = new FormData(event.currentTarget);
+    const form = new FormData(formElement);
     const effectiveStreet =
       addressMode === "quick"
         ? plainAddress.trim()
@@ -792,6 +794,7 @@ export function CheckoutForm({
       showResponseError(result);
       return;
     }
+    let accountFailed = false;
     if (
       wantAccount &&
       !isAuthenticated &&
@@ -802,15 +805,16 @@ export function CheckoutForm({
     ) {
       try {
         if (effectiveAccountEmailExists) {
-          await claimOrderWithPasswordAction({
+          const claim = await claimOrderWithPasswordAction({
             orderNumber: result.orderNumber,
             trackingToken: result.trackingToken,
             email: email.trim(),
             password: accountPassword,
             locale,
           });
+          accountFailed = !claim.success;
         } else {
-          await createAccountAndClaimOrderAction({
+          const claim = await createAccountAndClaimOrderAction({
             orderNumber: result.orderNumber,
             trackingToken: result.trackingToken,
             email: email.trim(),
@@ -819,8 +823,10 @@ export function CheckoutForm({
             phone: phone.trim(),
             locale,
           });
+          accountFailed = !claim.success;
         }
       } catch (claimErr) {
+        accountFailed = true;
         console.warn(
           "[checkout] Account registration/linking failed non-fatally",
           claimErr,
@@ -873,7 +879,7 @@ export function CheckoutForm({
     if (result.paymentUrl) window.location.assign(result.paymentUrl);
     else
       router.push(
-        `/${locale}/track/${result.orderNumber}?token=${encodeURIComponent(result.trackingToken)}` as Route,
+        `/${locale}/track/${result.orderNumber}?token=${encodeURIComponent(result.trackingToken)}${accountFailed ? "&account=failed" : ""}` as Route,
       );
   }
 
@@ -886,7 +892,7 @@ export function CheckoutForm({
         </h1>
         <Link
           href={`/${locale}/shop`}
-          className="mt-8 inline-block bg-[#073b36] px-7 py-4 text-xs font-bold uppercase tracking-[.14em] text-white"
+          className="mt-8 inline-block bg-[#073b36] px-7 py-4 text-xs font-bold text-white"
         >
           {ar ? "تسوق الآن" : "Shop now"}
         </Link>
@@ -1033,7 +1039,7 @@ export function CheckoutForm({
                 />
                 <span
                   id="customerName-hint"
-                  className="text-[11px] font-medium leading-4 text-[var(--text-muted)]"
+                  className="text-xs font-medium leading-4 text-[var(--text-muted)]"
                 >
                   {ar
                     ? "اكتب الاسم الأول واسم العائلة كما سيظهران في بيانات التوصيل."
@@ -1044,7 +1050,7 @@ export function CheckoutForm({
                     <span
                       id="customerName-error"
                       role="alert"
-                      className="text-[11px] font-semibold leading-4 text-red-700"
+                      className="text-xs font-semibold leading-4 text-red-700"
                     >
                       {copy.invalid_customerName[ar ? 1 : 0]}
                     </span>
@@ -1085,7 +1091,7 @@ export function CheckoutForm({
                         type="button"
                         onClick={requestOtp}
                         disabled={Boolean(busy) || Boolean(verificationToken)}
-                        className="min-w-32 rounded-xs bg-[#0e7468] px-4 text-[10px] font-bold uppercase tracking-[.1em] text-white disabled:opacity-50"
+                        className="min-w-32 rounded-xs bg-[#0e7468] px-4 text-xs font-bold text-white disabled:opacity-50"
                       >
                         {busy === "otp" ? (
                           <Loader2 className="mx-auto animate-spin" size={16} />
@@ -1118,7 +1124,7 @@ export function CheckoutForm({
                       type="button"
                       onClick={verifyOtp}
                       disabled={busy === "verify" || otp.length < 4}
-                      className="min-w-32 rounded-xs border border-[#0e7468] px-4 text-[10px] font-bold uppercase tracking-[.1em] text-[#073b36] disabled:opacity-50"
+                      className="min-w-32 rounded-xs border border-[#0e7468] px-4 text-xs font-bold text-[#073b36] disabled:opacity-50"
                     >
                       {busy === "verify" ? (
                         <Loader2 className="mx-auto animate-spin" size={16} />
@@ -1161,7 +1167,7 @@ export function CheckoutForm({
                           ? "حفظ بياناتي وإنشاء حساب لمتابعة طلباتي القادمة"
                           : "Save my details & create an account for future orders"}
                       </span>
-                      <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+                      <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                         {ar
                           ? "سيتم ربط هذا الطلب بحسابك فوراً وحفظ عنوانك للتوصيل السريع."
                           : "This order will be instantly linked to your account and your address saved."}
@@ -1191,14 +1197,14 @@ export function CheckoutForm({
                               ? "لديك حساب بالفعل بهذا البريد الإلكتروني!"
                               : "An account already exists with this email!"}
                           </p>
-                          <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
                             {ar
                               ? "أدخل كلمة المرور الخاصة بك للتحقق وربط الطلب بحسابك تلقائياً."
                               : "Enter your password to verify and link this order to your account automatically."}
                           </p>
                         </div>
                       ) : (
-                        <div className="text-[11px] text-[var(--text-muted)]">
+                        <div className="text-xs text-[var(--text-muted)]">
                           {ar
                             ? "أنشئ كلمة مرور (٨ أحرف على الأقل) لحسابك الجديد لحفظ بياناتك."
                             : "Create a password (min 8 characters) to save your details for future orders."}
@@ -1206,7 +1212,7 @@ export function CheckoutForm({
                       )}
 
                       <div>
-                        <label className="grid gap-1 text-[11px] font-bold text-[var(--text-muted)]">
+                        <label className="grid gap-1 text-xs font-bold text-[var(--text-muted)]">
                           {effectiveAccountEmailExists
                             ? ar
                               ? "كلمة المرور الخاصة بحسابك"
@@ -1381,10 +1387,10 @@ export function CheckoutForm({
               <div className="sm:col-span-2">
                 <div className="rounded-xs border border-[var(--border-subtle)] bg-[var(--surface-canvas)] p-3.5">
                   <div className="mb-2.5 flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-[.14em] text-[var(--text-muted)]">
+                    <span className="text-xs font-bold text-[var(--text-muted)]">
                       {ar ? "طريقة كتابة العنوان" : "Address Format Preference"}
                     </span>
-                    <span className="text-[11px] text-[var(--text-muted)]">
+                    <span className="text-xs text-[var(--text-muted)]">
                       {ar ? "اختر ما يناسبك" : "Select preferred format"}
                     </span>
                   </div>
@@ -1449,7 +1455,7 @@ export function CheckoutForm({
                           : "Full address details (single field)"}
                       </span>
                       <span
-                        className={`text-[10px] font-mono ${
+                        className={`text-xs font-mono ${
                           plainAddress.length > 280
                             ? "font-bold text-[var(--color-accent)]"
                             : "text-[var(--text-muted)]"
@@ -1473,7 +1479,7 @@ export function CheckoutForm({
                       }
                     />
                   </label>
-                  <p className="mt-2 text-[11px] leading-normal text-[var(--text-muted)]">
+                  <p className="mt-2 text-xs leading-normal text-[var(--text-muted)]">
                     {ar
                       ? "💡 يمكنك كتابة أو لصق عنوانك بالكامل في هذا الحقل بكل سهولة دون الحاجة لتعبئة خانات متعددة."
                       : "💡 You can type or paste your complete address here at once without needing to fill multiple separate fields."}
@@ -1620,7 +1626,7 @@ export function CheckoutForm({
                     ? `المتبقي عند الاستلام: ${formatMoney(Math.max(0, (shippingQuote?.totalMinor ?? pricingSubtotal) - codDeposit), locale)}`
                     : `Balance due on delivery: ${formatMoney(Math.max(0, (shippingQuote?.totalMinor ?? pricingSubtotal) - codDeposit), locale)}`}
                 </p>
-                <p className="mt-4 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                <p className="mt-4 text-xs font-bold tracking-wider text-[var(--text-muted)]">
                   {ar ? "طريقة دفع المقدم" : "Deposit payment method"}
                 </p>
                 <div className="mt-2 grid grid-cols-2 gap-2">
@@ -1714,7 +1720,7 @@ export function CheckoutForm({
                   <strong className="line-clamp-1 text-xs font-semibold text-[var(--text-strong)]">
                     {line.title[locale]}
                   </strong>
-                  <p className="mt-1 text-[10px] text-[var(--text-muted)]">
+                  <p className="mt-1 text-xs text-[var(--text-muted)]">
                     {line.colourName[locale]} · {line.size} · ×{line.quantity}
                   </p>
                 </div>
@@ -1729,7 +1735,7 @@ export function CheckoutForm({
           <div className="mt-5 border-t border-[var(--border-subtle)] pt-5">
             <label
               htmlFor="discount-code"
-              className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.14em] text-[var(--text-muted)]"
+              className="flex items-center gap-2 text-xs font-bold text-[var(--text-muted)]"
             >
               <BadgePercent size={15} />
               {ar ? "كود الخصم" : "Discount code"}
@@ -1750,7 +1756,7 @@ export function CheckoutForm({
                 <button
                   type="button"
                   onClick={removeDiscount}
-                  className="flex h-11 items-center gap-1.5 rounded-xs border border-[var(--border-subtle)] px-3 text-[10px] font-bold uppercase text-[var(--text-muted)] hover:text-[#a5472f]"
+                  className="flex h-11 items-center gap-1.5 rounded-xs border border-[var(--border-subtle)] px-3 text-xs font-bold text-[var(--text-muted)] hover:text-[#a5472f]"
                 >
                   <X size={14} />
                   {ar ? "إزالة" : "Remove"}
@@ -1760,7 +1766,7 @@ export function CheckoutForm({
                   type="button"
                   onClick={applyDiscount}
                   disabled={discountBusy || !discountInput.trim()}
-                  className="flex h-11 min-w-24 items-center justify-center rounded-xs bg-[#073b36] px-4 text-[10px] font-bold uppercase tracking-[.1em] text-white hover:bg-[#0e7468] disabled:opacity-50"
+                  className="flex h-11 min-w-24 items-center justify-center rounded-xs bg-[#073b36] px-4 text-xs font-bold text-white hover:bg-[#0e7468] disabled:opacity-50"
                 >
                   {discountBusy ? (
                     <Loader2 size={15} className="animate-spin" />
@@ -1877,7 +1883,7 @@ export function CheckoutForm({
             </div>
           </dl>
 
-          <label className="mt-5 flex items-start gap-2.5 text-[11px] leading-relaxed text-[var(--text-muted)]">
+          <label className="mt-5 flex items-start gap-2.5 text-xs leading-relaxed text-[var(--text-muted)]">
             <input
               type="checkbox"
               required
@@ -1909,7 +1915,7 @@ export function CheckoutForm({
               !cityCode ||
               (paymentMethod === "cod" && !codAvailable)
             }
-            className="mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-xs bg-[#073b36] text-xs font-bold uppercase tracking-[.14em] text-white shadow-xs transition hover:bg-[#0e7468] disabled:cursor-not-allowed disabled:opacity-50"
+            className="mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-xs bg-[#073b36] text-xs font-bold text-white shadow-xs transition hover:bg-[#0e7468] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy === "order" ? (
               <Loader2 className="animate-spin" size={17} />
@@ -1918,7 +1924,7 @@ export function CheckoutForm({
             )}
             {ar ? "تأكيد الطلب الآن" : "Place secure order"}
           </button>
-          <p className="mt-3 text-center text-[10px] text-[var(--text-muted)]">
+          <p className="mt-3 text-center text-xs text-[var(--text-muted)]">
             {ar
               ? "مدفوعات محمية ومراجعة يدوياً لضمان سلامة كل طلب."
               : "All transactions are secured and verified."}

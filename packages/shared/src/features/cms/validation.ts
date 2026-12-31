@@ -6,14 +6,9 @@ import { BANNER_TYPES } from "./types";
 export const bannerInputSchema = z
   .object({
     type: z.enum(BANNER_TYPES),
-    titleEn: z
-      .string()
-      .min(1, "English title is required")
-      .max(200, "Title too long"),
-    titleAr: z
-      .string()
-      .min(1, "Arabic title is required")
-      .max(200, "Title too long"),
+    // Empty is allowed for the hero (photo only); checked per type below.
+    titleEn: z.string().max(200, "Title too long").nullish().transform((v) => v ?? ""),
+    titleAr: z.string().max(200, "Title too long").nullish().transform((v) => v ?? ""),
     subtitleEn: z.string().max(200).nullish(),
     subtitleAr: z.string().max(200).nullish(),
     bodyEn: z.string().max(1000).nullish(),
@@ -63,6 +58,14 @@ export const bannerInputSchema = z
       .datetime({ offset: true })
       .nullish()
       .or(z.literal("")),
+  })
+  .refine((data) => data.type === "hero" || data.titleEn.length > 0, {
+    message: "English title is required",
+    path: ["titleEn"],
+  })
+  .refine((data) => data.type === "hero" || data.titleAr.length > 0, {
+    message: "Arabic title is required",
+    path: ["titleAr"],
   })
   .refine(
     (data) => {

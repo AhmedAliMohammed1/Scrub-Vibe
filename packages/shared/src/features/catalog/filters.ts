@@ -115,6 +115,17 @@ function matchesPrice(price: number, band?: CatalogPrice) {
   return price > 90000;
 }
 
+function matchesVariant(product: Product, filters: CatalogFilters) {
+  if (!filters.colors.length)
+    return !filters.sizes.length || filters.sizes.some((size) => product.sizes.includes(size));
+  return product.colors.some(
+    (colour) =>
+      filters.colors.includes(colour.code) &&
+      (!filters.inStockOnly || colour.inStock) &&
+      (!filters.sizes.length || filters.sizes.some((size) => colour.sizes.includes(size))),
+  );
+}
+
 export function filterCatalog(
   products: Product[],
   filters: CatalogFilters,
@@ -135,12 +146,7 @@ export function filterCatalog(
     return (
       (!query || searchable.includes(query)) &&
       matchesCategory(product, filters.category) &&
-      (!filters.sizes.length ||
-        filters.sizes.some((size) => product.sizes.includes(size))) &&
-      (!filters.colors.length ||
-        product.colors.some((colour) =>
-          filters.colors.includes(colour.code),
-        )) &&
+      matchesVariant(product, filters) &&
       matchesPrice(product.price, filters.price) &&
       (!filters.saleOnly || Boolean(product.compareAt)) &&
       (!filters.inStockOnly || product.inStock)

@@ -222,7 +222,7 @@ export function ProductForm({
             <div>
               <p className="font-semibold">{state.message}</p>
               {state.status === "error" && state.fieldErrors && Object.keys(state.fieldErrors).length > 0 && (
-                <ul className="mt-2 list-disc ps-5 text-[11px] space-y-1 text-red-800">
+                <ul className="mt-2 list-disc ps-5 text-xs space-y-1 text-red-800">
                   {Object.entries(state.fieldErrors).flatMap(([field, errors]) =>
                     (errors ?? []).map((err, errIdx) => (
                       <li key={`${field}-${errIdx}`}>
@@ -426,7 +426,7 @@ export function ProductForm({
         <fieldset className="border border-black/10 bg-[#f8faf9] p-4 md:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <legend className="text-[10px] font-bold uppercase tracking-[.14em] text-neutral-600">
+              <legend className="text-xs font-bold text-neutral-600">
                 {ar ? "ألوان المنتج" : "Product colours"}
               </legend>
               <p className="mt-1 text-xs text-neutral-500">
@@ -443,7 +443,7 @@ export function ProductForm({
                   { code: "", en: "", ar: "", hex: "#0e7468" },
                 ])
               }
-              className="inline-flex h-9 items-center gap-2 border border-black/20 bg-white px-3 text-[10px] font-bold uppercase"
+              className="inline-flex h-9 items-center gap-2 border border-black/20 bg-white px-3 text-xs font-bold"
             >
               <Plus size={14} /> {ar ? "أضف لوناً" : "Add colour"}
             </button>
@@ -460,7 +460,7 @@ export function ProductForm({
                   type="button"
                   disabled={selected}
                   onClick={() => setColours((items) => [...items, colour])}
-                  className="flex items-center gap-2 border border-black/15 bg-white px-3 py-2 text-[10px] disabled:opacity-40"
+                  className="flex items-center gap-2 border border-black/15 bg-white px-3 py-2 text-xs disabled:opacity-40"
                 >
                   <span
                     className="size-3 rounded-full border border-black/15"
@@ -557,7 +557,7 @@ export function ProductForm({
             ))}
           </div>
           {errorFor("colours") && (
-            <p className="mt-3 text-[11px] text-red-700">
+            <p className="mt-3 text-xs text-red-700">
               {errorFor("colours")}
             </p>
           )}
@@ -644,7 +644,7 @@ export function ProductForm({
                         className="object-cover object-top"
                       />
                       {assignedColour ? (
-                        <div className="absolute top-2 left-2 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-neutral-800 shadow-xs">
+                        <div className="absolute top-2 left-2 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-neutral-800 shadow-xs">
                           <span
                             className="size-2.5 rounded-full border border-black/20"
                             style={{ backgroundColor: assignedColour.hex }}
@@ -654,7 +654,7 @@ export function ProductForm({
                           </span>
                         </div>
                       ) : (
-                        <div className="absolute top-2 left-2 rounded-full bg-neutral-900/80 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-xs">
+                        <div className="absolute top-2 left-2 rounded-full bg-neutral-900/80 px-2.5 py-1 text-xs font-bold tracking-wider text-white shadow-xs">
                           {ar ? "كافة الألوان" : "All Colours"}
                         </div>
                       )}
@@ -673,7 +673,7 @@ export function ProductForm({
                     </div>
 
                     <div className="mt-2.5 space-y-1.5">
-                      <label className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                      <label className="text-xs font-bold tracking-wider text-neutral-500">
                         {ar ? "اللون المخصص" : "Assigned Colour"}
                       </label>
                       <select
@@ -733,7 +733,7 @@ export function ProductForm({
                   </div>
 
                   <div className="mt-2.5 space-y-1.5">
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                    <label className="text-xs font-bold tracking-wider text-neutral-500">
                       {ar ? "اللون المخصص" : "Assigned Colour"}
                     </label>
                     <select
@@ -769,7 +769,7 @@ export function ProductForm({
           {/* Upload and URL Controls */}
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <div className="border border-black/10 bg-white p-3.5">
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-600 mb-1.5">
+              <label className="block text-xs font-bold tracking-wider text-neutral-600 mb-1.5">
                 {ar ? "١. اختر اللون المراد الرفع له:" : "1. Select Colour:"}
               </label>
               <select
@@ -789,7 +789,7 @@ export function ProductForm({
                 ))}
               </select>
 
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-600 mb-1.5">
+              <label className="block text-xs font-bold tracking-wider text-neutral-600 mb-1.5">
                 {ar ? "٢. اختر ملفات الصور:" : "2. Choose Images:"}
               </label>
               <label className="flex h-10 cursor-pointer items-center justify-center gap-2 border border-[#0e7468] bg-[#0e7468]/5 px-3 text-xs font-bold text-[#0e7468] hover:bg-[#0e7468]/10 transition">
@@ -806,7 +806,7 @@ export function ProductForm({
             </div>
 
             <div className="border border-black/10 bg-white p-3.5">
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-600 mb-1.5">
+              <label className="block text-xs font-bold tracking-wider text-neutral-600 mb-1.5">
                 {ar
                   ? "أو أضف رابط صورة خارجي (URL):"
                   : "Or Add External Image URL:"}
@@ -881,7 +881,7 @@ export function ProductForm({
           />
         </fieldset>
 
-        <button className="flex h-13 items-center justify-center gap-2 bg-[#073b36] px-6 text-xs font-bold uppercase tracking-[.15em] text-white disabled:opacity-60">
+        <button className="flex h-13 items-center justify-center gap-2 bg-[#073b36] px-6 text-xs font-bold text-white disabled:opacity-60">
           {pending ? (
             <LoaderCircle className="animate-spin" size={17} />
           ) : (
@@ -912,7 +912,7 @@ function Label({
   children: React.ReactNode;
 }) {
   return (
-    <label className="block text-[10px] font-bold uppercase tracking-[.14em] text-neutral-600">
+    <label className="block text-xs font-bold text-neutral-600">
       <span>{text}</span>
       {hint && (
         <span className="ms-2 normal-case tracking-normal text-neutral-400">
@@ -921,7 +921,7 @@ function Label({
       )}
       {children}
       {error && (
-        <span className="mt-1 block text-[11px] normal-case tracking-normal text-red-700">
+        <span className="mt-1 block text-xs normal-case tracking-normal text-red-700">
           {error}
         </span>
       )}

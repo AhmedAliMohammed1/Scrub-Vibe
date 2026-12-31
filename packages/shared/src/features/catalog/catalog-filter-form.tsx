@@ -1,6 +1,6 @@
 import Form from "next/form";
 import Link from "next/link";
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowRight, Search, SlidersHorizontal, X } from "lucide-react";
 import type { Locale } from "../../lib/i18n";
 import { catalogCollections, type CatalogFilters } from "./filters";
 import type { Product, ProductColour } from "./types";
@@ -115,191 +115,128 @@ export function CatalogFilterForm({
     filters.colors.length +
     Number(filters.saleOnly) +
     Number(filters.inStockOnly) +
-    Number(Boolean(filters.category || filters.price || filters.query));
+    Number(Boolean(filters.category || filters.price));
 
   return (
-    <details id="catalog-search" className="group py-4">
-      <summary className="flex min-h-12 list-none items-center justify-between gap-3 rounded-xs border border-[var(--border-subtle)] bg-white px-5 text-xs font-bold uppercase tracking-[.14em] text-[var(--text-strong)] marker:hidden hover:border-[#0e7468] sm:w-fit">
-        <span className="flex items-center gap-2.5">
-          <SlidersHorizontal size={16} strokeWidth={1.8} aria-hidden="true" />
-          {t.filter}
-        </span>
-        {activeCount > 0 && (
-          <span className="grid size-5 place-items-center rounded-full bg-[#0e7468] text-[10px] font-bold text-white">
-            {activeCount}
-          </span>
-        )}
-      </summary>
-
-      <Form
-        action={`/${locale}/shop`}
-        className="mt-4 space-y-6 rounded-xs border border-[var(--border-subtle)] bg-white p-5 shadow-xs sm:p-7"
-      >
-        {/* Search input */}
-        <label className="block max-w-2xl text-[11px] font-bold uppercase tracking-[.14em] text-[var(--text-muted)]">
-          {t.search}
-          <span className="mt-2 flex h-12 items-center rounded-xs border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-4 focus-within:border-[#0e7468] focus-within:bg-white">
-            <Search size={17} className="text-[var(--text-muted)]" aria-hidden="true" />
-            <input
-              name="q"
-              type="search"
-              defaultValue={filters.query}
-              maxLength={80}
-              placeholder={t.searchPlaceholder}
-              className="h-full min-w-0 flex-1 bg-transparent px-3 text-sm font-normal text-[var(--text-strong)] outline-none placeholder:text-neutral-400"
-            />
-          </span>
-        </label>
-
-        {/* Filter controls grid */}
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
-          {/* Category */}
-          <label className="text-[11px] font-bold uppercase tracking-[.14em] text-[var(--text-muted)]">
-            {t.audience}
-            <select
-              name="category"
-              defaultValue={filters.category ?? ""}
-              className="mt-2 h-11 w-full rounded-xs border border-[var(--border-subtle)] bg-white px-3 text-xs font-normal text-[var(--text-strong)] outline-none focus:border-[#0e7468]"
-            >
-              <option value="">{t.all}</option>
-              <option value="new">{t.new}</option>
-              <option value="women">{t.women}</option>
-              <option value="men">{t.men}</option>
-              <option value="unisex">{t.unisex}</option>
-              {collections.map(([slug, name]) => (
-                <option key={slug} value={slug}>
-                  {name[locale]}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          {/* Sizes */}
-          <fieldset>
-            <legend className="text-[11px] font-bold uppercase tracking-[.14em] text-[var(--text-muted)]">
-              {t.size}
-            </legend>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {sizes.map((size) => (
-                <label key={size} className="cursor-pointer">
-                  <input
-                    className="peer sr-only"
-                    type="checkbox"
-                    name="size"
-                    value={size}
-                    defaultChecked={filters.sizes.includes(size)}
-                  />
-                  <span className="grid size-10 place-items-center rounded-xs border border-[var(--border-subtle)] bg-[var(--surface-canvas)] text-xs font-bold text-[var(--text-strong)] peer-checked:border-[#073b36] peer-checked:bg-[#073b36] peer-checked:text-white">
-                    {size}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
-          {/* Colors */}
-          <fieldset>
-            <legend className="text-[11px] font-bold uppercase tracking-[.14em] text-[var(--text-muted)]">
-              {t.color}
-            </legend>
-            <div className="mt-2 max-h-40 space-y-2 overflow-y-auto pe-1">
-              {colors.map((colour) => (
-                <label
-                  key={colour.code}
-                  className="flex cursor-pointer items-center gap-2.5 text-xs text-[var(--text-strong)] hover:text-[#0e7468]"
-                >
-                  <input
-                    type="checkbox"
-                    name="color"
-                    value={colour.code}
-                    defaultChecked={filters.colors.includes(colour.code)}
-                    className="rounded-xs accent-[#0e7468]"
-                  />
-                  <span
-                    className="size-3.5 rounded-full border border-black/20"
-                    style={{ backgroundColor: colour.swatch }}
-                  />
-                  <span>{colour.name[locale]}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
-          {/* Price Range */}
-          <label className="text-[11px] font-bold uppercase tracking-[.14em] text-[var(--text-muted)]">
-            {t.price}
-            <select
-              name="price"
-              defaultValue={filters.price ?? ""}
-              className="mt-2 h-11 w-full rounded-xs border border-[var(--border-subtle)] bg-white px-3 text-xs font-normal text-[var(--text-strong)] outline-none focus:border-[#0e7468]"
-            >
-              <option value="">{t.anyPrice}</option>
-              <option value="under-700">{t.under}</option>
-              <option value="700-900">{t.middle}</option>
-              <option value="over-900">{t.over}</option>
-            </select>
-          </label>
-
-          {/* Sort & Availability */}
-          <div className="space-y-4">
-            <label className="block text-[11px] font-bold uppercase tracking-[.14em] text-[var(--text-muted)]">
-              {t.sort}
-              <select
-                name="sort"
-                defaultValue={filters.sort}
-                className="mt-2 h-11 w-full rounded-xs border border-[var(--border-subtle)] bg-white px-3 text-xs font-normal text-[var(--text-strong)] outline-none focus:border-[#0e7468]"
-              >
-                <option value="featured">{t.featured}</option>
-                <option value="price-asc">{t.lowHigh}</option>
-                <option value="price-desc">{t.highLow}</option>
-                <option value="name">{t.name}</option>
-              </select>
-            </label>
-            <fieldset>
-              <legend className="sr-only">{t.availability}</legend>
-              <div className="space-y-2 pt-1 text-xs text-[var(--text-strong)]">
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    name="sale"
-                    value="1"
-                    defaultChecked={filters.saleOnly}
-                    className="rounded-xs accent-[#0e7468]"
-                  />
-                  <span>{t.sale}</span>
-                </label>
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    name="stock"
-                    value="1"
-                    defaultChecked={filters.inStockOnly}
-                    className="rounded-xs accent-[#0e7468]"
-                  />
-                  <span>{t.stock}</span>
-                </label>
-              </div>
-            </fieldset>
-          </div>
-        </div>
-
-        {/* Action buttons */}
-        <div className="flex flex-wrap items-center gap-4 border-t border-[var(--border-subtle)] pt-5">
-          <button
-            type="submit"
-            className="inline-flex min-h-11 items-center justify-center rounded-xs bg-[#073b36] px-8 text-xs font-bold uppercase tracking-[.14em] text-white shadow-xs hover:bg-[#0e7468]"
-          >
-            {t.apply}
+    <div id="catalog-search" className="scroll-mt-20">
+      <Form action={`/${locale}/shop`} className="flex flex-wrap items-start gap-2">
+        {/* Search is always visible; filters open underneath. */}
+        <div className="flex h-12 min-w-0 flex-1 items-center rounded-full border border-[var(--border-control)] bg-white ps-4 focus-within:border-[var(--brand-700)] focus-within:ring-2 focus-within:ring-[var(--brand-700)]/25">
+          <Search size={18} className="shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+          <input
+            name="q"
+            type="search"
+            defaultValue={filters.query}
+            maxLength={80}
+            aria-label={t.search}
+            placeholder={t.searchPlaceholder}
+            className="h-full min-w-0 flex-1 bg-transparent px-3 text-base outline-none md:text-sm"
+          />
+          <button type="submit" className="me-1 grid size-10 shrink-0 place-items-center rounded-full bg-[var(--brand-950)] text-white" aria-label={t.search}>
+            <ArrowRight size={18} className="rtl:rotate-180" aria-hidden="true" />
           </button>
-          <Link
-            href={`/${locale}/shop`}
-            className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[#a5472f]"
-          >
-            <X size={15} aria-hidden="true" />
-            {t.reset}
-          </Link>
         </div>
+
+        <details className="group shrink-0 open:basis-full">
+          <summary className="flex h-12 cursor-pointer list-none items-center justify-center gap-2 rounded-full border border-[var(--border-control)] bg-white px-4 text-sm font-bold marker:hidden hover:border-[var(--brand-700)] group-open:bg-[var(--brand-surface)] sm:w-fit">
+            <SlidersHorizontal size={17} strokeWidth={1.8} aria-hidden="true" />
+            <span className="max-sm:sr-only max-sm:group-open:not-sr-only">{t.filter}</span>
+            {activeCount > 0 && (
+              <span className="grid size-5 place-items-center rounded-full bg-[var(--brand-700)] text-xs font-bold text-white">
+                {activeCount}
+              </span>
+            )}
+          </summary>
+
+          <div className="mt-2 rounded-2xl border border-[var(--border-subtle)] bg-white p-4 shadow-[var(--shadow-card)] sm:p-6">
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              <label className="block text-sm font-bold text-[var(--text-strong)]">
+                {t.sort}
+                <select name="sort" defaultValue={filters.sort} className="mt-2 h-12 w-full rounded-xs border border-[var(--border-control)] bg-white px-3 text-base font-normal md:text-sm">
+                  <option value="featured">{t.featured}</option>
+                  <option value="price-asc">{t.lowHigh}</option>
+                  <option value="price-desc">{t.highLow}</option>
+                  <option value="name">{t.name}</option>
+                </select>
+              </label>
+              <label className="block text-sm font-bold text-[var(--text-strong)]">
+                {t.audience}
+                <select name="category" defaultValue={filters.category ?? ""} className="mt-2 h-12 w-full rounded-xs border border-[var(--border-control)] bg-white px-3 text-base font-normal md:text-sm">
+                  <option value="">{t.all}</option>
+                  <option value="new">{t.new}</option>
+                  <option value="women">{t.women}</option>
+                  <option value="men">{t.men}</option>
+                  <option value="unisex">{t.unisex}</option>
+                  {collections.map(([slug, name]) => (
+                    <option key={slug} value={slug}>
+                      {name[locale]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-sm font-bold text-[var(--text-strong)]">
+                {t.price}
+                <select name="price" defaultValue={filters.price ?? ""} className="mt-2 h-12 w-full rounded-xs border border-[var(--border-control)] bg-white px-3 text-base font-normal md:text-sm">
+                  <option value="">{t.anyPrice}</option>
+                  <option value="under-700">{t.under}</option>
+                  <option value="700-900">{t.middle}</option>
+                  <option value="over-900">{t.over}</option>
+                </select>
+              </label>
+              <fieldset>
+                <legend className="sr-only">{t.availability}</legend>
+                <div className="grid text-sm">
+                  <label className="flex min-h-11 items-center gap-3">
+                    <input type="checkbox" name="sale" value="1" defaultChecked={filters.saleOnly} className="size-5 accent-[var(--brand-700)]" />
+                    <span>{t.sale}</span>
+                  </label>
+                  <label className="flex min-h-11 items-center gap-3">
+                    <input type="checkbox" name="stock" value="1" defaultChecked={filters.inStockOnly} className="size-5 accent-[var(--brand-700)]" />
+                    <span>{t.stock}</span>
+                  </label>
+                </div>
+              </fieldset>
+              <fieldset className="sm:col-span-2">
+                <legend className="text-sm font-bold text-[var(--text-strong)]">{t.size}</legend>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {sizes.map((size) => (
+                    <label key={size} className="cursor-pointer">
+                      <input className="peer sr-only" type="checkbox" name="size" value={size} defaultChecked={filters.sizes.includes(size)} />
+                      <span className="grid h-11 min-w-12 place-items-center rounded-xs border border-[var(--border-control)] px-2 text-sm font-bold peer-checked:border-[var(--brand-950)] peer-checked:bg-[var(--brand-950)] peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--brand-700)] peer-focus-visible:ring-offset-2">
+                        <bdi>{size}</bdi>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <fieldset className="sm:col-span-2">
+                <legend className="text-sm font-bold text-[var(--text-strong)]">{t.color}</legend>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {colors.map((colour) => (
+                    <label key={colour.code} className="cursor-pointer">
+                      <input className="peer sr-only" type="checkbox" name="color" value={colour.code} defaultChecked={filters.colors.includes(colour.code)} />
+                      <span className="flex min-h-11 items-center gap-2 rounded-full border border-[var(--border-subtle)] px-3 text-sm peer-checked:border-[var(--brand-950)] peer-checked:bg-[var(--brand-100)] peer-checked:font-bold peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--brand-700)] peer-focus-visible:ring-offset-2">
+                        <span aria-hidden="true" className="size-4 rounded-full border border-black/25" style={{ backgroundColor: colour.swatch }} />
+                        {colour.name[locale]}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-[var(--border-subtle)] pt-4">
+              <button type="submit" className="min-h-12 flex-1 rounded-full bg-[var(--brand-950)] px-8 text-base font-bold text-white hover:bg-[var(--brand-700)] sm:flex-none">
+                {t.apply}
+              </button>
+              <Link href={`/${locale}/shop`} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[var(--text-muted)] hover:text-[var(--accent-warm)]">
+                <X size={16} aria-hidden="true" />
+                {t.reset}
+              </Link>
+            </div>
+          </div>
+        </details>
       </Form>
-    </details>
+    </div>
   );
 }
