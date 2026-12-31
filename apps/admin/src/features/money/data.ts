@@ -1,0 +1,45 @@
+import "server-only";
+import { requireRoles } from "@/server/auth/roles";
+import type { Json } from "@/types/database";
+import type { Lookups, ProductPreset } from "./types";
+import type { Locale } from "@/lib/i18n";
+
+/** The money book is for admins only; the database functions check this again. */
+export const requireMoneyAccess = () => requireRoles(["admin", "super_admin"]);
+
+export function unwrap<Value>({ data, error }: { data: Json | null; error: { message: string } | null }): Value {
+  if (error || data === null) throw new Error("The accounts could not be loaded.");
+  return data as unknown as Value;
+}
+
+export async function loadLookups() {
+  const { supabase } = await requireMoneyAccess();
+  const lookups = unwrap<Lookups>(await supabase.rpc("money_lookups"));
+  return { supabase, lookups };
+}
+
+/** Active products, so a sale can be filled in by choosing what was sold. */
+export async function loadProductPresets(
+  supabase: Awaited<ReturnType<typeof requireMoneyAccess>>["supabase"],
+  locale: Locale,
+): Promise<ProductPreset[]> {
+  const { data } = await supabase
+    .from("products")
+    .select("id, base_price_minor, product_translations(locale, title), product_costs(cost_minor)")
+    .eq("status", "active")
+    .order("id");
+  return ((data ?? []) as unknown as {
+    id: number;
+    base_price_minor: number;
+    product_translations: { locale: string; title: string }[];
+    product_costs: { cost_minor: number } | null;
+  }[]).map((product) => ({
+    id: product.id,
+    title:
+      product.product_translations.find((item) => item.locale === locale)?.title ??
+      product.product_translations[0]?.title ??
+      `#${product.id}`,
+    priceMinor: product.base_price_minor,
+    costMinor: product.product_costs?.cost_minor ?? null,
+  }));
+}

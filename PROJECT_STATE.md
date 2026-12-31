@@ -10,7 +10,8 @@
 ## Implemented
 
 - Separate storefront and admin apps in one pnpm workspace, with shared code in `packages/shared` (ported from the KOVA codebase; not yet deployed as two projects).
-- Admin category management and super-admin role management (the role migration is not yet applied to the hosted database).
+- Admin category management and super-admin role management.
+- Admin money book (`/admin/money`, admins only): net profit on orders the customer has received, every cash movement across cash, Vodafone Cash, InstaPay/bank and courier balances, sales made outside the website, expenses, partner shares and Excel exports. Product cost is kept in a staff-only table (migration `20261231235000_money_book.sql`).
 - Storefront order lookup, help pages, selectable colour swatches on product cards, 60-second public caching with on-demand refresh, and language switching that keeps the current page and filters.
 - Responsive bilingual English/Arabic storefront with LTR/RTL layouts, accessible navigation, catalogue search/filter/sort, SEO metadata and mobile-first product discovery.
 - Normalized Supabase catalogue with localized products, multi-colour and multi-size variants, colour-specific multi-image galleries, live inventory and safe admin creation/editing/deletion.
@@ -29,7 +30,7 @@
 - Three-stage abandoned-cart recovery with signed unsubscribe, recovery discounts, conversion attribution and Vercel Cron scheduling.
 - Pagination for long customer and admin collections, responsive admin tools and role-aware navigation.
 - Task-first admin: a home list of what is waiting, a short menu with a phone bottom bar, one next-step button per order, one-save stock counts per product, and less-used settings folded away.
-- Editing a product keeps each colour and size's stock: variants are matched by colour and size, not by code (migration `20261231230000_keep_stock_on_product_edit.sql`, not yet applied to the hosted database).
+- Editing a product keeps each colour and size's stock: variants are matched by colour and size, not by code (migration `20261231230000_keep_stock_on_product_edit.sql`).
 - RLS, least-privilege grants, private storage, server-authoritative commerce operations, idempotent callbacks and security regression coverage.
 - Production operations with liveness/readiness endpoints, structured server-error logs, fail-closed cron authentication, expired-reservation cleanup, stale proof/payment/webhook escalation, database and Storage backup integrity tooling, non-production restore drills, hourly smoke monitoring, weekly dependency/CodeQL scanning and complete operator runbooks.
 

@@ -14,7 +14,6 @@ export type AdminProduct = {
   base_price_minor: number;
   cod_deposit_minor: number;
   compare_at_price_minor: number | null;
-  cost_minor: number | null;
   updated_at: string;
   product_translations: { locale: string; title: string }[];
   product_images: { storage_path: string; alt_en: string; position: number }[];
@@ -46,7 +45,6 @@ export const productSelect = `
   base_price_minor,
   cod_deposit_minor,
   compare_at_price_minor,
-  cost_minor,
   updated_at,
   product_translations(locale, title),
   product_images(storage_path, alt_en, position),

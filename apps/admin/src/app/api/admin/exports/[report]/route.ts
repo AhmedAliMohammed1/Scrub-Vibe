@@ -97,12 +97,15 @@ export async function GET(
       supabase
         .from("products")
         .select(
-          "id, slug, brand, status, gender, base_price_minor, compare_at_price_minor, cod_deposit_minor, cost_minor, published_at, created_at",
+          "id, slug, brand, status, gender, base_price_minor, compare_at_price_minor, cod_deposit_minor, product_costs(cost_minor), published_at, created_at",
         )
         .order("id")
         .range(from, to),
     );
-    rows = (data ?? []) as ExportRow[];
+    rows = (data ?? []).map(({ product_costs, ...product }) => ({
+      ...product,
+      cost_minor: (product_costs as { cost_minor: number } | null)?.cost_minor ?? null,
+    }));
     errorMessage = error?.message ?? null;
   } else if (report === "inventory") {
     const { data, error } = await readAll((from, to) =>

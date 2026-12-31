@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added the admin money book: profit, cash balances, outside sales, expenses, partner shares and Excel exports (new migration). Product cost moved out of the publicly readable product table.
 - Split the project into `apps/storefront`, `apps/admin` and `packages/shared`. The admin dashboard now has its own address, staff sign-in and build. Ported from KOVA with Scrub Vibe's design, copy and catalogue unchanged.
 - Added category management, and super-admin role management with an audit trail (new migration).
 - Added an order lookup page, help pages, colour swatches on product cards, a hero pause button, a social sharing image, and language switching that keeps the current page and filters.
