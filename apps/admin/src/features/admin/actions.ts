@@ -101,8 +101,8 @@ export async function createProductAction(
       status: "error",
       message: message(
         locale,
-        "Add between 1 and 12 valid colours with unique codes.",
-        "أضف من لون واحد إلى ١٢ لوناً بأكواد مختلفة.",
+        "Add between 1 and 20 valid colours with unique codes.",
+        "أضف من لون واحد إلى ٢٠ لوناً بأكواد مختلفة.",
       ),
       fieldErrors: { colours: ["Colour codes must be unique."] },
     };
@@ -427,8 +427,8 @@ export async function updateProductAction(
       status: "error",
       message: message(
         locale,
-        "Add between 1 and 12 valid colours with unique codes.",
-        "أضف من لون واحد إلى ١٢ لوناً بأكواد مختلفة.",
+        "Add between 1 and 20 valid colours with unique codes.",
+        "أضف من لون واحد إلى ٢٠ لوناً بأكواد مختلفة.",
       ),
       fieldErrors: { colours: ["Colour codes must be unique."] },
     };

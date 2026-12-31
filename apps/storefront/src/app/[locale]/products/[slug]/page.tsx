@@ -189,7 +189,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
             </div>
 
             {/* Description */}
-            <p className="mt-3 max-w-lg text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
+            <p dir="auto" className="mt-3 max-w-lg whitespace-pre-line text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
               {p.description[locale]}
             </p>
           </>

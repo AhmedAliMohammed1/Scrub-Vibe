@@ -12,7 +12,7 @@ export const colourItemSchema = z.object({
   hex: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
 });
 
-export const colourListSchema = z.array(colourItemSchema).min(1).max(12);
+export const colourListSchema = z.array(colourItemSchema).min(1).max(20);
 
 export const imageItemSchema = z.object({
   id: z.number().int().positive().optional(),
