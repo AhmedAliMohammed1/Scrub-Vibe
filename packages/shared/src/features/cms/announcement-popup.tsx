@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
 import { useDialogFocus } from "@/components/ui/use-dialog-focus";
 import type { Locale } from "@/lib/i18n";
+import { PopupCountdown } from "./popup-countdown";
 
 export interface AnnouncementPopupItem {
   id: number;
@@ -17,9 +18,14 @@ export interface AnnouncementPopupItem {
   href: string | null;
   bgColor: string;
   textColor: string;
+  /** When set, the pop-up counts down to it. */
+  endsAt: string | null;
 }
 
 const storageKey = (id: number) => `scrub-vibe-popup-${id}`;
+
+// A page left open can still hold an announcement that has since ended.
+const ended = (item: AnnouncementPopupItem) => Boolean(item.endsAt) && Date.parse(item.endsAt!) <= Date.now();
 
 // Storage can be unavailable (private windows); the pop-up then simply shows again next visit.
 function alreadySeen(item: AnnouncementPopupItem) {
@@ -50,12 +56,18 @@ export function AnnouncementPopup({ locale, popups }: { locale: Locale; popups: 
   useEffect(() => {
     if (paying || closed.current) return;
     // A short pause lets the page appear first.
-    const timer = setTimeout(() => setOpen(popups.find((item) => !alreadySeen(item)) ?? null), 800);
+    const timer = setTimeout(() => setOpen(popups.find((item) => !ended(item) && !alreadySeen(item)) ?? null), 800);
     return () => clearTimeout(timer);
   }, [popups, paying]);
 
   const dismiss = useCallback((item: AnnouncementPopupItem) => {
     remember(item);
+    closed.current = true;
+    setOpen(null);
+  }, []);
+
+  // Not remembered as seen: an extended end time should show it again.
+  const expire = useCallback(() => {
     closed.current = true;
     setOpen(null);
   }, []);
@@ -95,6 +107,7 @@ export function AnnouncementPopup({ locale, popups }: { locale: Locale; popups: 
         <p id="announcement-popup-text" className="text-balance text-2xl font-bold leading-snug">
           {shown.text}
         </p>
+        {shown.endsAt && <PopupCountdown key={shown.endsAt} locale={locale} endsAt={shown.endsAt} onEnd={expire} />}
         {shown.href && (
           <Link
             href={shown.href as Route}
