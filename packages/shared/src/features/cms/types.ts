@@ -106,11 +106,27 @@ export function getBannerSecondaryCtaText(
     : banner.secondaryCtaTextEn;
 }
 
+// A full address of this shop, as pasted from the browser, is read as a site link.
+function withoutShopOrigin(url: string): string {
+  if (!/^https?:/i.test(url)) return url;
+  try {
+    const link = new URL(url);
+    // Written out in full so that the browser build includes the values.
+    const own = [process.env.NEXT_PUBLIC_APP_URL, process.env.NEXT_PUBLIC_SITE_URL].some(
+      (address) => address && new URL(address).origin === link.origin,
+    );
+    return own ? `${link.pathname}${link.search}${link.hash}` : url;
+  } catch {
+    return url;
+  }
+}
+
 // Site links are stored once; shoppers stay in the language they are reading.
 export function localizeBannerUrl(url: string | null, locale: Locale): string | null {
   if (!url) return null;
-  if (!url.startsWith("/") || url.startsWith("//")) return url;
-  const path = url.replace(/^\/(en|ar)(?=\/|\?|#|$)/, "");
+  const local = withoutShopOrigin(url);
+  if (!local.startsWith("/") || local.startsWith("//")) return url;
+  const path = local.replace(/^\/(en|ar)(?=\/|\?|#|$)/, "");
   return `/${locale}${path === "/" ? "" : path}`;
 }
 
