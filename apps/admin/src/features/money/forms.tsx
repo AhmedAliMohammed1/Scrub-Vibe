@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { Loader2, X } from "lucide-react";
+import { returnReasons } from "@/features/workshop/labels";
 import type { Locale } from "@/lib/i18n";
 import { useKeptForm } from "@/lib/use-kept-form";
 import {
@@ -139,7 +140,9 @@ function StockPicker({
   sale,
   picked,
   onChange,
+  madeToOrder,
 }: {
+  madeToOrder?: boolean;
   locale: Locale;
   options: StockOption[];
   sale?: SaleRow;
@@ -173,9 +176,11 @@ function StockPicker({
               <li key={entry.variantId} className="flex flex-wrap items-center gap-2 rounded-xl bg-[var(--surface-canvas)] px-3 py-2">
                 <span className="min-w-0 basis-full text-sm font-bold sm:flex-1 sm:basis-40">
                   {isolate(describe(entry.variantId))}
-                  <span className={`block text-xs font-normal ${short ? "text-[#8f3620]" : "text-[var(--text-muted)]"}`}>
+                  <span className={`block text-xs font-normal ${short && !madeToOrder ? "text-[#8f3620]" : "text-[var(--text-muted)]"}`}>
                     {short
-                      ? t(locale, `Only ${free(entry.variantId)} in stock`, `المتاح في المخزون ${free(entry.variantId)} بس`)
+                      ? madeToOrder
+                        ? t(locale, `${free(entry.variantId)} ready, ${entry.quantity - free(entry.variantId)} to be made`, `جاهز ${free(entry.variantId)}، و${entry.quantity - free(entry.variantId)} هيتصنع`)
+                        : t(locale, `Only ${free(entry.variantId)} in stock`, `المتاح في المخزون ${free(entry.variantId)} بس`)
                       : t(locale, `${free(entry.variantId)} in stock`, `متاح ${free(entry.variantId)}`)}
                   </span>
                 </span>
@@ -229,9 +234,9 @@ function StockPicker({
           return (
             <optgroup key={productId} label={(ar ? group[0]!.productAr : group[0]!.productEn) ?? ""}>
               {group.map((option) => (
-                <option key={option.variantId} value={option.variantId} disabled={free(option.variantId) <= 0}>
+                <option key={option.variantId} value={option.variantId} disabled={!madeToOrder && free(option.variantId) <= 0}>
                   {(ar ? option.optionAr : option.optionEn) ?? `#${option.variantId}`} —{" "}
-                  {free(option.variantId) > 0 ? t(locale, `${free(option.variantId)} in stock`, `متاح ${free(option.variantId)}`) : t(locale, "sold out", "خلصت")}
+                  {free(option.variantId) > 0 ? t(locale, `${free(option.variantId)} in stock`, `متاح ${free(option.variantId)}`) : madeToOrder ? t(locale, "to be made", "هيتصنع") : t(locale, "sold out", "خلصت")}
                 </option>
               ))}
             </optgroup>
@@ -247,11 +252,13 @@ export function SaleForm({
   today,
   stock,
   sale,
+  madeToOrder,
 }: {
   locale: Locale;
   today: string;
   stock: StockOption[];
   sale?: SaleRow;
+  madeToOrder?: boolean;
 }) {
   const [state, action, pending, keepTyped] = useMoneyForm(saveSaleAction);
   const start: Preview = {
@@ -308,7 +315,7 @@ export function SaleForm({
       <input type="hidden" name="saleId" value={sale?.id ?? ""} />
 
       <input type="hidden" name="items" value={JSON.stringify(picked)} />
-      <StockPicker locale={locale} options={stock} sale={sale} picked={picked} onChange={choose} />
+      <StockPicker locale={locale} options={stock} sale={sale} picked={picked} onChange={choose} madeToOrder={madeToOrder} />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t(locale, "Customer name (optional)", "اسم العميل (اختياري)")}>
@@ -419,6 +426,29 @@ function StatusForm({
   );
 }
 
+/** Why it came back. Its pieces then wait in the Workshop to be checked. */
+function ReturnReasonBoxes({ locale }: { locale: Locale }) {
+  return (
+    <fieldset className="min-w-0">
+      <legend className="text-sm font-bold">{t(locale, "Why did it come back?", "رجع ليه؟")}</legend>
+      <div className="mt-1 flex flex-wrap gap-2">
+        {Object.entries(returnReasons).map(([code, [en, ar]]) => (
+          <label
+            key={code}
+            className="flex min-h-11 cursor-pointer items-center rounded-full border border-black/15 bg-white px-4 text-sm font-semibold has-[:checked]:border-[#073b36] has-[:checked]:bg-[#073b36] has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#0e7468]"
+          >
+            <input type="radio" name="reason" value={code} required className="sr-only" />
+            {t(locale, en, ar)}
+          </label>
+        ))}
+      </div>
+      <p className="mt-1 text-xs leading-5 text-[var(--text-muted)]">
+        {t(locale, "The pieces wait in the Workshop: check them there to put them back in stock.", "القطع هتظهر في الورشة: افحصها هناك عشان ترجع للمخزون.")}
+      </p>
+    </fieldset>
+  );
+}
+
 function RefundBoxes({ locale, refunded }: { locale: Locale; refunded: number }) {
   return (
     <>
@@ -461,6 +491,7 @@ export function SaleActions({ locale, row, today }: { locale: Locale; row: SaleR
             <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold">{t(locale, "Came back without being received", "رجعت من غير ما يستلم")}</summary>
             <div className="pb-3">
               <StatusForm locale={locale} row={row} status="returned" today={today} label={t(locale, "Record the return", "سجّل المرتجع")} className={dangerButtonClass}>
+                <ReturnReasonBoxes locale={locale} />
                 <RefundBoxes locale={locale} refunded={0} />
               </StatusForm>
             </div>
@@ -487,11 +518,8 @@ export function SaleActions({ locale, row, today }: { locale: Locale; row: SaleR
           <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold">{t(locale, "The customer returned it", "العميل رجّعها")}</summary>
           <div className="pb-3">
             <StatusForm locale={locale} row={row} status="returned" today={today} label={t(locale, "Record the return", "سجّل المرتجع")} className={dangerButtonClass}>
+              <ReturnReasonBoxes locale={locale} />
               <RefundBoxes locale={locale} refunded={row.price_minor + row.shipping_charged_minor} />
-              <label className="flex min-h-11 items-center gap-3 text-sm font-bold">
-                <input type="checkbox" name="damaged" className="size-5 accent-[#a6432b]" />
-                {t(locale, "The pieces came back damaged: do not put them back in stock", "القطع رجعت تالفة: ما ترجعش للمخزون")}
-              </label>
             </StatusForm>
           </div>
         </details>

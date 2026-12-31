@@ -59,6 +59,7 @@ type Props = {
   isAuthenticated?: boolean;
   customerProfile?: { full_name: string | null; email: string | null } | null;
   initialDiscountCode?: string | null;
+  madeToOrder?: { minDays: number; maxDays: number } | null;
   payments: {
     paymob: boolean;
     vodafoneNumber: string | null;
@@ -124,6 +125,7 @@ export function CheckoutForm({
   isAuthenticated = false,
   customerProfile,
   initialDiscountCode,
+  madeToOrder,
 }: Props) {
   const ar = locale === "ar";
   const router = useRouter();
@@ -1296,6 +1298,10 @@ export function CheckoutForm({
                     {ar
                       ? `التوصيل خلال ${selectedGovernorate.zone.deliveryMinDays}–${selectedGovernorate.zone.deliveryMaxDays} أيام عمل.`
                       : `Delivery in ${selectedGovernorate.zone.deliveryMinDays}–${selectedGovernorate.zone.deliveryMaxDays} business days.`}
+                    {madeToOrder &&
+                      (ar
+                        ? ` القطع غير الجاهزة تُصنع خلال ${madeToOrder.minDays}–${madeToOrder.maxDays} أيام قبل الشحن.`
+                        : ` Pieces that are not ready are made in ${madeToOrder.minDays}–${madeToOrder.maxDays} days before shipping.`)}
                     {selectedGovernorate.zone.freeShippingThresholdMinor !== null &&
                       (ar
                         ? ` شحن أساسي مجاني من ${formatMoney(selectedGovernorate.zone.freeShippingThresholdMinor, locale)}.`

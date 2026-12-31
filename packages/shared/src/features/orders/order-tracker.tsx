@@ -62,6 +62,8 @@ const systemNotes: Record<string, [string, string]> = {
   "Order created after phone verification": ["Order received", "تم استلام الطلب"],
   "COD deposit submitted for review": ["Deposit sent, waiting to be checked", "تم إرسال المقدم وبانتظار المراجعة"],
   "Payment window expired": ["The time to pay ran out", "انتهت مهلة الدفع"],
+  "Payment proof approved": ["Your payment was approved", "تم قبول إيصال الدفع"],
+  "Payment proof rejected": ["The payment receipt was not accepted", "إيصال الدفع اترفض"],
 };
 
 function historyLabel(status: string, ar: boolean) {
@@ -801,8 +803,15 @@ export function OrderTracker({
             {order.delivery_min_days && order.delivery_max_days && (
               <p className="mt-2 text-xs font-semibold text-[#0e7468]">
                 {ar
-                  ? `التوصيل المتوقع: ${order.delivery_min_days}–${order.delivery_max_days} أيام عمل`
-                  : `Estimated delivery: ${order.delivery_min_days}–${order.delivery_max_days} business days`}
+                  ? `التوصيل المتوقع: ${order.delivery_min_days + (order.make_days_min ?? 0)}–${order.delivery_max_days + (order.make_days_max ?? 0)} أيام عمل`
+                  : `Estimated delivery: ${order.delivery_min_days + (order.make_days_min ?? 0)}–${order.delivery_max_days + (order.make_days_max ?? 0)} business days`}
+                {order.make_days_min && order.make_days_max && (
+                  <span className="mt-1 block font-normal text-[var(--text-muted)]">
+                    {ar
+                      ? `تشمل ${order.make_days_min}–${order.make_days_max} أيام لتصنيع قطعك`
+                      : `Includes ${order.make_days_min}–${order.make_days_max} days to make your pieces`}
+                  </span>
+                )}
               </p>
             )}
             {order.shipment_number ? (

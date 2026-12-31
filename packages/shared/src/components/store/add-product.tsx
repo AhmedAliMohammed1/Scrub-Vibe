@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect, useRef } from "react";
-import { BellRing, Check, Heart, Ruler, ShoppingBag } from "lucide-react";
+import { BellRing, Check, Heart, Ruler, Scissors, ShoppingBag } from "lucide-react";
 import type { Product } from "@/features/catalog/types";
 import type { Locale } from "@/lib/i18n";
 import type {
@@ -67,6 +67,8 @@ export function AddProduct({
   const [selectedSize, setSelectedSize] = useState(() => {
     if (initialSize && initialColour && Object.hasOwn(initialColour.allVariants, initialSize)) return initialSize;
     return (
+      // A size that is ready to send first, when there is one.
+      initialColour?.sizes.find((item) => (initialColour.stockBySize[item] ?? 0) > 0) ??
       initialColour?.sizes[0] ??
       (initialColour ? Object.keys(initialColour.allVariants)[0] : "") ??
       product.sizes[0] ??
@@ -108,6 +110,7 @@ export function AddProduct({
 
   const isSizeInStock = (s: string) => {
     if (!selectedColour) return false;
+    if (product.madeToOrder) return selectedColour.sizes.includes(s);
     if (
       selectedColour.stockBySize &&
       typeof selectedColour.stockBySize[s] === "number"
@@ -141,7 +144,9 @@ export function AddProduct({
           </strong>
           <span className="text-xs text-[var(--text-muted)]">
             {product.availabilityPending ? product.colors.length : product.colors.filter((colour) => colour.inStock).length}{" "}
-            {product.availabilityPending ? ar ? "ألوان للاستعراض" : "colours to explore" : ar ? "ألوان متوفرة" : "colours in stock"}
+            {product.availabilityPending ? ar ? "ألوان للاستعراض" : "colours to explore"
+              : product.madeToOrder ? ar ? "ألوان تقدر تطلبها" : "colours to order"
+              : ar ? "ألوان متوفرة" : "colours in stock"}
           </span>
         </div>
 
@@ -285,6 +290,23 @@ export function AddProduct({
             );
           })}
         </div>
+        {product.madeToOrder && isCurrentSelectionInStock && (
+          <p role="status" className="mt-3 flex items-start gap-2 text-sm font-semibold text-[#073b36]">
+            {(selectedColour?.stockBySize[size] ?? 0) > 0 ? (
+              <>
+                <Check size={16} className="mt-0.5 shrink-0 text-[#0e7468]" aria-hidden="true" />
+                {ar ? "جاهزة الآن وتُشحن مباشرة" : "Ready now, ships straight away"}
+              </>
+            ) : (
+              <>
+                <Scissors size={16} className="mt-0.5 shrink-0 text-[#0e7468]" aria-hidden="true" />
+                {ar
+                  ? `تُصنع خصيصًا لك خلال ${product.madeToOrder.minDays}–${product.madeToOrder.maxDays} أيام ثم تُشحن`
+                  : `Made for you in ${product.madeToOrder.minDays}–${product.madeToOrder.maxDays} days, then shipped`}
+              </>
+            )}
+          </p>
+        )}
       </div>)}
 
       {product.availabilityPending && <div className="mt-5 text-sm"><button type="button" onClick={() => setIsSizeGuideOpen(true)} className="inline-flex min-h-11 items-center gap-2 border-b border-current pb-1 text-sm font-bold"><Ruler size={16} aria-hidden="true"/>{ar ? "دليل وحاسبة المقاسات" : "Interactive size guide"}</button><p className="mt-2 text-sm text-[var(--text-muted)]">{ar ? "قياسات عامة للفئة؛ مقاسات هذا المنتج ومخزونه لم يتم تأكيدها بعد." : "General category measurements; this product’s sizes and stock are awaiting confirmation."}</p></div>}

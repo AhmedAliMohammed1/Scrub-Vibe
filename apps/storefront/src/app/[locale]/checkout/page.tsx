@@ -29,7 +29,7 @@ export default async function CheckoutPage({
   const { data: claimsData } = await supabase.auth.getClaims();
   const userId = claimsData?.claims?.sub ?? null;
 
-  const [productsResult, shippingResult, savedAddresses, profileResult] = await Promise.all([
+  const [productsResult, shippingResult, savedAddresses, profileResult, shopResult] = await Promise.all([
     supabase
       .from("products")
       .select("id, cod_deposit_minor")
@@ -46,6 +46,10 @@ export default async function CheckoutPage({
           .eq("id", userId)
           .maybeSingle()
       : Promise.resolve({ data: null }),
+    supabase
+      .from("shop_settings")
+      .select("made_to_order, make_days_min, make_days_max")
+      .maybeSingle(),
   ]);
   const { data: products, error: productsError } = productsResult;
   const codDeposits = productsError
@@ -72,6 +76,11 @@ export default async function CheckoutPage({
       }}
       codDeposits={codDeposits}
       otpEnabled={isCheckoutPhoneOtpEnabled()}
+      madeToOrder={
+        shopResult.data?.made_to_order
+          ? { minDays: shopResult.data.make_days_min, maxDays: shopResult.data.make_days_max }
+          : null
+      }
     />
   );
 }

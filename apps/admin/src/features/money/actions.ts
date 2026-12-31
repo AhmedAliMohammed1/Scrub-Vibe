@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { Locale } from "@/lib/i18n";
 import { revalidatePath as revalidateShopPath } from "@/lib/revalidate-storefront";
+import { returnReasons } from "@/features/workshop/labels";
 import { requireMoneyAccess } from "./data";
 import { accounts, channels, isolate, toMinor } from "./format";
 import type { MoneyState } from "./types";
@@ -41,6 +42,8 @@ const items = z.string().transform((value, context) => {
 
 const databaseMessages: Record<string, [string, string]> = {
   STOCK_SHORT: ["There is not enough in stock", "الكمية دي مش موجودة في المخزون"],
+  ALREADY_INSPECTED: ["Its pieces were already checked in the Workshop, so this cannot be undone.", "القطع اتفحصت في الورشة خلاص، فمينفعش التراجع."],
+  ALREADY_CAME_BACK: ["Its pieces came back already, so they cannot be changed.", "قطعها رجعت خلاص، فمينفعش تتغير."],
   INVALID_ITEMS: ["A chosen piece is no longer available. Refresh the page.", "قطعة من اللي اخترتها مبقتش متاحة. حدّث الصفحة."],
   BEFORE_START: ["That date is before the accounts start. Change the start date in Settings.", "التاريخ ده قبل بداية الحسابات. ممكن تغيّر تاريخ البداية من الإعدادات."],
   DATE_IN_FUTURE: ["That date has not come yet.", "التاريخ ده لسه ما جاش."],
@@ -153,7 +156,7 @@ const statusSchema = z.object({
   returnFee: optionalAmount,
   refunded: optionalAmount,
   refundAccount: account.default("cash"),
-  damaged: z.string().optional(),
+  reason: z.string().optional(),
 });
 
 export async function saleStatusAction(_previous: MoneyState, formData: FormData): Promise<MoneyState> {
@@ -167,7 +170,7 @@ export async function saleStatusAction(_previous: MoneyState, formData: FormData
     p_return_fee: data.returnFee ?? 0,
     p_refunded: data.refunded ?? 0,
     p_refund_account: data.refundAccount,
-    p_restock: data.damaged !== "on",
+    p_reason: data.reason && Object.hasOwn(returnReasons, data.reason) ? data.reason : undefined,
   });
   if (!error) refreshShop(locale);
   return reply(locale, error, ["Updated.", "اتحدّثت."]);

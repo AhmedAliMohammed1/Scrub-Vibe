@@ -84,7 +84,10 @@ function mapCollection(category: NonNullable<CatalogProductRow["categories"]>) {
   return { slug: category.slug, name: { en, ar: nameFor("ar") ?? en } };
 }
 
-export function mapCatalogProduct(row: CatalogProductRow): Product {
+export function mapCatalogProduct(
+  row: CatalogProductRow,
+  madeToOrder?: Product["madeToOrder"],
+): Product {
   const colorOption = row.product_options.find(
     (option) => option.code === "color",
   );
@@ -98,6 +101,8 @@ export function mapCatalogProduct(row: CatalogProductRow): Product {
     const inventory = variant.inventory;
     return inventory !== null && inventory.on_hand - inventory.reserved > 0;
   });
+  // Made to order, every size on sale can be bought; the stock only says what is ready.
+  const orderableVariants = madeToOrder ? activeVariants : inStockVariants;
   const sizeValues = (sizeOption?.product_option_values ?? []).toSorted(
     (a, b) => a.position - b.position,
   );
@@ -112,14 +117,14 @@ export function mapCatalogProduct(row: CatalogProductRow): Product {
     .map((color) => {
       const availableSizes = sizeValues
         .filter((size) =>
-          inStockVariants.some((variant) =>
+          orderableVariants.some((variant) =>
             variantHasValues(variant, color.id, size.id),
           ),
         )
         .map((size) => size.label_en);
       const variants = Object.fromEntries(
         sizeValues.flatMap((size) => {
-          const variant = inStockVariants.find((item) =>
+          const variant = orderableVariants.find((item) =>
             variantHasValues(item, color.id, size.id),
           );
           return variant ? [[size.label_en, String(variant.id)]] : [];
@@ -231,11 +236,12 @@ export function mapCatalogProduct(row: CatalogProductRow): Product {
     colorName: primaryColour.name,
     colors: colors.length ? colors : [fallbackColour],
     sizes,
-    inStock: inStockVariants.length > 0,
+    inStock: orderableVariants.length > 0,
+    madeToOrder,
     availabilityPending: row.product_variants.length === 0,
     badge: row.compare_at_price_minor
       ? "sale"
-      : hasLowStockVariant
+      : !madeToOrder && hasLowStockVariant
         ? "low"
         : "new",
     art: artFor(primaryColour.swatch),

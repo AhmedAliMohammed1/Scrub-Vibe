@@ -18,7 +18,9 @@ export async function GET() {
   const items = products.flatMap((product) =>
     product.colors.flatMap((colour) =>
       Object.entries(colour.allVariants).map(([size, variantId]) => {
-        const available = (colour.stockBySize[size] ?? 0) > 0;
+        const available = product.madeToOrder
+          ? colour.sizes.includes(size)
+          : (colour.stockBySize[size] ?? 0) > 0;
         const regularPrice = product.compareAt ?? product.price;
         const salePrice = product.compareAt
           ? `<g:sale_price>${(product.price / 100).toFixed(2)} EGP</g:sale_price>`

@@ -41,6 +41,7 @@ export default async function MoneyPage({
     [ar ? "تكلفة القطع دي" : "What those pieces cost", line("goods_cost")],
     [ar ? "شركة الشحن" : "Courier", line("courier")],
     [ar ? "مرتجعات وإلغاءات" : "Returns and cancellations", line("returns")],
+    [ar ? "قطع رجعت فيها مشكلة (تكلفتها)" : "Pieces that came back with a problem", line("damaged")],
     [ar ? "مصاريف رجوع الشحنات" : "Return delivery charges", line("return_fees")],
     ...report.expenses.map((expense): [string, number] => [ar ? expense.nameAr : expense.nameEn, expense.amount]),
     [ar ? "دخل تاني" : "Other income", line("other_income")],

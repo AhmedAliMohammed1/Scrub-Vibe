@@ -7,6 +7,7 @@ vi.mock("@/server/auth/roles", () => ({ requireRoles: guard }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("@/features/orders/admin-actions", () => ({ updateOrderAction: vi.fn() }));
+vi.mock("@/features/workshop/actions", () => ({ orderMadeAction: vi.fn(), orderCameBackAction: vi.fn() }));
 
 import { adjustStockAction } from "../../apps/admin/src/features/admin/actions";
 import { ProductEditForm, type ProductEditDetails } from "../../apps/admin/src/features/admin/product-edit-form";
@@ -30,6 +31,7 @@ const order: NextStepOrder = {
   shipment_number: null,
   tracking_url: null,
   payment_proofs: [],
+  order_items: [{ quantity: 2, allocated: 2 }],
 };
 const show = (changes: Partial<NextStepOrder>) =>
   render(<NextStep order={{ ...order, ...changes }} locale="en" filter="" page={1} />);
@@ -92,6 +94,20 @@ describe("the next step on an order", () => {
     show({ status: "shipped", payment_method: "cod", payment_status: "cod_due", shipment_number: "A1" });
     expect(screen.getByRole("button", { name: "Delivered and cash collected" })).toBeInTheDocument();
     expect([sent("status"), sent("paymentStatus"), sent("shipmentNumber")]).toEqual(["delivered", "cod_collected", "A1"]);
+  });
+
+  it("asks for the missing pieces to be made before anything is sent", () => {
+    show({ order_items: [{ quantity: 3, allocated: 1 }, { quantity: 1, allocated: 0 }] });
+    expect(screen.getByText(/Waiting for 3 to be made/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Made" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Start packing" })).not.toBeInTheDocument();
+  });
+
+  it.each(["shipped", "out_for_delivery", "delivered"])("asks why when a %s order comes back", (status) => {
+    show({ status, shipment_number: "A1" });
+    expect(screen.getByText("Did the order come back?")).toBeInTheDocument();
+    expect(document.querySelectorAll('input[type="radio"][name="reason"]')).toHaveLength(8);
+    expect(document.querySelector('input[name="reason"]')).toBeRequired();
   });
 
   it.each(["cancelled", "returned", "awaiting_payment"])("offers no button for a %s order", (status) => {

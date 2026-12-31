@@ -82,10 +82,12 @@ const paymentStatuses: TrackedOrder["payment_status"][] = [
   "refunded",
 ];
 /** The screens staff actually work from, each covering one or more statuses. */
-const views: { key: string; statuses: TrackedOrder["status"][]; en: string; ar: string }[] = [
+const views: { key: string; statuses: TrackedOrder["status"][]; toMake?: boolean; en: string; ar: string }[] = [
   { key: "receipts", statuses: ["payment_review"], en: "Check payment", ar: "مراجعة الدفع" },
-  { key: "to_ship", statuses: ["confirmed", "processing", "ready_to_ship"], en: "To send", ar: "للشحن" },
+  { key: "to_make", statuses: ["confirmed", "processing", "ready_to_ship"], toMake: true, en: "To make", ar: "للتصنيع" },
+  { key: "to_ship", statuses: ["confirmed", "processing", "ready_to_ship"], toMake: false, en: "To send", ar: "للشحن" },
   { key: "on_the_way", statuses: ["shipped", "out_for_delivery"], en: "On the way", ar: "في الطريق" },
+  { key: "returned", statuses: ["returned", "partially_returned"], en: "Came back", ar: "رجع" },
   { key: "delivered", statuses: ["delivered"], en: "Delivered", ar: "تم التسليم" },
 ];
 
@@ -120,6 +122,8 @@ export default async function AdminOrdersPage({
     .from("orders")
     .select("id", { count: "exact", head: true });
   if (selectedStatuses) countRequest = countRequest.in("status", selectedStatuses);
+  if (selectedView?.toMake === true) countRequest = countRequest.gt("pieces_to_make", 0);
+  if (selectedView?.toMake === false) countRequest = countRequest.eq("pieces_to_make", 0);
   if (orderNumber) countRequest = countRequest.eq("order_number", orderNumber);
   const countResult = await countRequest;
   if (countResult.error) throw new Error("Orders could not be counted.");
@@ -138,6 +142,8 @@ export default async function AdminOrdersPage({
     )
     .order("created_at", { ascending: false });
   if (selectedStatuses) request = request.in("status", selectedStatuses);
+  if (selectedView?.toMake === true) request = request.gt("pieces_to_make", 0);
+  if (selectedView?.toMake === false) request = request.eq("pieces_to_make", 0);
   if (orderNumber) request = request.eq("order_number", orderNumber);
   request = request.range(pagination.from, pagination.to);
   const [ordersResult, webhookResult, recoveryStats] = await Promise.all([
@@ -250,6 +256,11 @@ export default async function AdminOrdersPage({
                     <li key={item.id}>
                       <strong>{item.quantity} × {ar ? item.title_ar : item.title_en}</strong>
                       <span className="text-neutral-600"> — {ar ? item.colour_ar : item.colour_en}، {item.size}</span>
+                      {["payment_review", "confirmed", "processing", "ready_to_ship"].includes(order.status) && (item.quantity > (item.allocated ?? item.quantity)) && (
+                        <span className="ms-2 inline-block rounded-full bg-amber-100 px-2 text-xs font-bold text-amber-900">
+                          {ar ? `يتصنع ${item.quantity - (item.allocated ?? 0)}` : `${item.quantity - (item.allocated ?? 0)} to make`}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -336,8 +347,8 @@ export default async function AdminOrdersPage({
                       </div>
                       <span className="text-xs leading-3 text-neutral-500">
                         {ar
-                          ? "تم تحرير المخزون تلقائياً. لا يمكن إعادة فتح الطلب الملغى."
-                          : "Stock was released to inventory. This order cannot be reopened."}
+                          ? "لا يمكن إعادة فتح الطلب. القطع اللي رجعت بتتفحص من الورشة."
+                          : "This order cannot be reopened. Pieces that came back are checked in the Workshop."}
                       </span>
                     </div>
                   ) : (
@@ -348,7 +359,10 @@ export default async function AdminOrdersPage({
                         defaultValue={order.status}
                         className="h-11 border bg-white px-2 text-base"
                       >
-                        {statuses.map((status) => (
+                        {statuses.filter((status) => status === order.status
+                          // A return is recorded with "Did the order come back?", which asks why.
+                          || (status === "returned" ? order.status === "partially_returned"
+                            : status !== "partially_returned" || order.status === "delivered")).map((status) => (
                           <option key={status} value={status}>{orderLabel(status, locale)}</option>
                         ))}
                       </select>
@@ -366,33 +380,35 @@ export default async function AdminOrdersPage({
                       ))}
                     </select>
                   </label>
-                  <label className="grid gap-1 text-xs font-bold">
-                    {ar ? "قرار الإيصال" : "Proof decision"}
-                    <select
-                      name="proofStatus"
-                      defaultValue=""
-                      className="h-11 border bg-white px-2 text-base"
-                    >
-                      <option value="">
-                        {ar ? "بدون تغيير" : "No change"}
-                      </option>
-                      <option value="approved">
+                  {order.payment_proofs.some((proof) => proof.status === "pending") && (
+                    <label className="grid gap-1 text-xs font-bold">
+                      {ar ? "قرار الإيصال" : "Proof decision"}
+                      <select
+                        name="proofStatus"
+                        defaultValue=""
+                        className="h-11 border bg-white px-2 text-base"
+                      >
+                        <option value="">
+                          {ar ? "بدون تغيير" : "No change"}
+                        </option>
+                        <option value="approved">
+                          {ar
+                            ? "موافقة — تأكيد الطلب تلقائياً"
+                            : "Approve — confirm order automatically"}
+                        </option>
+                        <option value="rejected">
+                          {ar
+                            ? "رفض — إبقاء الطلب للمراجعة"
+                            : "Reject — keep order in review"}
+                        </option>
+                      </select>
+                      <span className="normal-case leading-4 text-neutral-500">
                         {ar
-                          ? "موافقة — تأكيد الطلب تلقائياً"
-                          : "Approve — confirm order automatically"}
-                      </option>
-                      <option value="rejected">
-                        {ar
-                          ? "رفض — إبقاء الطلب للمراجعة"
-                          : "Reject — keep order in review"}
-                      </option>
-                    </select>
-                    <span className="normal-case leading-4 text-neutral-500">
-                      {ar
-                        ? "قرار الإيصال يحدد حالة الدفع والطلب تلقائياً لمنع التعارض."
-                        : "A proof decision sets the correct payment and order statuses automatically."}
-                    </span>
-                  </label>
+                          ? "قرار الإيصال يحدد حالة الدفع والطلب تلقائياً لمنع التعارض."
+                          : "A proof decision sets the correct payment and order statuses automatically."}
+                      </span>
+                    </label>
+                  )}
                   <label className="grid gap-1 text-xs font-bold">
                     {ar ? "شركة الشحن" : "Courier"}
                     <input

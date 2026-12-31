@@ -26,6 +26,7 @@ export async function GET(
       shipping_zone_name_en, shipping_zone_name_ar,
       shipping_governorate_name_en, shipping_governorate_name_ar,
       shipping_city_name_en, shipping_city_name_ar, delivery_min_days, delivery_max_days,
+      make_days_min, make_days_max,
       status, payment_status, payment_method, subtotal_minor,
       cod_deposit_minor, cod_balance_due_minor, cod_deposit_method,
       shipping_base_minor, shipping_discount_minor, cod_surcharge_minor,

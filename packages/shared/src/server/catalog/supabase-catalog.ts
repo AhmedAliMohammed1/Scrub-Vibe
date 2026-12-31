@@ -65,35 +65,52 @@ export class SupabaseCatalog implements CatalogRepository {
     }));
   }
 
+  /** Whether the shop takes orders without stock. Unreadable means it does not. */
+  private async madeToOrder() {
+    const { data } = await this.clientFactory()
+      .from("shop_settings")
+      .select("made_to_order, make_days_min, make_days_max")
+      .maybeSingle();
+    return data?.made_to_order
+      ? { minDays: data.make_days_min, maxDays: data.make_days_max }
+      : undefined;
+  }
+
   async featured() {
-    const { data, error } = await this.clientFactory()
-      .from("products")
-      .select(catalogSelect)
-      .eq("status", "active")
-      .lte("published_at", "now")
-      .order("published_at", { ascending: false });
+    const [{ data, error }, madeToOrder] = await Promise.all([
+      this.clientFactory()
+        .from("products")
+        .select(catalogSelect)
+        .eq("status", "active")
+        .lte("published_at", "now")
+        .order("published_at", { ascending: false }),
+      this.madeToOrder(),
+    ]);
 
     if (error)
       throw new Error(`Could not load the catalogue: ${error.message}`);
     return this.attachReviewSummaries(
-      (data as CatalogProductRow[]).map(mapCatalogProduct),
+      (data as CatalogProductRow[]).map((row) => mapCatalogProduct(row, madeToOrder)),
     );
   }
 
   async bySlug(slug: string) {
-    const { data, error } = await this.clientFactory()
-      .from("products")
-      .select(catalogSelect)
-      .eq("status", "active")
-      .lte("published_at", "now")
-      .eq("slug", slug)
-      .maybeSingle();
+    const [{ data, error }, madeToOrder] = await Promise.all([
+      this.clientFactory()
+        .from("products")
+        .select(catalogSelect)
+        .eq("status", "active")
+        .lte("published_at", "now")
+        .eq("slug", slug)
+        .maybeSingle(),
+      this.madeToOrder(),
+    ]);
 
     if (error)
       throw new Error(`Could not load product ${slug}: ${error.message}`);
     if (!data) return null;
     const [product] = await this.attachReviewSummaries([
-      mapCatalogProduct(data as CatalogProductRow),
+      mapCatalogProduct(data as CatalogProductRow, madeToOrder),
     ]);
     return product;
   }

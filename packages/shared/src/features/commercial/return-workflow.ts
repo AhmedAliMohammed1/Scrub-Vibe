@@ -124,6 +124,11 @@ export function formatReturnErrorMessage(raw: string, locale: "en" | "ar") {
       "لا يمكن تقليل الكمية التي أضيفت للمخزون من هذه الشاشة.",
     ],
     [
+      "ALREADY_INSPECTED",
+      "These pieces were already checked in the Workshop, so the received count cannot go below that.",
+      "القطع دي اتفحصت في الورشة خلاص، فمينفعش عدد المستلم يقل عنها.",
+    ],
+    [
       "INVALID_REFUND_AMOUNT",
       "The refund exceeds the eligible returned-item value.",
       "مبلغ الاسترداد يتجاوز قيمة المنتجات المؤهلة.",

@@ -24,13 +24,22 @@ The commercial workspace manages bundles, recommendations, low-stock alerts, ope
 
 Categories (`/en/admin/categories`) are available to product managers, admins and super admins. Each has English and Arabic names, a URL slug, a position and an active switch. Active categories that contain products appear in the shop filters.
 
+## Made to order and the workshop
+
+`/admin/workshop` is for support, warehouse, admin and super admin; the database functions check the role again.
+
+- While "take the order even without stock" is on (the default), checkout accepts every colour and size on sale. Pieces on the shelf are held for the order; the rest are "to make". The shop shows the making time (3–5 days unless changed) and never says sold out.
+- **To make** lists what approved orders and waiting outside sales still need, grouped by colour and size. "Made" gives the pieces to whoever has waited longest; extra goes to stock. Admins can record what they paid the workshop at the same time, which is entered as a stock purchase. "Take from stock" uses free pieces instead of making them. On the orders screen an order waits under **To make** until its pieces are made, then moves to **To send**. Sending an order counts anything still missing as made.
+- **Came back:** "Did the order come back?" on a sent or delivered order, a return request received, or a returned outside sale puts each piece in a queue to be checked. A good piece goes back to stock, so the next order for it needs no making. A faulty one is kept out of stock with what is wrong, its cost stays a loss, and "Fixed" puts it back.
+- Low-stock alerts are off while made to order is on. Admins change the switch and the making days under the workshop's settings. Changing them needs the `20261231239000_made_to_order` migration.
+
 ## Money book
 
 `/admin/money` is for admins and super admins only; the database functions behind it check the role again.
 
 - **Profit** counts an order on the day the customer receives it: piece prices and delivery paid, less the cost of those pieces, the courier fee, returns, refunds, expenses, plus other income and count differences. The cost of a website order is the product cost on the day it was ordered.
 - **Cash** counts when it moves: approved receipts, cash on delivery (held by the courier until handed over), refunds, and entries typed by hand. Buying stock and partner withdrawals are money out but not profit expenses. A move between places changes no totals.
-- **Outside sales and stock:** a sale made outside the website can list the colours and sizes sold. They are taken from the same stock as the shop: held while the sale waits, gone once it is received, back if it is cancelled or returned (unless the return is ticked as damaged, which also keeps the cost as a loss). A sale with no pieces picked leaves stock alone.
+- **Outside sales and stock:** a sale made outside the website can list the colours and sizes sold. They are taken from the same stock as the shop: held while the sale waits, gone once it is received, and free again if it is cancelled. A returned sale's pieces wait in the workshop to be checked before they go back to stock. A sale with no pieces picked leaves stock alone.
 - **By hand:** sales made outside the website, expenses, stock purchases, other income, partner money, opening balances, moves between places and cash counts. Entries are cancelled, never deleted.
 - **To check:** orders with no cost, an estimated courier fee (assumed to equal what the customer paid until typed in) or a return with no refund recorded are listed on the summary.
 - Nothing before the start date (1 January 2027 unless changed in the money settings) is counted.

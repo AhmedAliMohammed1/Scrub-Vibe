@@ -212,11 +212,7 @@ export async function updateReturnAction(formData: FormData) {
 
   const itemIds = formData.getAll("itemId").map(String);
   const receivedQuantities = formData.getAll("receivedQuantity").map(String);
-  const restockedQuantities = formData.getAll("restockedQuantity").map(String);
-  if (
-    itemIds.length !== receivedQuantities.length ||
-    itemIds.length !== restockedQuantities.length
-  )
+  if (itemIds.length !== receivedQuantities.length)
     done(
       locale,
       locale === "ar"
@@ -228,14 +224,12 @@ export async function updateReturnAction(formData: FormData) {
   const itemReceipts = itemIds.map((id, index) => ({
     id,
     received_quantity: Number(receivedQuantities[index]),
-    restocked_quantity: Number(restockedQuantities[index]),
   }));
   if (
     itemReceipts.some(
       (item) =>
         !/^\d+$/.test(item.id) ||
-        !Number.isInteger(item.received_quantity) ||
-        !Number.isInteger(item.restocked_quantity),
+        !Number.isInteger(item.received_quantity),
     )
   )
     done(

@@ -87,10 +87,7 @@ export function ReturnReviewForm(props: Props) {
     Object.fromEntries(
       props.items.map((item) => [
         item.id,
-        {
-          received: item.receivedQuantity,
-          restocked: item.restockedQuantity,
-        },
+        { received: item.receivedQuantity },
       ]),
     ),
   );
@@ -173,7 +170,7 @@ export function ReturnReviewForm(props: Props) {
               return (
                 <div
                   key={item.id}
-                  className="grid gap-3 rounded-xs border border-black/10 bg-white p-3 sm:grid-cols-[minmax(0,1fr)_7rem_7rem]"
+                  className="grid gap-3 rounded-xs border border-black/10 bg-white p-3 sm:grid-cols-[minmax(0,1fr)_7rem]"
                 >
                   <div>
                     <strong className="text-sm">{item.title}</strong>
@@ -202,42 +199,7 @@ export function ReturnReviewForm(props: Props) {
                           item.quantity,
                           Math.max(0, Number(event.target.value)),
                         );
-                        setQuantities((current) => ({
-                          ...current,
-                          [item.id]: {
-                            received,
-                            restocked: Math.min(
-                              current[item.id].restocked,
-                              received,
-                            ),
-                          },
-                        }));
-                      }}
-                      className={field}
-                      required
-                    />
-                  </label>
-                  <label className="text-xs font-bold text-neutral-600">
-                    {ar ? "أضيف للمخزون" : "Restocked"}
-                    <input
-                      name="restockedQuantity"
-                      type="number"
-                      inputMode="numeric"
-                      min={item.restockedQuantity}
-                      max={value.received}
-                      value={value.restocked}
-                      onChange={(event) => {
-                        const restocked = Math.min(
-                          value.received,
-                          Math.max(
-                            item.restockedQuantity,
-                            Number(event.target.value),
-                          ),
-                        );
-                        setQuantities((current) => ({
-                          ...current,
-                          [item.id]: { ...current[item.id], restocked },
-                        }));
+                        setQuantities((current) => ({ ...current, [item.id]: { received } }));
                       }}
                       className={field}
                       required
@@ -247,7 +209,12 @@ export function ReturnReviewForm(props: Props) {
               );
             })}
           </div>
-          <p className="mt-3 text-xs font-semibold text-[#073b36]">
+          <p className="mt-3 text-xs leading-5 text-neutral-600">
+            {ar
+              ? "القطع المستلمة هتظهر في الورشة للفحص: السليم يرجع للمخزون، واللي فيه مشكلة يتسجل."
+              : "Received pieces wait in the Workshop to be checked: good ones go back to stock, faults are recorded."}
+          </p>
+          <p className="mt-2 text-xs font-semibold text-[#073b36]">
             {ar
               ? `إجمالي المستلم: ${receivedTotal}`
               : `Total received: ${receivedTotal}`}

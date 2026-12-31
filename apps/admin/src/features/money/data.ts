@@ -14,7 +14,11 @@ export function unwrap<Value>({ data, error }: { data: Json | null; error: { mes
 
 export async function loadLookups() {
   const { supabase } = await requireMoneyAccess();
-  const lookups = unwrap<Lookups>(await supabase.rpc("money_lookups"));
+  const [result, { data: shop }] = await Promise.all([
+    supabase.rpc("money_lookups"),
+    supabase.from("shop_settings").select("made_to_order").maybeSingle(),
+  ]);
+  const lookups = { ...unwrap<Lookups>(result), madeToOrder: shop?.made_to_order ?? false };
   return { supabase, lookups };
 }
 

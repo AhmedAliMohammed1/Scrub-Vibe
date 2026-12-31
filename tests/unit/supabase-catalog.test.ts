@@ -204,6 +204,26 @@ describe("Supabase catalogue mapping", () => {
     });
   });
 
+  it("lets every size on sale be ordered when pieces are made to order", () => {
+    const empty = {
+      ...row,
+      product_variants: row.product_variants.map((variant) => ({
+        ...variant,
+        inventory: { on_hand: 0, reserved: 0, low_stock_threshold: 3 },
+      })),
+    };
+    expect(mapCatalogProduct(empty).inStock).toBe(false);
+
+    const product = mapCatalogProduct(empty, { minDays: 3, maxDays: 5 });
+    expect(product.inStock).toBe(true);
+    expect(product.madeToOrder).toEqual({ minDays: 3, maxDays: 5 });
+    expect(product.colors.map((colour) => colour.sizes)).toEqual([["S", "M"], ["M"]]);
+    // The inactive size stays unsellable, and nothing is reported as running low.
+    expect(product.colors[0].variants).toEqual({ S: "10", M: "11" });
+    expect(product.colors[0].stockBySize).toEqual({ S: 0, M: 0, L: 0 });
+    expect(product.badge).toBe("sale");
+  });
+
   it("falls back safely when an Arabic translation or options are absent", () => {
     expect(
       mapCatalogProduct({

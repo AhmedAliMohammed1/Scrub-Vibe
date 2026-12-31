@@ -49,7 +49,7 @@ const schema = z.object({
   shipmentNumber: z.string().trim().max(120),
   courier: z.string().trim().max(120),
   trackingUrl: z.union([z.literal(""), z.url().max(1000)]),
-  proofStatus: z.enum(["", "approved", "rejected"]),
+  proofStatus: z.enum(["", "approved", "rejected"]).default(""),
   currentFilter: z.string().optional(),
   currentPage: z.coerce.number().int().min(1).optional(),
 });
@@ -83,7 +83,7 @@ function formatOrderErrorMessage(raw: string, locale: Locale): string {
       ? "رقم الشحنة مطلوب عند تغيير حالة الطلب إلى تم الشحن."
       : "A shipment number is required when marking the order as shipped.";
   }
-  if (raw.includes("NO_PENDING_PAYMENT_PROOF")) {
+  if (raw.includes("NO_PENDING_PAYMENT_PROOF") || raw.includes("PROOF_NOT_PENDING")) {
     return isAr
       ? "لا يوجد إيصال دفع قيد المراجعة لهذا الطلب."
       : "There is no pending payment proof for this order.";
@@ -98,9 +98,19 @@ function formatOrderErrorMessage(raw: string, locale: Locale): string {
       ? "المخزون المتوفر غير كافٍ لإتمام التوصيل."
       : "Insufficient stock available to deliver this order.";
   }
+  if (raw.includes("ALREADY_DELIVERED")) {
+    return isAr
+      ? "العميل استلم الطلب. لو رجع استخدم «الطلب رجع؟» بدل الإلغاء."
+      : "The customer received this order. Record it as returned instead of cancelled.";
+  }
+  if (raw.includes("ORDER_NOT_SENT")) {
+    return isAr
+      ? "الطلب ما اتشحنش، فمينفعش يبقى مرتجع. لو العميل مش عايزه اختار «ملغى»."
+      : "This order was not sent, so it cannot be a return. Cancel it instead.";
+  }
   if (raw.includes("TERMINAL_ORDER")) {
     return isAr
-      ? "لا يمكن تعديل حالة الطلبات الملغاة أو المرتجعة لأنها تعتبر طلبات نهائية تم تحرير مخزونها."
+      ? "لا يمكن تعديل حالة الطلبات الملغاة أو المرتجعة لأنها طلبات نهائية."
       : "Cancelled and returned orders are terminal states and cannot be reopened.";
   }
   return raw;
@@ -193,6 +203,8 @@ export async function updateOrderAction(formData: FormData) {
     .single();
 
   // 2. Revalidate admin and tracking routes synchronously outside background closures
+  // The workshop, home and money screens read the same stock and orders.
+  revalidatePath("/[locale]/admin", "layout");
   revalidatePath(`/${value.locale}/admin/orders`);
   revalidatePath(`/${value.locale}/admin/orders`, "page");
   if (orderData?.order_number) {
