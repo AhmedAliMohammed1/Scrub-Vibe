@@ -184,7 +184,9 @@ export default async function MoneyPage({
                     </p>
                     <p className={`mt-1 font-bold ${due < 0 ? "text-[#8f3620]" : "text-[#0e7468]"}`}>
                       {due < 0
-                        ? ar ? `سحب زيادة ${money(-due, locale)}` : `Took ${money(-due, locale)} too much`
+                        ? partner.totalShare < 0
+                          ? ar ? `عليه ${money(-due, locale)} بسبب الخسارة` : `Short ${money(-due, locale)} because of the loss`
+                          : ar ? `سحب زيادة ${money(-due, locale)}` : `Took ${money(-due, locale)} too much`
                         : ar ? `لسه ليه ${money(due, locale)}` : `Still owed ${money(due, locale)}`}
                     </p>
                   </li>
