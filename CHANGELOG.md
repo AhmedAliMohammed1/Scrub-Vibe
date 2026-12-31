@@ -4,6 +4,7 @@
 
 - Fixed: after a refused save, the money forms no longer reset the chosen kind of entry, which could record the next save as a different kind.
 - Sales made outside the website can now pick colours and sizes, which come out of the shop's stock and go back when a sale is cancelled or returned (new migration).
+- The product page’s “Add set to bag” button now asks for the colour and size of every piece. It no longer picks them for the shopper, and sold-out choices cannot be selected.
 - Added the admin money book: profit, cash balances, outside sales, expenses, partner shares and Excel exports (new migration). Product cost moved out of the publicly readable product table.
 - Split the project into `apps/storefront`, `apps/admin` and `packages/shared`. The admin dashboard now has its own address, staff sign-in and build. Ported from KOVA with Scrub Vibe's design, copy and catalogue unchanged.
 - Added category management, and super-admin role management with an audit trail (new migration).
