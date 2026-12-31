@@ -46,6 +46,7 @@ export default async function HelpPage({ params }: Props) {
                     sizing: ar ? "المقاسات" : "Sizing",
                     shipping: ar ? "الشحن والدفع" : "Delivery & payment",
                     returns: ar ? "الإرجاع" : "Returns",
+                    faq: ar ? "أسئلة شائعة" : "FAQ",
                     privacy: ar ? "الخصوصية" : "Privacy",
                     terms: ar ? "الشروط" : "Terms",
                   } as Record<string, string>
@@ -54,7 +55,7 @@ export default async function HelpPage({ params }: Props) {
             </Link>
           ))}
         </nav>
-        <article className="max-w-[70ch] [&_h2]:mb-3 [&_h2]:mt-8 [&_h2]:text-xl [&_h2]:font-semibold [&_p]:leading-[1.8] [&_p]:text-[var(--text-muted)]">
+        <article className="max-w-[70ch] [&_h2]:mb-3 [&_h2]:mt-8 [&_h2]:text-xl [&_h2]:font-semibold [&_p]:whitespace-pre-line [&_p]:leading-[1.8] [&_p]:text-[var(--text-muted)]">
           <h1 className="font-serif text-4xl md:text-5xl">{t.title}</h1>
           <p className="mt-6 text-base">{t.intro}</p>
           {t.sections.map(([title, body]) => (

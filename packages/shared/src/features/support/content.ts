@@ -73,6 +73,14 @@ export const supportTopics = {
           "Track your order",
           "Use your order number and the phone number used at checkout, or open the order in your account. Contact support if you need to correct your delivery details.",
         ],
+        [
+          "Delivery fees",
+          "Cairo: EGP 85\nGiza, Alexandria, the Canal and most governorates: EGP 100\nNew Valley: EGP 120\nAssiut, Sohag and further south: EGP 140\nMatrouh and Sinai: EGP 150\nOrders of EGP 1,250 or more ship free.",
+        ],
+        [
+          "Order confirmation and inspection",
+          "After you order, we contact you on WhatsApp or by phone to confirm it. You can inspect your order when it arrives.",
+        ],
       ],
     },
     ar: {
@@ -92,37 +100,149 @@ export const supportTopics = {
           "متابعة الطلب",
           "استخدم رقم الطلب ورقم الموبايل المسجل، أو افتح الطلب من حسابك. تواصل مع الدعم لتصحيح بيانات التوصيل.",
         ],
+        [
+          "مصاريف الشحن",
+          "القاهرة: 85 جنيه\nالجيزة والإسكندرية والقناة ومعظم المحافظات: 100 جنيه\nالوادي الجديد: 120 جنيه\nأسيوط وسوهاج وجنوبها: 140 جنيه\nمطروح وسيناء: 150 جنيه\nأي طلب من 1250 جنيه: الشحن مجاني.",
+        ],
+        [
+          "تأكيد الأوردر والمعاينة",
+          "بعد الطلب بنكلمك واتساب أو تليفون نأكد الأوردر. وتقدر تعاين الأوردر وقت الاستلام.",
+        ],
       ],
     },
   },
   returns: {
     en: {
-      title: "Help with returns & exchanges.",
+      title: "Returns, exchanges and warranty.",
       intro:
-        "Open the delivered order in your account to check whether a return request is available. Eligible orders can be submitted through the return form.",
+        "Check your order before the courier leaves. If the mistake is ours, you get all your money back.",
       sections: [
         [
-          "Start a request",
-          "Choose the items, quantities and reason, and attach useful photos. Keep the items and packaging while your request is reviewed.",
+          "When you receive your order",
+          "Check the size, colour and fabric while the courier is there.\nDecide then: accept, exchange or refuse.\nThe order is accepted whole or returned whole.\nIf you refuse it, you pay the shipping fee.",
         ],
         [
-          "After you submit",
-          "Follow the request status and customer-facing notes in your account. An exchange, refund or store credit is subject to review and the agreed resolution. Contact support to confirm applicable conditions, collection arrangements and any costs before sending an item.",
+          "After the courier leaves",
+          "You have 14 days from delivery to ask for an exchange or return.\nThe piece must come back as you received it, not worn or washed.\nYou pay the shipping for an exchange or return.",
+        ],
+        [
+          "If the fault or mistake is ours",
+          "You get a full refund with nothing deducted, and we pay the shipping.",
+        ],
+        [
+          "Warranty",
+          "We cover pilling and manufacturing defects. Elite collection fabric is covered for 6 months and Classic collection fabric for 3 months.",
+        ],
+        [
+          "How to ask",
+          "Open the delivered order in your account and use the return form, or message us on WhatsApp with your order number.",
         ],
       ],
     },
     ar: {
-      title: "مساعدة في الاستبدال والاسترجاع.",
+      title: "الاستبدال والاسترجاع والضمان.",
       intro:
-        "افتح الطلب الذي تم توصيله من حسابك للتحقق من إتاحة طلب الإرجاع. يمكنك إرسال الطلبات المؤهلة من نموذج الإرجاع.",
+        "حقك مضمون: تعاين قبل ما المندوب يمشي، ولو الغلط من عندنا فلوسك ترجع لك كاملة.",
       sections: [
         [
-          "ابدأ طلبك",
-          "اختر القطع والكميات والسبب وأرفق صوراً مفيدة. احتفظ بالقطع والتغليف أثناء مراجعة الطلب.",
+          "وأنت بتستلم",
+          "عاين المقاس واللون والخامة والمندوب موجود.\nقرر ساعتها: تستلم، أو تستبدل، أو ترفض.\nالأوردر بيتستلم كامل أو يترجع كامل.\nفي حالة الرفض بتدفع مصاريف الشحن.",
         ],
         [
-          "بعد الإرسال",
-          "تابع الحالة والملاحظات من حسابك. الاستبدال أو الاسترداد أو رصيد المتجر يخضع للمراجعة والاتفاق على الحل. تواصل مع الدعم لتأكيد الشروط وترتيبات الاستلام والتكاليف قبل إرسال أي قطعة.",
+          "بعد ما المندوب يمشي",
+          "معاك 14 يوم من يوم الاستلام تطلب استبدال أو استرجاع.\nالقطعة ترجع بحالتها: من غير لبس ولا غسيل.\nمصاريف شحن الاستبدال أو الاسترجاع على العميل.",
+        ],
+        [
+          "لو العيب أو الغلط من عندنا",
+          "فلوسك ترجع لك كاملة من غير خصم ولا جنيه، وحتى الشحن علينا.",
+        ],
+        [
+          "الضمان",
+          "ضمان على الوبر وعيوب الصناعة. خامة مجموعة إيليت ضمانها 6 شهور، وخامة مجموعة كلاسيك 3 شهور.",
+        ],
+        [
+          "إزاي تطلب",
+          "افتح الطلب اللي استلمته من حسابك واستخدم نموذج الإرجاع، أو ابعتلنا على الواتساب برقم الطلب.",
+        ],
+      ],
+    },
+  },
+  faq: {
+    en: {
+      title: "Frequently asked questions.",
+      intro:
+        "Quick answers about sizes, delivery, payment and care.",
+      sections: [
+        [
+          "How do I choose my size?",
+          "Choose by your weight from the size guide, and the trouser length by your height. If you are unsure, message us on WhatsApp.",
+        ],
+        [
+          "When will my order arrive?",
+          "Checkout shows the estimated delivery window for your governorate. You can inspect the order when it arrives.",
+        ],
+        [
+          "Can I check the order before accepting it?",
+          "Yes, check it while the courier is there.",
+        ],
+        [
+          "How do I pay?",
+          "You pay cash on delivery after the deposit shown at checkout. Vodafone Cash and InstaPay are also available.",
+        ],
+        [
+          "Is the scrub comfortable for long shifts?",
+          "Yes, the fabric and cut are made for moving through the whole shift.",
+        ],
+        [
+          "Are there pockets?",
+          "Yes, for pens, your phone, ID card and small tools.",
+        ],
+        [
+          "How do I wash it?",
+          "With similar colours, on a gentle cycle with mild detergent. No bleach unless the care label allows it.",
+        ],
+        [
+          "What is the difference between a scrub and a lab coat?",
+          "A scrub is comfortable workwear for long shifts. A lab coat is a more formal layer worn over it.",
+        ],
+      ],
+    },
+    ar: {
+      title: "أسئلة شائعة.",
+      intro:
+        "إجابات سريعة عن المقاسات والتوصيل والدفع والعناية.",
+      sections: [
+        [
+          "إزاي أختار مقاسي؟",
+          "اختار على حسب وزنك من جدول المقاسات، وطول البنطلون على حسب طولك. ولو محتار ابعتلنا على الواتساب.",
+        ],
+        [
+          "الأوردر بيوصل في قد إيه؟",
+          "مدة التوصيل المتوقعة لمحافظتك بتظهر وقت الطلب، والمعاينة متاحة عند الاستلام.",
+        ],
+        [
+          "أقدر أعاين قبل ما أستلم؟",
+          "أيوه، عاين والمندوب موجود.",
+        ],
+        [
+          "أدفع إزاي؟",
+          "الدفع عند الاستلام بعد المقدم اللي بيظهر وقت الطلب، وممكن كمان بفودافون كاش أو إنستا باي.",
+        ],
+        [
+          "السكراب مريح في الشيفتات الطويلة؟",
+          "أيوه، الخامة والقصة معمولين للحركة طول الشيفت.",
+        ],
+        [
+          "فيه جيوب؟",
+          "أيوه، للأقلام والموبايل والكارنيه والأدوات الصغيرة.",
+        ],
+        [
+          "أغسله إزاي؟",
+          "مع ألوان شبهه، دورة هادية ومسحوق خفيف. من غير كلور إلا لو تيكت العناية بيسمح.",
+        ],
+        [
+          "إيه الفرق بين السكراب والبالطو؟",
+          "السكراب لبس الشغل المريح للشيفتات الطويلة، والبالطو طبقة فوقه بشكل أكثر رسمية.",
         ],
       ],
     },
