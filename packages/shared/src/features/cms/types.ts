@@ -27,6 +27,7 @@ export interface CmsBanner {
   secondaryCtaTextAr: string | null;
   secondaryCtaUrl: string | null;
   imagePath: string | null;
+  mobileImagePath: string | null;
   bgColor: string;
   textColor: string;
   overlayOpacity: number;
@@ -150,6 +151,7 @@ export function mapBannerRow(row: Record<string, unknown>): CmsBanner {
     secondaryCtaTextAr: (row.secondary_cta_text_ar as string) ?? null,
     secondaryCtaUrl: (row.secondary_cta_url as string) ?? null,
     imagePath: (row.image_path as string) ?? null,
+    mobileImagePath: (row.mobile_image_path as string) ?? null,
     bgColor: (row.bg_color as string) ?? "#073b36",
     textColor: (row.text_color as string) ?? "#ffffff",
     overlayOpacity: (row.overlay_opacity as number) ?? 60,

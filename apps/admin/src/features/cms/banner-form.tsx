@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Upload, X } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
 import { createBannerAction, updateBannerAction } from "@/features/cms/actions";
-import { prepareImage } from "@/features/cms/prepare-image";
+import { MAX_UPLOAD_BYTES, prepareImage } from "@/features/cms/prepare-image";
 import type { BannerType, CmsBanner } from "@/features/cms/types";
 import { toDateTimeInput, BANNER_TYPES, getBannerImageUrl, TYPE_LABELS } from "@/features/cms/types";
 
@@ -15,6 +15,76 @@ interface BannerFormProps {
   defaultType?: BannerType;
   onClose: () => void;
   onSuccess: () => void;
+}
+
+interface ImageFieldProps {
+  locale: Locale;
+  name: string;
+  removeName: string;
+  label: string;
+  previewAlt: string;
+  initial: string | null;
+  boxClass: string;
+  hint: string;
+}
+
+function ImageField({ locale, name, removeName, label, previewAlt, initial, boxClass, hint }: ImageFieldProps) {
+  const ar = locale === "ar";
+  const id = `banner-${name}`;
+  const [preview, setPreview] = useState(initial);
+  const [removed, setRemoved] = useState(false);
+
+  return (
+    <div>
+      <label htmlFor={id} className="block text-xs font-bold tracking-wider text-neutral-700">
+        {label}
+      </label>
+      {removed && <input type="hidden" name={removeName} value="true" />}
+      <div className="mt-2 flex items-center gap-4">
+        {/* Stays mounted: removing it after the preview would drop the chosen file. */}
+        <input
+          id={id}
+          type="file"
+          name={name}
+          accept="image/jpeg,image/png,image/webp"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            setRemoved(false);
+            setPreview(URL.createObjectURL(file));
+          }}
+          className="sr-only"
+        />
+        {preview ? (
+          <div className={`relative shrink-0 overflow-hidden rounded-md border border-neutral-200 ${boxClass}`}>
+            <Image src={preview} alt={previewAlt} fill sizes="96px" className="object-cover" />
+            <button
+              type="button"
+              onClick={() => {
+                setPreview(null);
+                setRemoved(true);
+                const field = document.getElementById(id) as HTMLInputElement | null;
+                if (field) field.value = "";
+              }}
+              aria-label={ar ? `إزالة ${label}` : `Remove ${label}`}
+              className="absolute end-1 top-1 rounded-full bg-red-600 p-1 text-white shadow-xs hover:bg-red-700"
+            >
+              <X size={12} aria-hidden="true" />
+            </button>
+          </div>
+        ) : (
+          <label htmlFor={id} className="flex h-24 w-24 shrink-0 cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-neutral-300 bg-neutral-50 text-neutral-500 hover:bg-neutral-100">
+            <Upload size={20} aria-hidden="true" />
+            <span className="mt-1 text-xs font-bold">{ar ? "رفع صورة" : "Upload"}</span>
+          </label>
+        )}
+        <div className="text-xs text-neutral-500">
+          <p>{hint}</p>
+          <p>{ar ? "JPEG أو PNG أو WebP، بحد أقصى ٥ ميجابايت" : "JPEG, PNG or WebP, up to 5 MB"}</p>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function BannerForm({
@@ -32,38 +102,14 @@ export function BannerForm({
   const [overlayOpacity, setOverlayOpacity] = useState(
     banner?.overlayOpacity ?? 60,
   );
-  const [imagePreview, setImagePreview] = useState<string | null>(
-    getBannerImageUrl(banner?.imagePath ?? null),
-  );
-  const [removeImage, setRemoveImage] = useState(false);
 
   const ar = locale === "ar";
   const isEditing = Boolean(banner);
-
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setRemoveImage(false);
-      const url = URL.createObjectURL(file);
-      setImagePreview(url);
-    }
-  };
-
-  const handleRemoveImage = () => {
-    setImagePreview(null);
-    setRemoveImage(true);
-    const field = document.getElementById("banner-image") as HTMLInputElement | null;
-    if (field) field.value = "";
-  };
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
     const formData = new FormData(e.currentTarget);
-
-    if (removeImage) {
-      formData.set("removeImage", "true");
-    }
 
     // The date pickers give local time; the server expects it with a time zone.
     for (const key of ["startsAt", "endsAt"]) {
@@ -72,9 +118,18 @@ export function BannerForm({
     }
 
     startTransition(async () => {
-      const image = formData.get("image");
-      if (image instanceof File && image.size > 0) {
-        formData.set("image", await prepareImage(image));
+      let bytes = 0;
+      for (const key of ["image", "mobileImage"]) {
+        const image = formData.get(key);
+        if (image instanceof File && image.size > 0) {
+          const ready = await prepareImage(image);
+          bytes += ready.size;
+          formData.set(key, ready);
+        }
+      }
+      if (bytes > MAX_UPLOAD_BYTES) {
+        setError(ar ? "الصورتان أكبر من أن تُرفعا معاً. استخدم صوراً أصغر." : "Those photos are too large to upload together. Use smaller ones.");
+        return;
       }
       const result = isEditing && banner
         ? await updateBannerAction(banner.id, formData)
@@ -321,58 +376,35 @@ export function BannerForm({
 
           {/* Image upload (hero / promo) */}
           {type !== "announcement" && (
-            <div>
-              <label className="block text-xs font-bold tracking-wider text-neutral-700">
-                {ar ? "صورة البانر" : "Banner Image"}
-              </label>
-              <div className="mt-2 flex items-center gap-4">
-                {/* Stays mounted: removing it after the preview would drop the chosen file. */}
-                <input
-                  id="banner-image"
-                  type="file"
-                  name="image"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={handleImageChange}
-                  className="sr-only"
-                />
-                {imagePreview ? (
-                  <div className="relative size-24 overflow-hidden rounded-md border border-neutral-200">
-                    <Image
-                      src={imagePreview}
-                      alt="Banner preview"
-                      fill
-                      className="object-cover"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleRemoveImage}
-                      className="absolute top-1 end-1 rounded-full bg-red-600 p-1 text-white shadow-xs hover:bg-red-700"
-                    >
-                      <X size={12} />
-                    </button>
-                  </div>
-                ) : (
-                  <label htmlFor="banner-image" className="flex h-24 w-32 cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-neutral-300 bg-neutral-50 text-neutral-500 hover:bg-neutral-100">
-                    <Upload size={20} />
-                    <span className="mt-1 text-xs font-bold">
-                      {ar ? "رفع صورة" : "Upload"}
-                    </span>
-                  </label>
-                )}
-                <div className="text-xs text-neutral-500">
-                  <p>{ar ? "الحد الأقصى: 5 ميجابايت" : "Max size: 5 MB"}</p>
-                  <p>{ar ? "الصيغ: JPEG, PNG, WebP" : "Formats: JPEG, PNG, WebP"}</p>
-                  <p className="text-xs text-neutral-400">
-                    {type === "hero"
-                      ? ar
-                        ? "المقاس المقترح: 1920×1080 بكسل"
-                        : "Recommended: 1920×1080 px"
-                      : ar
-                        ? "المقاس المقترح: 800×800 بكسل"
-                        : "Recommended: 800×800 px"}
-                  </p>
-                </div>
-              </div>
+            <div className="grid gap-4">
+              <ImageField
+                locale={locale}
+                name="image"
+                removeName="removeImage"
+                label={ar ? "صورة الكمبيوتر" : "Computer image"}
+                previewAlt="Banner preview"
+                initial={getBannerImageUrl(banner?.imagePath ?? null)}
+                boxClass="size-24"
+                hint={
+                  type === "hero"
+                    ? ar ? "المقاس المقترح: 1920×1080 بكسل" : "Recommended: 1920×1080 px"
+                    : ar ? "المقاس المقترح: 800×800 بكسل" : "Recommended: 800×800 px"
+                }
+              />
+              <ImageField
+                locale={locale}
+                name="mobileImage"
+                removeName="removeMobileImage"
+                label={ar ? "صورة الموبايل (اختياري)" : "Phone image (optional)"}
+                previewAlt="Phone image preview"
+                initial={getBannerImageUrl(banner?.mobileImagePath ?? null)}
+                boxClass="aspect-[3/4] w-24"
+                hint={
+                  ar
+                    ? "صورة طولية، 1080×1440 بكسل. بدونها يعرض الموبايل جزءاً من صورة الكمبيوتر."
+                    : "Tall photo, 1080×1440 px. Without it, phones show a crop of the computer image."
+                }
+              />
             </div>
           )}
 

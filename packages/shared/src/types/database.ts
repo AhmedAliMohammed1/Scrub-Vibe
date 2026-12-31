@@ -301,6 +301,7 @@ export type Database = {
           id: number
           image_path: string | null
           is_active: boolean
+          mobile_image_path: string | null
           overlay_opacity: number
           position: number
           secondary_cta_text_ar: string | null
@@ -327,6 +328,7 @@ export type Database = {
           id?: never
           image_path?: string | null
           is_active?: boolean
+          mobile_image_path?: string | null
           overlay_opacity?: number
           position?: number
           secondary_cta_text_ar?: string | null
@@ -353,6 +355,7 @@ export type Database = {
           id?: never
           image_path?: string | null
           is_active?: boolean
+          mobile_image_path?: string | null
           overlay_opacity?: number
           position?: number
           secondary_cta_text_ar?: string | null

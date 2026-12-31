@@ -25,6 +25,20 @@ function invalidateBannerCaches() {
   revalidatePath("/[locale]/admin/banners", "page");
 }
 
+// The phone photo column is written only when it changes, so banners without one
+// keep saving on a database that has not had the column added yet.
+async function phoneImageChange(
+  supabase: Parameters<typeof uploadBannerImage>[0],
+  formData: FormData,
+  current: string | null,
+): Promise<{ mobile_image_path?: string | null }> {
+  const file = formData.get("mobileImage");
+  if (file instanceof File && file.size > 0) {
+    return { mobile_image_path: await uploadBannerImage(supabase, file, `phone-${file.name}`) };
+  }
+  return formData.get("removeMobileImage") === "true" && current ? { mobile_image_path: null } : {};
+}
+
 // ─── Create ─────────────────────────────────────────────────────────────────
 
 export async function createBannerAction(
@@ -39,7 +53,7 @@ export async function createBannerAction(
   // Clean empty strings to null for optional fields
   const cleaned: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(raw)) {
-    if (key === "image") continue;
+    if (key === "image" || key === "mobileImage") continue;
     cleaned[key] =
       typeof value === "string" && value.trim() === "" ? null : value;
   }
@@ -61,7 +75,10 @@ export async function createBannerAction(
       imagePath = await uploadBannerImage(supabase, imageFile, imageFile.name);
     }
 
+    const phone = await phoneImageChange(supabase, formData, null);
+
     await createBanner(supabase, {
+      ...phone,
       type: parsed.data.type,
       title_en: parsed.data.titleEn,
       title_ar: parsed.data.titleAr,
@@ -112,7 +129,7 @@ export async function updateBannerAction(
   const raw = Object.fromEntries(formData.entries());
   const cleaned: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(raw)) {
-    if (key === "image") continue;
+    if (key === "image" || key === "mobileImage") continue;
     cleaned[key] =
       typeof value === "string" && value.trim() === "" ? null : value;
   }
@@ -137,7 +154,10 @@ export async function updateBannerAction(
       imagePath = null;
     }
 
+    const phone = await phoneImageChange(supabase, formData, existing?.mobileImagePath ?? null);
+
     await updateBanner(supabase, bannerId, {
+      ...phone,
       title_en: parsed.data.titleEn,
       title_ar: parsed.data.titleAr,
       subtitle_en: parsed.data.subtitleEn ?? null,
@@ -162,6 +182,9 @@ export async function updateBannerAction(
     if (existing?.imagePath && existing.imagePath !== imagePath) {
       await deleteBannerImage(supabase, existing.imagePath);
     }
+    if ("mobile_image_path" in phone && existing?.mobileImagePath) {
+      await deleteBannerImage(supabase, existing.mobileImagePath);
+    }
 
     invalidateBannerCaches();
     return { success: true };
@@ -183,8 +206,11 @@ export async function saveHeroImageAction(formData: FormData): Promise<ActionRes
 
   const file = formData.get("image");
   const image = file instanceof File && file.size > 0 ? file : null;
-  if (image && (!IMAGE_TYPES.includes(image.type) || image.size > 5 * 1024 * 1024)) {
-    return { success: false, error: "invalid_image" };
+  const phoneFile = formData.get("mobileImage");
+  for (const photo of [image, phoneFile instanceof File && phoneFile.size > 0 ? phoneFile : null]) {
+    if (photo && (!IMAGE_TYPES.includes(photo.type) || photo.size > 5 * 1024 * 1024)) {
+      return { success: false, error: "invalid_image" };
+    }
   }
   const title = (key: string) => String(formData.get(key) ?? "").trim().slice(0, 200);
   const bannerId = Number(formData.get("bannerId") ?? 0);
@@ -194,7 +220,9 @@ export async function saveHeroImageAction(formData: FormData): Promise<ActionRes
     if (existing && existing.type !== "hero") return { success: false, error: "invalid_banner_id" };
     if (!existing && !image) return { success: false, error: "image_required" };
 
+    const phone = await phoneImageChange(supabase, formData, existing?.mobileImagePath ?? null);
     const changes = {
+      ...phone,
       title_en: title("titleEn"),
       title_ar: title("titleAr"),
       image_path: image ? await uploadBannerImage(supabase, image, image.name) : existing!.imagePath,
@@ -206,6 +234,9 @@ export async function saveHeroImageAction(formData: FormData): Promise<ActionRes
     if (existing) {
       await updateBanner(supabase, existing.id, changes);
       if (image && existing.imagePath) await deleteBannerImage(supabase, existing.imagePath);
+      if ("mobile_image_path" in phone && existing.mobileImagePath) {
+        await deleteBannerImage(supabase, existing.mobileImagePath);
+      }
     } else {
       await createBanner(supabase, {
         ...changes,
@@ -244,6 +275,9 @@ export async function deleteBannerAction(
     const existing = await getBannerById(supabase, bannerId);
     if (existing?.imagePath) {
       await deleteBannerImage(supabase, existing.imagePath);
+    }
+    if (existing?.mobileImagePath) {
+      await deleteBannerImage(supabase, existing.mobileImagePath);
     }
     await deleteBanner(supabase, bannerId);
     invalidateBannerCaches();

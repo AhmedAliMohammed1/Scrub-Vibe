@@ -64,6 +64,7 @@ export async function createBanner(
     secondary_cta_text_ar?: string | null;
     secondary_cta_url?: string | null;
     image_path?: string | null;
+    mobile_image_path?: string | null;
     bg_color?: string;
     text_color?: string;
     overlay_opacity?: number;
