@@ -10,6 +10,7 @@ import {
   getBannerCtaText,
   getBannerImageUrl,
   getBannerSubtitle,
+  localizeBannerUrl,
 } from "./types";
 
 interface PromoSectionProps {
@@ -45,6 +46,7 @@ function PromoBlock({
   const subtitle = getBannerSubtitle(banner, locale);
   const body = getBannerBody(banner, locale);
   const ctaText = getBannerCtaText(banner, locale);
+  const ctaUrl = localizeBannerUrl(banner.ctaUrl, locale);
   const phoneUrl = getBannerImageUrl(banner.mobileImagePath);
   const imageUrl = getBannerImageUrl(banner.imagePath) ?? phoneUrl;
 
@@ -101,9 +103,9 @@ function PromoBlock({
               {body}
             </p>
           )}
-          {ctaText && banner.ctaUrl && (
+          {ctaText && ctaUrl && (
             <Link
-              href={banner.ctaUrl as Route}
+              href={ctaUrl as Route}
               className="mt-9 inline-flex items-center gap-2 border-b border-current pb-1 text-xs font-bold"
             >
               {ctaText}
