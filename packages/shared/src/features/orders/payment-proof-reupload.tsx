@@ -1,20 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
+import { useState } from "react";
 import {
   AlertCircle,
   AlertTriangle,
   CheckCircle2,
-  FileImage,
   Loader2,
   UploadCloud,
-  X,
   Copy,
   Check,
 } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
+import { ReceiptUpload } from "@/features/checkout/receipt-upload";
 
 type Props = {
   orderNumber: string;
@@ -40,11 +38,7 @@ export function PaymentProofReupload({
   onSuccess,
 }: Props) {
   const ar = locale === "ar";
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
   const [file, setFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
@@ -66,46 +60,6 @@ export function PaymentProofReupload({
       : totalMinor
         ? formatMoney(totalMinor, locale)
         : null;
-
-  useEffect(() => {
-    if (!previewUrl) return;
-    return () => {
-      URL.revokeObjectURL(previewUrl);
-    };
-  }, [previewUrl]);
-
-  function handleFileSelection(selected: File | undefined | null) {
-    setError("");
-    if (!selected) return;
-
-    const validTypes = ["image/jpeg", "image/png", "image/webp"];
-    if (!validTypes.includes(selected.type)) {
-      setError(
-        ar
-          ? "يرجى اختيار صورة بصيغة JPEG أو PNG أو WEBP."
-          : "Please choose an image file (JPEG, PNG, or WEBP).",
-      );
-      return;
-    }
-
-    if (selected.size > 5 * 1024 * 1024) {
-      setError(
-        ar
-          ? "حجم الصورة كبير جداً (الحد الأقصى ٥ ميجابايت)."
-          : "Image size is too large (maximum 5MB).",
-      );
-      return;
-    }
-
-    setFile(selected);
-    setPreviewUrl(URL.createObjectURL(selected));
-  }
-
-  function handleRemoveFile() {
-    setFile(null);
-    setPreviewUrl(null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  }
 
   function handleCopy(text: string) {
     void navigator.clipboard.writeText(text);
@@ -296,88 +250,16 @@ export function PaymentProofReupload({
 
       {/* Upload Form */}
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          className="hidden"
-          onChange={(e) => handleFileSelection(e.target.files?.[0])}
+        <ReceiptUpload
+          locale={locale}
+          label={ar ? "صورة إيصال التحويل الجديد" : "New transfer receipt screenshot"}
+          file={file}
+          onChange={(next) => {
+            setFile(next);
+            setError("");
+          }}
+          sending={uploading}
         />
-
-        {!file ? (
-          <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragging(true);
-            }}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setIsDragging(false);
-              handleFileSelection(e.dataTransfer.files?.[0]);
-            }}
-            onClick={() => fileInputRef.current?.click()}
-            className={`cursor-pointer rounded-xs border-2 border-dashed p-6 sm:p-8 text-center transition ${
-              isDragging
-                ? "border-[#0e7468] bg-[#f0f5f3]"
-                : "border-[var(--border-subtle)] bg-[var(--surface-canvas)] hover:border-[#0e7468]/50"
-            }`}
-          >
-            <UploadCloud
-              size={32}
-              className={`mx-auto transition ${
-                isDragging ? "text-[#0e7468]" : "text-[var(--text-muted)]"
-              }`}
-            />
-            <p className="mt-3 text-xs font-bold text-[var(--text-strong)]">
-              {ar
-                ? "اضغط هنا لاختيار صورة الإيصال أو اسحب الصورة وأفلتها هنا"
-                : "Click to choose receipt image or drag and drop here"}
-            </p>
-            <p className="mt-1 text-xs text-[var(--text-muted)]">
-              {ar
-                ? "صيغ مدعومة: JPEG, PNG, WEBP (الحد الأقصى ٥ ميجابايت)"
-                : "Supported formats: JPEG, PNG, WEBP (Up to 5MB)"}
-            </p>
-          </div>
-        ) : (
-          <div className="flex items-center justify-between rounded-xs border border-[var(--border-subtle)] bg-[#f6f7f4] p-3.5">
-            <div className="flex items-center gap-3 overflow-hidden">
-              {previewUrl ? (
-                <div className="relative size-14 shrink-0 overflow-hidden rounded-xs border border-black/10 bg-white">
-                  <Image
-                    src={previewUrl}
-                    alt="Proof preview"
-                    fill
-                    sizes="56px"
-                    className="object-cover"
-                    unoptimized
-                  />
-                </div>
-              ) : (
-                <div className="grid size-14 shrink-0 place-items-center rounded-xs bg-neutral-200 text-neutral-500">
-                  <FileImage size={24} />
-                </div>
-              )}
-              <div className="min-w-0">
-                <p className="truncate text-xs font-bold text-[var(--text-strong)]">
-                  {file.name}
-                </p>
-                <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                  {(file.size / (1024 * 1024)).toFixed(2)} MB · {file.type}
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={handleRemoveFile}
-              className="grid size-8 shrink-0 place-items-center rounded-xs text-neutral-400 hover:bg-neutral-200 hover:text-neutral-700"
-              aria-label={ar ? "إلغاء الملف" : "Remove file"}
-            >
-              <X size={16} />
-            </button>
-          </div>
-        )}
 
         {error && (
           <p className="rounded-xs border border-[#a5472f]/30 bg-[#a5472f]/10 px-3.5 py-2 text-xs font-semibold text-[#a5472f]">
@@ -389,7 +271,7 @@ export function PaymentProofReupload({
           <button
             type="submit"
             disabled={!file || uploading}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xs bg-[#073b36] px-6 text-xs font-bold text-white shadow-xs transition hover:bg-[#0e7468] disabled:opacity-50"
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xs sm:w-auto bg-[#073b36] px-6 text-sm font-bold text-white shadow-xs transition hover:bg-[#0e7468] disabled:opacity-50"
           >
             {uploading ? (
               <>
@@ -400,7 +282,7 @@ export function PaymentProofReupload({
               <>
                 <UploadCloud size={16} />
                 <span>
-                  {ar ? "إرسال إيصال الدفع البديل" : "Submit Replacement Confirmation"}
+                  {ar ? "إرسال الإيصال الجديد" : "Send new receipt"}
                 </span>
               </>
             )}

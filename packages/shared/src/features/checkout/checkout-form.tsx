@@ -26,6 +26,7 @@ import {
   calculateShippingQuote,
   type ShippingGovernorateOption,
 } from "@/features/shipping/types";
+import { ReceiptUpload } from "@/features/checkout/receipt-upload";
 import {
   normalizeDiscountCode,
   type DiscountPreview,
@@ -301,6 +302,7 @@ export function CheckoutForm({
   };
 
   const [busy, setBusy] = useState<"otp" | "verify" | "order" | null>(null);
+  const [receipt, setReceipt] = useState<File | null>(null);
   const [discountInput, setDiscountInput] = useState(initialDiscountCode ?? "");
   const [discountResult, setDiscountResult] = useState<{
     preview: DiscountPreview;
@@ -778,8 +780,7 @@ export function CheckoutForm({
     };
     const body = new FormData();
     body.set("order", JSON.stringify(payload));
-    const proof = form.get("proof");
-    if (proof instanceof File && proof.size) body.set("proof", proof);
+    if (proofRequired && receipt) body.set("proof", receipt);
     let response: Response;
     let result: {
       error?: string;
@@ -996,7 +997,11 @@ export function CheckoutForm({
         ? ar
           ? "طبّق كود الخصم أو امسحه للمتابعة."
           : "Apply or clear the discount code to continue."
-        : "";
+        : proofRequired && !receipt
+          ? ar
+            ? "أضف صورة الإيصال للمتابعة."
+            : "Add your receipt screenshot to continue."
+          : "";
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 md:px-10 md:py-10">
@@ -1496,23 +1501,22 @@ export function CheckoutForm({
                   </p>
                 ))}
               {proofRequired && (
-                <label className={labelClass}>
-                  {paymentMethod === "cod"
-                    ? ar ? "صورة إيصال تحويل المقدم" : "Deposit transfer receipt screenshot"
-                    : ar ? "صورة إيصال التحويل" : "Transfer receipt screenshot"}
-                  <input
-                    name="proof"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    required
-                    className="w-full min-w-0 max-w-full rounded-xs border border-dashed border-[#0e7468] bg-white p-2 text-xs text-[var(--text-strong)] file:me-3 file:min-h-9 file:cursor-pointer file:rounded-xs file:border-0 file:bg-[#073b36] file:px-4 file:text-xs file:font-bold file:text-white"
+                <>
+                  <ReceiptUpload
+                    locale={locale}
+                    label={
+                      paymentMethod === "cod"
+                        ? ar ? "صورة إيصال تحويل المقدم" : "Deposit transfer receipt screenshot"
+                        : ar ? "صورة إيصال التحويل" : "Transfer receipt screenshot"
+                    }
+                    file={receipt}
+                    onChange={setReceipt}
+                    sending={busy === "order"}
                   />
-                  <span className="font-normal">
-                    {ar
-                      ? "JPG أو PNG أو WebP حتى ٥ ميجابايت. يبدأ التجهيز بعد مراجعة الإيصال."
-                      : "JPG, PNG or WebP, up to 5 MB. We start on your order once the receipt is checked."}
-                  </span>
-                </label>
+                  <p className="text-[var(--text-muted)]">
+                    {ar ? "يبدأ التجهيز بعد مراجعة الإيصال." : "We start on your order once the receipt is checked."}
+                  </p>
+                </>
               )}
             </div>
           </section>
@@ -1683,7 +1687,8 @@ export function CheckoutForm({
               (otpEnabled && !verificationToken) ||
               !shippingQuote ||
               !cityCode ||
-              (paymentMethod === "cod" && !codAvailable)
+              (paymentMethod === "cod" && !codAvailable) ||
+              (proofRequired && !receipt)
             }
             className="mt-3 flex h-14 w-full items-center justify-center gap-2 rounded-xs bg-[#073b36] text-sm font-bold text-white shadow-xs transition hover:bg-[#0e7468] disabled:cursor-not-allowed disabled:opacity-50"
           >

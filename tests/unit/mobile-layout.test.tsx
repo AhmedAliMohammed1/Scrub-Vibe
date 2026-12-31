@@ -43,9 +43,8 @@ describe("mobile layout regressions", () => {
     );
     expect(checkout.match(/section className="min-w-0/g)).toHaveLength(3);
     expect(checkout).toContain('aside className="h-fit min-w-0');
-    expect(checkout).toContain(
-      "w-full min-w-0 max-w-full rounded-xs border border-dashed",
-    );
+    const upload = source("packages/shared/src/features/checkout/receipt-upload.tsx");
+    expect(upload).toContain("w-full min-w-0 max-w-full");
   });
 
   it("contains wide admin tables instead of expanding the page", () => {
