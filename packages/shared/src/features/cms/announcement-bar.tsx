@@ -38,6 +38,7 @@ export async function AnnouncementBar({ locale }: { locale: Locale }) {
       href: localizeBannerUrl(banner.ctaUrl, locale),
       bgColor: banner.bgColor,
       textColor: banner.textColor,
+      endsAt: banner.endsAt,
     }));
   const popup = popups.length > 0 && <AnnouncementPopup locale={locale} popups={popups} />;
 
