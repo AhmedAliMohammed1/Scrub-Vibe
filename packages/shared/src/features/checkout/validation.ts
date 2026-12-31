@@ -46,6 +46,17 @@ export function normalizeEgyptianPhone(value: string) {
   return egyptianPhone.test(phone) ? phone : null;
 }
 
+/**
+ * "+201096733209" → "01096733209", the form wallet apps expect.
+ * Anything else, such as an InstaPay address, is returned unchanged.
+ */
+export function toLocalPhone(value: string) {
+  const mobile = /^[\d\s+()-]+$/.test(toAsciiDigits(value))
+    ? normalizeEgyptianPhone(value)
+    : null;
+  return mobile ? `0${mobile.slice(3)}` : value;
+}
+
 export function matchEgyptianPhone(
   a?: string | null,
   b?: string | null,
