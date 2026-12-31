@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The strip under the hero and the list on product pages now also show the fabric warranty (pilling and manufacturing defects) and shipping within 3 days.
 - Redesigned the size guide: a large button on the product page, a size suggested from height and weight or body measurements, the shop's own women's, men's and lab coat charts, and the suggestion remembered on the shopper's device. The admin size page now holds garment measurements and weight ranges (new migration).
 - The shop now takes orders when a colour or size is not in stock and makes them afterwards, showing the making time. A new Workshop screen lists what to make, checks returned pieces (good ones go back to stock, faults are recorded) and has the settings (new migration).
 - Fixed: an order marked returned without being delivered now releases the stock it was holding.
