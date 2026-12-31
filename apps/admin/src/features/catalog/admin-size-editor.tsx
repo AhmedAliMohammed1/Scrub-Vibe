@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Ruler, Check, RotateCcw } from "lucide-react";
+import { Fold } from "@/components/admin/ui";
 import type { Locale } from "@/lib/i18n";
 import type { SizeCategory, SizeChartEntry } from "@/features/catalog/size-guide-types";
 import type { AdminSizeChartOverview } from "@/features/catalog/admin-size-repository";
@@ -49,10 +50,10 @@ export function AdminSizeEditor({ overview, locale, activeTab: initialTab }: Pro
       {/* Category Tabs */}
       <nav className="flex flex-wrap gap-2 border-b border-black/10 pb-4">
         {[
-          { key: "women", label: ar ? "مجموعة السيدات (Women)" : "Women's Collection" },
-          { key: "men", label: ar ? "مجموعة الرجال (Men)" : "Men's Collection" },
-          { key: "unisex", label: ar ? "المجموعة الموحدة (Unisex)" : "Unisex Collection" },
-          { key: "products", label: ar ? "تخصيص لمنتج محدد" : "Product Overrides" },
+          { key: "women", label: ar ? "حريمي" : "Women" },
+          { key: "men", label: ar ? "رجالي" : "Men" },
+          { key: "unisex", label: ar ? "للجميع" : "Unisex" },
+          { key: "products", label: ar ? "لمنتج واحد" : "One product only" },
         ].map((tab) => {
           const isActive = selectedTab === tab.key;
           return (
@@ -60,7 +61,7 @@ export function AdminSizeEditor({ overview, locale, activeTab: initialTab }: Pro
               key={tab.key}
               type="button"
               onClick={() => setSelectedTab(tab.key as typeof selectedTab)}
-              className={`px-4 py-2.5 text-xs font-bold transition ${
+              className={`min-h-11 rounded-full px-4 text-sm font-bold transition ${
                 isActive
                   ? "bg-[#062f2b] text-white shadow"
                   : "border border-black/10 bg-white text-neutral-600 hover:bg-neutral-50"
@@ -104,12 +105,9 @@ export function AdminSizeEditor({ overview, locale, activeTab: initialTab }: Pro
 
           <div className="grid gap-4">
             {currentCategoryEntries.map((entry) => (
-              <SizeRowForm
-                key={`${entry.category}-${entry.size}-${entry.productId ?? 0}`}
-                entry={entry}
-                locale={locale}
-                redirectTab={selectedTab}
-              />
+              <SizeFold key={`${entry.category}-${entry.size}-${entry.productId ?? 0}`} entry={entry} locale={locale}>
+                <SizeRowForm entry={entry} locale={locale} redirectTab={selectedTab} />
+              </SizeFold>
             ))}
           </div>
         </section>
@@ -172,20 +170,27 @@ export function AdminSizeEditor({ overview, locale, activeTab: initialTab }: Pro
 
           <div className="grid gap-4">
             {productEntriesToDisplay.map((entry) => (
-              <SizeRowForm
-                key={`override-${selectedProductId}-${entry.size}`}
-                entry={{
-                  ...entry,
-                  productId: selectedProductId,
-                }}
-                locale={locale}
-                redirectTab="products"
-              />
+              <SizeFold key={`override-${selectedProductId}-${entry.size}`} entry={entry} locale={locale}>
+                <SizeRowForm entry={{ ...entry, productId: selectedProductId }} locale={locale} redirectTab="products" />
+              </SizeFold>
             ))}
           </div>
         </section>
       )}
     </div>
+  );
+}
+
+/** One closed line per size, showing the numbers it holds now. */
+function SizeFold({ entry, locale, children }: { entry: SizeChartEntry; locale: Locale; children: React.ReactNode }) {
+  const ar = locale === "ar";
+  return (
+    <Fold
+      title={ar ? `المقاس ${entry.size}` : `Size ${entry.size}`}
+      hint={`${ar ? "الصدر" : "Chest"} ${entry.chestMinCm}–${entry.chestMaxCm} · ${ar ? "الخصر" : "Waist"} ${entry.waistMinCm}–${entry.waistMaxCm} · ${ar ? "الأرداف" : "Hips"} ${entry.hipMinCm}–${entry.hipMaxCm}`}
+    >
+      {children}
+    </Fold>
   );
 }
 

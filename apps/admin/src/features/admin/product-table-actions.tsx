@@ -24,6 +24,8 @@ export type ProductTableActionsProps = {
   title: string;
   status: "draft" | "active" | "scheduled" | "archived";
   locale: Locale;
+  /** Stock and deposit forms, shown with the other less-used actions. */
+  children?: React.ReactNode;
 };
 
 export function ProductTableActions({
@@ -32,6 +34,7 @@ export function ProductTableActions({
   title,
   status,
   locale,
+  children,
 }: ProductTableActionsProps) {
   const ar = locale === "ar";
   const router = useRouter();
@@ -84,100 +87,80 @@ export function ProductTableActions({
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-1.5">
-        {/* Edit Button */}
+      <div className="flex flex-wrap items-center gap-2">
         <Link
           href={`/${locale}/admin/products/${productId}/edit` as Route}
-          className="inline-flex items-center gap-1.5 border border-[#073b36] bg-[#073b36] min-h-11 rounded-full px-3.5 text-xs font-bold tracking-wider text-white transition hover:bg-[#0e7468]"
-          title={ar ? "تعديل تفاصيل المنتج" : "Edit product details"}
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-bold disabled:opacity-50 bg-[#073b36] text-white hover:bg-[#0e7468]"
         >
-          <Pencil size={14} aria-hidden="true" />
-          <span>{ar ? "تعديل" : "Edit"}</span>
+          <Pencil size={15} aria-hidden="true" />
+          {ar ? "تعديل" : "Edit"}
         </Link>
-
-        {/* Status Actions */}
-        {status !== "active" && (
-          <button
-            type="button"
-            disabled={isPendingStatus}
-            onClick={() => handleStatusChange("active")}
-            className="inline-flex items-center gap-1 border border-[#0e7468]/30 bg-emerald-50 min-h-11 rounded-full px-3.5 text-xs font-bold tracking-wider text-emerald-800 transition hover:bg-emerald-100 disabled:opacity-50"
-          >
-            {isPendingStatus ? (
-              <Loader2 size={11} className="animate-spin" />
-            ) : null}
-            <span>{ar ? "نشر" : "Publish"}</span>
-          </button>
-        )}
-
-        {status === "active" && (
-          <button
-            type="button"
-            disabled={isPendingStatus}
-            onClick={() => handleStatusChange("draft")}
-            className="inline-flex items-center gap-1 border border-neutral-300 bg-neutral-100 min-h-11 rounded-full px-3.5 text-xs font-bold tracking-wider text-neutral-700 transition hover:bg-neutral-200 disabled:opacity-50"
-          >
-            {isPendingStatus ? (
-              <Loader2 size={11} className="animate-spin" />
-            ) : null}
-            <span>{ar ? "إخفاء" : "Unpublish"}</span>
-          </button>
-        )}
-
         {status !== "archived" && (
           <button
             type="button"
             disabled={isPendingStatus}
-            onClick={() => handleStatusChange("archived")}
-            className="inline-flex items-center gap-1 border border-stone-300 bg-stone-100 min-h-11 rounded-full px-3.5 text-xs font-bold tracking-wider text-stone-600 transition hover:bg-stone-200 disabled:opacity-50"
-            title={ar ? "أرشفة المنتج" : "Archive product"}
+            onClick={() => handleStatusChange(status === "active" ? "draft" : "active")}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-bold disabled:opacity-50 border border-black/15 bg-white hover:bg-neutral-50"
           >
-            <Archive size={14} aria-hidden="true" />
-            <span>{ar ? "أرشفة" : "Archive"}</span>
+            {isPendingStatus && <Loader2 size={13} className="animate-spin" />}
+            {status === "active" ? (ar ? "إخفاء من المتجر" : "Hide from shop") : ar ? "اعرضه في المتجر" : "Show in shop"}
           </button>
         )}
-
         {status === "archived" && (
           <button
             type="button"
             disabled={isPendingStatus}
             onClick={() => handleStatusChange("draft")}
-            className="inline-flex items-center gap-1 border border-stone-300 bg-stone-100 min-h-11 rounded-full px-3.5 text-xs font-bold tracking-wider text-stone-700 transition hover:bg-stone-200 disabled:opacity-50"
-            title={ar ? "استعادة كمسودة" : "Restore as draft"}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-bold disabled:opacity-50 border border-black/15 bg-white hover:bg-neutral-50"
           >
-            <RotateCcw size={11} />
-            <span>{ar ? "استعادة" : "Restore"}</span>
+            <RotateCcw size={14} aria-hidden="true" />
+            {ar ? "استعادة" : "Restore"}
           </button>
         )}
-
-        {/* View in Store */}
-        {status === "active" && (
-          <Link
-            href={storefrontUrl(locale, `/products/${slug}`) as Route}
-            className="inline-flex items-center gap-1 border border-black/15 bg-white min-h-11 rounded-full px-3.5 text-xs font-bold tracking-wider text-neutral-700 transition hover:border-black/30 hover:bg-neutral-50"
-            target="_blank"
-            rel="noopener noreferrer"
-            title={ar ? "معاينة في المتجر" : "View in store"}
-          >
-            <Eye size={14} aria-hidden="true" />
-            <span>{ar ? "عرض" : "View"}</span>
-          </Link>
-        )}
-
-        {/* Delete Button */}
-        <button
-          type="button"
-          onClick={() => {
-            setDeleteError("");
-            setShowDeleteModal(true);
-          }}
-          className="inline-flex items-center gap-1 border border-red-200 bg-red-50/70 min-h-11 rounded-full px-3.5 text-xs font-bold tracking-wider text-red-700 transition hover:border-red-400 hover:bg-red-100"
-          title={ar ? "حذف المنتج نهائياً" : "Delete product permanently"}
-        >
-          <Trash2 size={14} aria-hidden="true" />
-          <span>{ar ? "حذف" : "Delete"}</span>
-        </button>
       </div>
+      <details className="mt-1">
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-[#0e7468]">
+          {ar ? "المزيد: المخزون، المقدم، حذف" : "More: stock, deposit, delete"}
+        </summary>
+        <div className="mt-2 grid max-w-xl gap-4 border-s-2 border-[#0e7468]/20 ps-3">
+          {children}
+          <div className="flex flex-wrap gap-2 border-t border-black/10 pt-3">
+            {status === "active" && (
+              <Link
+                href={storefrontUrl(locale, `/products/${slug}`) as Route}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-bold disabled:opacity-50 border border-black/15 bg-white"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Eye size={15} aria-hidden="true" />
+                {ar ? "شاهده في المتجر" : "View in shop"}
+              </Link>
+            )}
+            {status !== "archived" && (
+              <button
+                type="button"
+                disabled={isPendingStatus}
+                onClick={() => handleStatusChange("archived")}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-bold disabled:opacity-50 border border-stone-300 bg-stone-100 text-stone-700"
+              >
+                <Archive size={15} aria-hidden="true" />
+                {ar ? "أرشفة" : "Archive"}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setDeleteError("");
+                setShowDeleteModal(true);
+              }}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-bold disabled:opacity-50 border border-red-200 bg-red-50 text-red-700"
+            >
+              <Trash2 size={15} aria-hidden="true" />
+              {ar ? "حذف نهائي" : "Delete for good"}
+            </button>
+          </div>
+        </div>
+      </details>
 
       {/* Delete Confirmation Modal */}
       {showDeleteModal && (

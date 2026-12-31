@@ -1,7 +1,9 @@
 "use client";
 
+import { Fold } from "@/components/admin/ui";
 import { storefrontUrl } from "@/lib/application-urls";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useKeptForm } from "@/lib/use-kept-form";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -26,7 +28,8 @@ import {
 } from "@/features/admin/actions";
 
 type Category = { id: number; slug: string; name: string };
-type ColourInput = { code: string; en: string; ar: string; hex: string };
+// `saved` colours already hold stock, so their code never changes again.
+type ColourInput = { code: string; en: string; ar: string; hex: string; saved?: boolean };
 
 const originalPalette: ColourInput[] = [
   { code: "burgundy", en: "Burgundy", ar: "نبيتي", hex: "#6f182f" },
@@ -82,6 +85,7 @@ export type ProductEditDetails = {
     id: number;
     sku: string;
     is_active: boolean;
+    product_variant_values?: { option_value_id: number }[];
     inventory: {
       on_hand: number;
       reserved: number;
@@ -125,30 +129,40 @@ export function ProductEditForm({
     product.product_translations.find((t) => t.locale === "ar")?.description ??
     "";
 
+  // Removing a colour or size only switches its variants off, so list what is
+  // still on sale. Listing everything would bring it back on the next save.
+  const onSaleVariants = product.product_variants.filter((variant) => variant.is_active);
+  const onSaleIds = new Set(
+    onSaleVariants.flatMap((variant) => (variant.product_variant_values ?? []).map((item) => item.option_value_id)),
+  );
+  const onSale = <T extends { id: number }>(values: T[] = []) =>
+    onSaleIds.size ? values.filter((value) => onSaleIds.has(value.id)) : values;
+
   // Extract colours from product_options
   const colourOption = product.product_options.find((o) => o.code === "color");
-  const initialColours: ColourInput[] = colourOption?.product_option_values
-    ?.length
-    ? colourOption.product_option_values
+  const colourValues = onSale(colourOption?.product_option_values);
+  const initialColours: ColourInput[] = colourValues.length
+    ? colourValues
         .toSorted((a, b) => a.position - b.position)
         .map((v) => ({
           code: v.code,
           en: v.label_en,
           ar: v.label_ar,
           hex: v.swatch_hex ?? "#172c52",
+          saved: true,
         }))
     : [{ code: "navy", en: "Navy", ar: "كحلي", hex: "#172c52" }];
 
   // Extract sizes from product_options
   const sizeOption = product.product_options.find((o) => o.code === "size");
-  const initialSizes = sizeOption?.product_option_values?.length
-    ? sizeOption.product_option_values
+  const sizeValues = onSale(sizeOption?.product_option_values);
+  const initialSizes = sizeValues.length
+    ? sizeValues
         .toSorted((a, b) => a.position - b.position)
         .map((v) => v.label_en)
         .join(", ")
     : "XS, S, M, L, XL, 2XL";
 
-  const [slug, setSlug] = useState(product.slug);
   const [colours, setColours] = useState<ColourInput[]>(initialColours);
   const [existingImages, setExistingImages] = useState<{
     id: number;
@@ -252,12 +266,16 @@ export function ProductEditForm({
     }
   };
 
-  const handleColourCodeBlur = (index: number) => {
-    const code = colours[index]?.code ?? "";
-    const cleaned = code.replace(/^-+|-+$/g, "");
-    if (cleaned !== code) {
-      handleColourCodeChange(index, cleaned);
-    }
+  const freshCode = (name: string, index: number) => {
+    // A colour that was removed earlier gets its old code back, and with it its stock.
+    const earlier = colourOption?.product_option_values.find(
+      (value) => value.label_en.trim().toLowerCase() === name.trim().toLowerCase(),
+    );
+    const base = earlier?.code ?? (slugify(name) || "colour");
+    const taken = new Set(colours.filter((_, i) => i !== index).map((colour) => colour.code));
+    let code = base;
+    for (let n = 2; taken.has(code); n++) code = `${base}-${n}`;
+    return code;
   };
 
   const handleRemoveColour = (index: number) => {
@@ -286,9 +304,16 @@ export function ProductEditForm({
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
-  const [state, formAction, pending] = useActionState(updateProductAction, {
-    status: "idle",
-  } as AdminActionState);
+  const [state, formAction, pending, keepTyped] = useKeptForm(
+    async (previous: AdminActionState, data: FormData) => {
+      const next = await updateProductAction(previous, data);
+      if (next.status === "success") {
+        setColours((items) => items.map((colour) => ({ ...colour, saved: true })));
+      }
+      return next;
+    },
+    { status: "idle" } as AdminActionState,
+  );
 
   const errorFor = (name: string) => state.fieldErrors?.[name]?.[0];
 
@@ -320,9 +345,9 @@ export function ProductEditForm({
   };
 
   return (
-    <div className="space-y-8" dir={ar ? "rtl" : "ltr"}>
+    <div className="space-y-4" dir={ar ? "rtl" : "ltr"}>
       {/* Header & Breadcrumb */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-black/10 bg-white p-6 md:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-black/10 bg-white p-4 md:p-6">
         <div>
           <Link
             href={`/${locale}/admin/products`}
@@ -344,13 +369,9 @@ export function ProductEditForm({
                     : "bg-stone-200 text-stone-700"
               }`}
             >
-              {product.status}
+              {product.status === "active" ? (ar ? "في المتجر" : "In the shop") : product.status === "draft" ? (ar ? "مخفي" : "Hidden") : ar ? "مؤرشف" : "Archived"}
             </span>
           </div>
-          <p className="mt-1 text-xs text-neutral-500">
-            SKU: {product.slug} · ID: #{product.id} ·{" "}
-            {product.product_variants.length} {ar ? "متغيرات" : "variants"}
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -410,24 +431,27 @@ export function ProductEditForm({
       )}
 
       {/* Main Form */}
-      <form action={formAction} className="space-y-8">
+      <form
+        action={formAction}
+        ref={keepTyped}
+        // A required box inside a closed section has to be opened to be seen.
+        onInvalidCapture={(event) => {
+          let section = (event.target as HTMLElement).closest("details");
+          while (section) {
+            section.open = true;
+            section = section.parentElement?.closest("details") ?? null;
+          }
+        }}
+        className="space-y-3"
+      >
         <input type="hidden" name="productId" value={product.id} />
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="colours" value={JSON.stringify(colours)} />
         <input type="hidden" name="imageUrl" value="" />
 
         {/* Section 1: Basic Details */}
-        <section className="border border-black/10 bg-white p-6 shadow-xs md:p-8">
-          <div className="border-b border-black/10 pb-4">
-            <h2 className="font-serif text-2xl font-bold text-neutral-900">
-              {ar ? "البيانات الأساسية للمنتج" : "General Information"}
-            </h2>
-            <p className="mt-1 text-xs text-neutral-500">
-              {ar
-                ? "اسم المنتج باللغتين والرابط المخصص والوصف الكامل."
-                : "Bilingual product titles, unique URL slug, and descriptions."}
-            </p>
-          </div>
+        <Fold title={ar ? "الاسم والوصف" : "Name and description"} hint={ar ? "بالعربية والإنجليزية" : "In Arabic and English"}>
+
 
           <div className="mt-6 grid gap-6">
             <div className="grid gap-5 md:grid-cols-2">
@@ -460,24 +484,7 @@ export function ProductEditForm({
               </Label>
             </div>
 
-            <Label
-              text={ar ? "رابط المنتج (Slug)" : "Product Slug (URL)"}
-              hint={
-                ar
-                  ? "يستخدم في عنوان الصفحة (أحرف إنجليزية صغيرة وشرطات)"
-                  : "Used in URL (lowercase letters, numbers, hyphens)"
-              }
-              error={errorFor("slug")}
-            >
-              <input
-                name="slug"
-                required
-                maxLength={100}
-                value={slug}
-                onChange={(e) => setSlug(slugify(e.target.value))}
-                className={inputClass}
-              />
-            </Label>
+            <input type="hidden" name="slug" value={product.slug} />
 
             <div className="grid gap-5 md:grid-cols-2">
               <Label
@@ -505,20 +512,11 @@ export function ProductEditForm({
               </Label>
             </div>
           </div>
-        </section>
+        </Fold>
 
         {/* Section 2: Classification, Audience, Material & Fit */}
-        <section className="border border-black/10 bg-white p-6 shadow-xs md:p-8">
-          <div className="border-b border-black/10 pb-4">
-            <h2 className="font-serif text-2xl font-bold text-neutral-900">
-              {ar ? "التصنيف والسمات والحالة" : "Classification & Attributes"}
-            </h2>
-            <p className="mt-1 text-xs text-neutral-500">
-              {ar
-                ? "اختر الفئة المستهدفة، حالة النشر، نوع الخامة وقصة التصميم."
-                : "Audience, category, publication status, fabric composition, and cut."}
-            </p>
-          </div>
+        <Fold title={ar ? "القسم والظهور في المتجر" : "Category and visibility"} hint={ar ? "القسم، لمن، هل يظهر، الخامة" : "Category, who it is for, shown or hidden, fabric"}>
+
 
           <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <Label
@@ -608,20 +606,11 @@ export function ProductEditForm({
               />
             </Label>
           </div>
-        </section>
+        </Fold>
 
         {/* Section 3: Pricing & Commercial Terms */}
-        <section className="border border-black/10 bg-white p-6 shadow-xs md:p-8">
-          <div className="border-b border-black/10 pb-4">
-            <h2 className="font-serif text-2xl font-bold text-neutral-900">
-              {ar ? "الأسعار والشروط التجارية" : "Pricing & Commercials"}
-            </h2>
-            <p className="mt-1 text-xs text-neutral-500">
-              {ar
-                ? "سعر البيع، السعر قبل الخصم، مقدم الدفع عند الاستلام، وتكلفة الإنتاج."
-                : "Selling price, comparison discount price, COD deposit requirement, and internal cost."}
-            </p>
-          </div>
+        <Fold title={ar ? "السعر" : "Price"} hint={ar ? "السعر ومقدم الدفع" : "Price and deposit"} open>
+
 
           <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             <Label
@@ -640,8 +629,8 @@ export function ProductEditForm({
             </Label>
 
             <Label
-              text={ar ? "السعر قبل الخصم (ج.م)" : "Compare At Price (EGP)"}
-              hint={ar ? "اختياري" : "Optional anchor"}
+              text={ar ? "السعر قبل الخصم (ج.م)" : "Old price, crossed out (EGP)"}
+              hint={ar ? "اختياري" : "Optional"}
               error={errorFor("compareAt")}
             >
               <input
@@ -659,8 +648,8 @@ export function ProductEditForm({
             </Label>
 
             <Label
-              text={ar ? "مقدم الدفع عند الاستلام (ج.م)" : "COD Deposit (EGP)"}
-              hint={ar ? "مطلوب لتأكيد طلب COD" : "Required for COD"}
+              text={ar ? "مقدم الدفع عند الاستلام (ج.م)" : "Cash on delivery deposit (EGP)"}
+              hint={ar ? "مطلوب لتأكيد طلب COD" : "Paid before we send"}
               error={errorFor("codDeposit")}
             >
               <input
@@ -675,8 +664,8 @@ export function ProductEditForm({
             </Label>
 
             <Label
-              text={ar ? "تكلفة القطعة (ج.م)" : "Unit Cost (EGP)"}
-              hint={ar ? "داخلي لتحليل الأرباح" : "For margin tracking"}
+              text={ar ? "تكلفة القطعة (ج.م)" : "Your cost (EGP)"}
+              hint={ar ? "داخلي لتحليل الأرباح" : "Only you see it"}
               error={errorFor("cost")}
             >
               <input
@@ -691,28 +680,11 @@ export function ProductEditForm({
               />
             </Label>
           </div>
-        </section>
+        </Fold>
 
         {/* Section 4: Product Media & Gallery */}
-        <section className="border border-black/10 bg-white p-6 shadow-xs md:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 pb-4">
-            <div>
-              <h2 className="font-serif text-2xl font-bold text-neutral-900">
-                {ar ? "معرض وصور المنتج والألوان" : "Media & Product Gallery"}
-              </h2>
-              <p className="mt-1 text-xs text-neutral-500">
-                {ar
-                  ? "أضف صوراً متعددة للمنتج وحدد اللون الخاص بكل صورة، أو اجعلها صورة عامة لكافة الألوان. في حال عدم وجود صور لأحد الألوان، سيقوم المتجر تلقائياً بعرض صور لون بديل مع إشعار للمستخدم."
-                  : "Add multiple product images and assign them to specific colours or all colours. If a colour has no images, the storefront displays images from an available colour with a friendly note."}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-neutral-500">
-                {existingImages.length + newFiles.length + newUrls.length}{" "}
-                {ar ? "صور" : "images"}
-              </span>
-            </div>
-          </div>
+        <Fold title={ar ? "الصور" : "Photos"} hint={`${existingImages.length + newFiles.length + newUrls.length} ${ar ? "صور" : "photos"}`}>
+
 
           {/* Current / Active Images List */}
           <div className="mt-6">
@@ -1173,21 +1145,11 @@ export function ProductEditForm({
             tabIndex={-1}
             readOnly
           />
-        </section>
+        </Fold>
 
         {/* Section 5: Colours & Palette */}
-        <section className="border border-black/10 bg-[#f8faf9] p-6 shadow-xs md:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 pb-4">
-            <div>
-              <h2 className="font-serif text-2xl font-bold text-neutral-900">
-                {ar ? "ألوان وتشكيلة المنتج" : "Colours & Palette"}
-              </h2>
-              <p className="mt-1 text-xs text-neutral-500">
-                {ar
-                  ? "تعديل الألوان النشطة وإضافة ألوان جديدة وتحديد الكود والدرجة اللونية."
-                  : "Edit active colors, add new shades, and configure codes and color swatches."}
-              </p>
-            </div>
+        <Fold title={ar ? "الألوان" : "Colours"} hint={colours.map((colour) => (ar ? colour.ar : colour.en)).join(ar ? "، " : ", ")}>
+          <div className="flex justify-end">
             <button
               type="button"
               onClick={() =>
@@ -1202,6 +1164,7 @@ export function ProductEditForm({
               <span>{ar ? "أضف لوناً جديداً" : "Add Colour"}</span>
             </button>
           </div>
+
 
           {/* Quick presets */}
           <div className="mt-4 flex flex-wrap gap-2">
@@ -1233,19 +1196,21 @@ export function ProductEditForm({
             {colours.map((c, index) => (
               <div
                 key={index}
-                className="grid gap-3 border border-black/10 bg-white p-4 sm:grid-cols-[1fr_1fr_1fr_80px_auto] items-end"
+                className="grid gap-3 border border-black/10 bg-white p-4 sm:grid-cols-[1fr_1fr_80px_auto] items-end"
               >
                 <Label text={ar ? "الاسم EN" : "Name EN"}>
                   <input
                     required
                     value={c.en}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const name = e.target.value;
                       setColours((items) =>
                         items.map((it, i) =>
-                          i === index ? { ...it, en: e.target.value } : it,
+                          i === index ? { ...it, en: name } : it,
                         ),
-                      )
-                    }
+                      );
+                      if (!c.saved) handleColourCodeChange(index, freshCode(name, index));
+                    }}
                     className={inputClass}
                     placeholder="Navy"
                   />
@@ -1264,19 +1229,6 @@ export function ProductEditForm({
                     }
                     className={inputClass}
                     placeholder="كحلي"
-                  />
-                </Label>
-                <Label
-                  text={ar ? "الكود (Code)" : "Code"}
-                  hint={ar ? "أحرف وشرطات (مثل: navy, sky-blue)" : "lowercase & hyphens"}
-                >
-                  <input
-                    required
-                    value={c.code}
-                    onChange={(e) => handleColourCodeChange(index, e.target.value)}
-                    onBlur={() => handleColourCodeBlur(index)}
-                    className={inputClass}
-                    placeholder="navy"
                   />
                 </Label>
                 <Label text={ar ? "الدرجة" : "Swatch"}>
@@ -1308,20 +1260,11 @@ export function ProductEditForm({
           {errorFor("colours") && (
             <p className="mt-3 text-xs text-red-700">{errorFor("colours")}</p>
           )}
-        </section>
+        </Fold>
 
         {/* Section 6: Sizes */}
-        <section className="border border-black/10 bg-white p-6 shadow-xs md:p-8">
-          <div className="border-b border-black/10 pb-4">
-            <h2 className="font-serif text-2xl font-bold text-neutral-900">
-              {ar ? "المقاسات المتاحة" : "Available Sizes"}
-            </h2>
-            <p className="mt-1 text-xs text-neutral-500">
-              {ar
-                ? "أدخل المقاسات مفصولة بفواصل (مثال: XS, S, M, L, XL, 2XL)."
-                : "Comma-separated size designations (e.g. XS, S, M, L, XL, 2XL)."}
-            </p>
-          </div>
+        <Fold title={ar ? "المقاسات" : "Sizes"} hint={ar ? "اكتب المقاسات وبينها فاصلة" : "Type the sizes with commas between them"}>
+
 
           <div className="mt-6">
             <Label
@@ -1337,21 +1280,12 @@ export function ProductEditForm({
               />
             </Label>
           </div>
-        </section>
+        </Fold>
 
         {/* Section 7: Existing Variants Inventory Preview */}
-        {product.product_variants.length > 0 && (
-          <section className="border border-black/10 bg-white p-6 shadow-xs md:p-8">
-            <div className="border-b border-black/10 pb-4">
-              <h2 className="font-serif text-2xl font-bold text-neutral-900">
-                {ar ? "المتغيرات والمخزون الحالي" : "Current Variants & Stock"}
-              </h2>
-              <p className="mt-1 text-xs text-neutral-500">
-                {ar
-                  ? "نظرة عامة على متغيرات المنتج الحالية ومستويات المخزون لكل كود."
-                  : "Overview of existing SKU variants and current stock quantities."}
-              </p>
-            </div>
+        {onSaleVariants.length > 0 && (
+          <Fold title={ar ? "المخزون الحالي" : "Stock now"} hint={ar ? "لتغيير الكميات افتح المنتجات ثم المزيد" : "To change numbers, open Products, then More"}>
+
 
             <div className="mt-6 overflow-x-auto">
               <table className="w-full text-start text-xs">
@@ -1375,7 +1309,7 @@ export function ProductEditForm({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-black/10 border border-t-0 border-black/10">
-                  {product.product_variants.map((v) => (
+                  {onSaleVariants.map((v) => (
                     <tr key={v.id} className="hover:bg-neutral-50">
                       <td className="px-4 py-3 font-mono font-medium text-neutral-800">
                         {v.sku}
@@ -1411,11 +1345,11 @@ export function ProductEditForm({
                 </tbody>
               </table>
             </div>
-          </section>
+          </Fold>
         )}
 
         {/* Sticky Action Footer */}
-        <div className="sticky bottom-0 z-20 flex items-center justify-between gap-4 border border-black/10 bg-white/95 p-4 shadow-lg backdrop-blur-md md:px-8">
+        <div className="sticky bottom-16 z-20 flex lg:bottom-0 items-center justify-between gap-4 border border-black/10 bg-white/95 p-4 shadow-lg backdrop-blur-md md:px-8">
           <Link
             href={`/${locale}/admin/products`}
             className="text-xs font-bold tracking-wider text-neutral-600 hover:text-black hover:underline"
@@ -1439,8 +1373,8 @@ export function ProductEditForm({
                   ? "جارٍ الحفظ…"
                   : "Saving…"
                 : ar
-                  ? "حفظ جميع التعديلات"
-                  : "Save All Changes"}
+                  ? "احفظ التغييرات"
+                  : "Save changes"}
             </span>
           </button>
         </div>

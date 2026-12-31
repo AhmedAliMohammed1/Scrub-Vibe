@@ -2,13 +2,10 @@
 
 import { useState, useTransition } from "react";
 import {
-  FolderTree,
   Plus,
   Search,
   Edit2,
   Trash2,
-  CheckCircle2,
-  XCircle,
   Package,
   Layers,
 } from "lucide-react";
@@ -75,13 +72,6 @@ export function AdminCategoriesManager({
     return matchesSearch && matchesStatus;
   });
 
-  const totalCategories = categories.length;
-  const activeCount = categories.filter((c) => c.is_active).length;
-  const inactiveCount = totalCategories - activeCount;
-  const totalAssignedProducts = categories.reduce(
-    (sum, c) => sum + (c.product_count ?? 0),
-    0,
-  );
 
   const handleToggleActive = (cat: CategoryWithTranslations) => {
     startTransition(async () => {
@@ -154,56 +144,6 @@ export function AdminCategoriesManager({
         </div>
       )}
 
-      {/* KPI Cards */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xs border border-[var(--border-subtle)] bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between text-[var(--text-muted)]">
-            <span className="text-xs font-bold">
-              {ar ? "إجمالي الأقسام" : "Total Categories"}
-            </span>
-            <FolderTree size={16} className="text-[var(--brand-700)]" />
-          </div>
-          <p className="mt-3 font-serif text-3xl font-bold text-[var(--brand-950)]">
-            {totalCategories}
-          </p>
-        </div>
-
-        <div className="rounded-xs border border-[var(--border-subtle)] bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between text-[var(--text-muted)]">
-            <span className="text-xs font-bold">
-              {ar ? "الأقسام النشطة" : "Active On Store"}
-            </span>
-            <CheckCircle2 size={16} className="text-emerald-600" />
-          </div>
-          <p className="mt-3 font-serif text-3xl font-bold text-emerald-700">
-            {activeCount}
-          </p>
-        </div>
-
-        <div className="rounded-xs border border-[var(--border-subtle)] bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between text-[var(--text-muted)]">
-            <span className="text-xs font-bold">
-              {ar ? "الأقسام المعطلة" : "Inactive Categories"}
-            </span>
-            <XCircle size={16} className="text-neutral-400" />
-          </div>
-          <p className="mt-3 font-serif text-3xl font-bold text-neutral-600">
-            {inactiveCount}
-          </p>
-        </div>
-
-        <div className="rounded-xs border border-[var(--border-subtle)] bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between text-[var(--text-muted)]">
-            <span className="text-xs font-bold">
-              {ar ? "المنتجات المصنفة" : "Classified Products"}
-            </span>
-            <Package size={16} className="text-[var(--brand-700)]" />
-          </div>
-          <p className="mt-3 font-serif text-3xl font-bold text-[var(--brand-950)]">
-            {totalAssignedProducts}
-          </p>
-        </div>
-      </div>
 
       {/* Control Bar: Search + Filters + Add Button */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-[var(--border-subtle)] pb-4">
@@ -219,7 +159,7 @@ export function AdminCategoriesManager({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={
-                ar ? "بحث بالاسم أو المعرف..." : "Search by name or slug..."
+                ar ? "بحث بالاسم..." : "Search by name..."
               }
               className="h-10 w-full rounded-xs border border-[var(--border-control)] bg-white pe-3.5 ps-9 text-xs text-[var(--text-strong)] outline-hidden transition focus:border-[var(--brand-700)] focus:ring-2 focus:ring-[var(--brand-700)]/20"
             />
@@ -268,17 +208,14 @@ export function AdminCategoriesManager({
       {/* Categories Table */}
       <div className="rounded-xs border border-[var(--border-subtle)] bg-white shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-start text-xs border-collapse">
-            <thead>
+          <table className="w-full text-start text-xs border-collapse max-md:block">
+            <thead className="max-md:hidden">
               <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-canvas)] text-xs font-bold text-[var(--text-muted)]">
                 <th className="px-4 py-3.5 text-start w-16">
                   {ar ? "الترتيب" : "Pos"}
                 </th>
                 <th className="px-4 py-3.5 text-start">
                   {ar ? "الاسم" : "Name"}
-                </th>
-                <th className="px-4 py-3.5 text-start">
-                  {ar ? "المعرّف (Slug)" : "Slug"}
                 </th>
                 <th className="px-4 py-3.5 text-center">
                   {ar ? "المنتجات" : "Products"}
@@ -291,11 +228,11 @@ export function AdminCategoriesManager({
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--border-subtle)]">
+            <tbody className="divide-y divide-[var(--border-subtle)] max-md:block">
               {filteredCategories.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={6}
+                    colSpan={5}
                     className="px-4 py-12 text-center text-neutral-500"
                   >
                     <Layers
@@ -332,15 +269,15 @@ export function AdminCategoriesManager({
                   return (
                     <tr
                       key={cat.id}
-                      className="hover:bg-neutral-50/70 transition-colors"
+                      className="hover:bg-neutral-50/70 transition-colors max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-2 max-md:p-3"
                     >
                       {/* Position */}
-                      <td className="px-4 py-4 font-mono text-xs text-neutral-500">
+                      <td className="px-4 py-4 font-mono text-xs text-neutral-500 max-md:hidden">
                         #{cat.position}
                       </td>
 
                       {/* Name */}
-                      <td className="px-4 py-4">
+                      <td className="px-4 py-4 max-md:w-full max-md:p-0">
                         <div className="font-bold text-sm text-[var(--brand-950)]">
                           {primaryName}
                         </div>
@@ -349,15 +286,8 @@ export function AdminCategoriesManager({
                         </div>
                       </td>
 
-                      {/* Slug */}
-                      <td className="px-4 py-4 font-mono text-xs">
-                        <code className="rounded-xs bg-neutral-100 px-2 py-0.5 text-neutral-700">
-                          {cat.slug}
-                        </code>
-                      </td>
-
                       {/* Products Count */}
-                      <td className="px-4 py-4 text-center">
+                      <td className="px-4 py-4 text-center max-md:p-0">
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-700">
                           <Package size={12} />
                           {cat.product_count ?? 0}
@@ -365,12 +295,12 @@ export function AdminCategoriesManager({
                       </td>
 
                       {/* Active Toggle */}
-                      <td className="px-4 py-4 text-center">
+                      <td className="px-4 py-4 text-center max-md:p-0">
                         <button
                           type="button"
                           onClick={() => handleToggleActive(cat)}
                           disabled={isPending}
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition ${
+                          className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition ${
                             cat.is_active
                               ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200"
                               : "bg-neutral-200 text-neutral-600 hover:bg-neutral-300"
@@ -403,25 +333,27 @@ export function AdminCategoriesManager({
                       </td>
 
                       {/* Actions */}
-                      <td className="px-4 py-4 text-end">
+                      <td className="px-4 py-4 text-end max-md:w-full max-md:p-0">
                         <div className="inline-flex items-center gap-2">
                           <button
                             type="button"
                             onClick={() => handleOpenEdit(cat)}
-                            className="rounded-xs p-1.5 text-neutral-600 hover:bg-neutral-100 hover:text-[var(--brand-700)] transition"
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-black/15 px-4 text-xs font-bold text-neutral-700 transition hover:bg-neutral-100 hover:text-[var(--brand-700)]"
                             title={ar ? "تعديل" : "Edit"}
                             aria-label={`${ar ? "تعديل" : "Edit"} ${primaryName}`}
                           >
                             <Edit2 size={15} />
+                            {ar ? "تعديل" : "Edit"}
                           </button>
                           <button
                             type="button"
                             onClick={() => handleOpenDelete(cat)}
-                            className="rounded-xs p-1.5 text-neutral-400 hover:bg-red-50 hover:text-red-600 transition"
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-black/15 px-4 text-xs font-bold text-neutral-600 transition hover:bg-red-50 hover:text-red-700"
                             title={ar ? "حذف" : "Delete"}
                             aria-label={`${ar ? "حذف" : "Delete"} ${primaryName}`}
                           >
                             <Trash2 size={15} />
+                            {ar ? "حذف" : "Delete"}
                           </button>
                         </div>
                       </td>

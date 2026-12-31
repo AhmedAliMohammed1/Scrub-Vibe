@@ -28,6 +28,8 @@
 - First-party commerce analytics, admin dashboards, CSV exports, Google Merchant feed, optional GA4/Meta scripts and Meta Conversions API integration.
 - Three-stage abandoned-cart recovery with signed unsubscribe, recovery discounts, conversion attribution and Vercel Cron scheduling.
 - Pagination for long customer and admin collections, responsive admin tools and role-aware navigation.
+- Task-first admin: a home list of what is waiting, a short menu with a phone bottom bar, one next-step button per order, one-save stock counts per product, and less-used settings folded away.
+- Editing a product keeps each colour and size's stock: variants are matched by colour and size, not by code (migration `20261231230000_keep_stock_on_product_edit.sql`, not yet applied to the hosted database).
 - RLS, least-privilege grants, private storage, server-authoritative commerce operations, idempotent callbacks and security regression coverage.
 - Production operations with liveness/readiness endpoints, structured server-error logs, fail-closed cron authentication, expired-reservation cleanup, stale proof/payment/webhook escalation, database and Storage backup integrity tooling, non-production restore drills, hourly smoke monitoring, weekly dependency/CodeQL scanning and complete operator runbooks.
 

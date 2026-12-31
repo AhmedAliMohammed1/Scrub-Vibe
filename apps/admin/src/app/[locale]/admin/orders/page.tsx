@@ -19,6 +19,10 @@ import { formatMoney } from "@/lib/money";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireRoles } from "@/server/auth/roles";
 import { PaginationNav } from "@/components/ui/pagination-nav";
+import { Fold, PageHeader } from "@/components/admin/ui";
+import { orderLabel } from "@/features/orders/labels";
+import { toLocalPhone } from "@/features/checkout/validation";
+import { NextStep } from "@/features/orders/next-step";
 import { getPagination, parsePage } from "@/lib/pagination";
 
 export const metadata: Metadata = {
@@ -77,13 +81,13 @@ const paymentStatuses: TrackedOrder["payment_status"][] = [
   "cod_collected",
   "refunded",
 ];
-const arabicStatus = {
-  payment_review: "مراجعة الدفع",
-  confirmed: "مؤكد",
-  processing: "قيد التجهيز",
-  shipped: "تم الشحن",
-  delivered: "تم التسليم",
-} as const;
+/** The screens staff actually work from, each covering one or more statuses. */
+const views: { key: string; statuses: TrackedOrder["status"][]; en: string; ar: string }[] = [
+  { key: "receipts", statuses: ["payment_review"], en: "Check payment", ar: "مراجعة الدفع" },
+  { key: "to_ship", statuses: ["confirmed", "processing", "ready_to_ship"], en: "To send", ar: "للشحن" },
+  { key: "on_the_way", statuses: ["shipped", "out_for_delivery"], en: "On the way", ar: "في الطريق" },
+  { key: "delivered", statuses: ["delivered"], en: "Delivered", ar: "تم التسليم" },
+];
 
 const ORDERS_PER_PAGE = 10;
 
@@ -103,14 +107,16 @@ export default async function AdminOrdersPage({
   if (!isLocale(locale)) notFound();
   await requireRoles(["support", "warehouse", "admin", "super_admin"]);
   const admin = createAdminClient();
-  const selectedStatus =
-    query.status && statuses.includes(query.status as TrackedOrder["status"])
-      ? (query.status as TrackedOrder["status"])
-      : null;
+  const selectedView = views.find((view) => view.key === query.status);
+  // Old links that name a single status still work.
+  const selectedStatuses =
+    selectedView?.statuses ??
+    (statuses.includes(query.status as TrackedOrder["status"]) ? [query.status as TrackedOrder["status"]] : null);
+  const selectedStatus = selectedStatuses ? query.status! : null;
   let countRequest = admin
     .from("orders")
     .select("id", { count: "exact", head: true });
-  if (selectedStatus) countRequest = countRequest.eq("status", selectedStatus);
+  if (selectedStatuses) countRequest = countRequest.in("status", selectedStatuses);
   const countResult = await countRequest;
   if (countResult.error) throw new Error("Orders could not be counted.");
   const pagination = getPagination(
@@ -127,7 +133,7 @@ export default async function AdminOrdersPage({
   `,
     )
     .order("created_at", { ascending: false });
-  if (selectedStatus) request = request.eq("status", selectedStatus);
+  if (selectedStatuses) request = request.in("status", selectedStatuses);
   request = request.range(pagination.from, pagination.to);
   const [ordersResult, webhookResult, recoveryStats] = await Promise.all([
     request,
@@ -184,225 +190,118 @@ export default async function AdminOrdersPage({
   return (
     <main className="min-w-0">
       <div className="mx-auto max-w-[1400px] px-4 py-5 lg:px-8">
-        <h1 className="mb-4 font-serif text-2xl md:text-3xl">{ar ? "الطلبات والمدفوعات" : "Orders & payments"}</h1>
+        <PageHeader title={ar ? "الطلبات" : "Orders"} />
         {query.error && (
-          <aside className="mb-6 border border-rose-300 bg-rose-50 p-4 text-xs font-semibold text-rose-900">
+          <aside role="alert" className="mt-4 rounded-xs border border-rose-300 bg-rose-50 p-4 text-sm font-semibold text-rose-900">
             ⚠️ {query.error}
           </aside>
         )}
         {query.success && (
-          <aside className="mb-6 border border-emerald-300 bg-emerald-50 p-4 text-xs font-semibold text-emerald-900">
+          <aside role="status" className="mt-4 rounded-xs border border-emerald-300 bg-emerald-50 p-4 text-sm font-semibold text-emerald-900">
             ✓ {query.success}
           </aside>
         )}
-        <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-          <Metric
-            icon={CircleDollarSign}
-            label={ar ? "إيراد الصفحة" : "Page revenue"}
-            value={formatMoney(revenue, locale)}
-          />
-          <Metric
-            icon={Banknote}
-            label={ar ? "متوسط المدفوع بالصفحة" : "Page paid average"}
-            value={formatMoney(
-              paidOrders.length ? Math.round(revenue / paidOrders.length) : 0,
-              locale,
-            )}
-          />
-          <Metric
-            icon={Clock3}
-            label={ar ? "إيصالات ظاهرة للمراجعة" : "Visible proofs to review"}
-            value={awaitingReview.toString()}
-            alert={awaitingReview > 0}
-          />
-          <Metric
-            icon={PackageCheck}
-            label={ar ? "تجهيز ظاهر بالصفحة" : "Visible fulfilment queue"}
-            value={fulfilmentQueue.toString()}
-          />
-        </section>
-        <p className="mt-2 text-xs text-neutral-500">
-          {ar
-            ? "تعكس مؤشرات الطلبات أعلاه الطلبات الظاهرة في الصفحة الحالية."
-            : "Order metrics above reflect the records visible on this page."}
-        </p>
-
         <nav aria-label={ar ? "حالة الطلب" : "Order status"} className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:px-0">
-          {([null, "payment_review", "confirmed", "processing", "shipped", "delivered"] as const).map((status) => (
-            <Link
-              key={status ?? "all"}
-              href={`/${locale}/admin/orders${status ? `?status=${status}` : ""}` as Route}
-              aria-current={selectedStatus === status ? "page" : undefined}
-              className={`flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold capitalize ${selectedStatus === status ? "bg-[#073b36] text-white" : "border border-[var(--border-subtle)] bg-white"}`}
-            >
-              {status ? (ar ? arabicStatus[status] : status.replaceAll("_", " ")) : ar ? "الكل" : "All"}
-            </Link>
-          ))}
+          {[null, ...views].map((view) => {
+            const active = (view?.key ?? null) === selectedStatus;
+            return (
+              <Link
+                key={view?.key ?? "all"}
+                href={`/${locale}/admin/orders${view ? `?status=${view.key}` : ""}` as Route}
+                aria-current={active ? "page" : undefined}
+                className={`flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold ${active ? "bg-[#073b36] text-white" : "border border-[var(--border-subtle)] bg-white"}`}
+              >
+                {view ? (ar ? view.ar : view.en) : ar ? "الكل" : "All"}
+              </Link>
+            );
+          })}
         </nav>
-        <PaginationNav
-          locale={locale}
-          pathname={`/${locale}/admin/orders`}
-          searchParams={{ status: selectedStatus ?? undefined }}
-          currentPage={pagination.currentPage}
-          totalItems={pagination.totalItems}
-          pageSize={ORDERS_PER_PAGE}
-          anchor="orders-list"
-          itemLabel={{ en: "orders", ar: "طلب" }}
-          className="mt-6"
-        />
         <div id="orders-list" className="mt-6 grid scroll-mt-6 gap-5">
           {orders.map((order) => (
-            <article
-              key={order.id}
-              className="border border-black/10 bg-white p-5 md:p-7"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="font-serif text-3xl">
-                      {order.order_number}
-                    </h2>
-                    <Tag value={order.status} />
-                    <Tag value={order.payment_status} />
-                  </div>
-                  <p className="mt-2 text-xs text-neutral-500">
-                    {new Intl.DateTimeFormat(locale, {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    }).format(new Date(order.created_at))}{" "}
-                    · {order.customer_name} ·{" "}
-                    <a href={`tel:${order.phone}`} className="underline">
-                      {order.phone}
+            <article key={order.id} className="grid gap-4 rounded-xs border border-black/10 bg-white p-4 md:p-6">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="text-lg font-bold">{order.customer_name}</h2>
+                  <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-neutral-600">
+                    <a href={`tel:${order.phone}`} dir="ltr" className="font-semibold underline">
+                      {toLocalPhone(order.phone)}
                     </a>
+                    <span dir="ltr">{order.order_number}</span>
+                    <span>{new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(order.created_at))}</span>
                   </p>
                 </div>
-                <strong className="font-serif text-3xl">
-                  {formatMoney(order.total_minor, locale)}
-                </strong>
+                <div className="text-end">
+                  <strong className="block font-serif text-2xl">{formatMoney(order.total_minor, locale)}</strong>
+                  <span className="mt-1 flex flex-wrap justify-end gap-1">
+                    <Tag value={orderLabel(order.status, locale)} />
+                    <Tag value={orderLabel(order.payment_status, locale)} />
+                  </span>
+                </div>
               </div>
-              <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1fr_320px]">
-                <section>
-                  <h3 className="text-xs font-bold text-neutral-500">
-                    {ar ? "المنتجات" : "Items"}
-                  </h3>
-                  <div className="mt-3 divide-y divide-black/10">
-                    {order.order_items.map((item) => (
-                      <div
-                        key={item.id}
-                        className="flex justify-between gap-4 py-3 text-xs"
-                      >
-                        <span>
-                          {ar ? item.title_ar : item.title_en}
-                          <small className="mt-1 block text-neutral-500">
-                            {ar ? item.colour_ar : item.colour_en} · {item.size}{" "}
-                            · ×{item.quantity} · {item.sku}
-                          </small>
-                        </span>
-                        <strong>
-                          {formatMoney(item.line_total_minor, locale)}
-                        </strong>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-                <section className="text-xs leading-5">
-                  <h3 className="text-xs font-bold text-neutral-500">
-                    {ar ? "التوصيل والدفع" : "Delivery & payment"}
-                  </h3>
-                  <address className="mt-3 not-italic">
-                    {order.street_address}
+
+              <div className="grid gap-4 md:grid-cols-[1fr_1fr_auto]">
+                <ul className="grid content-start gap-1 text-sm">
+                  {order.order_items.map((item) => (
+                    <li key={item.id}>
+                      <strong>{item.quantity} × {ar ? item.title_ar : item.title_en}</strong>
+                      <span className="text-neutral-600"> — {ar ? item.colour_ar : item.colour_en}، {item.size}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="text-sm leading-6">
+                  <address className="not-italic">
+                    {[order.street_address, order.building, order.floor, order.apartment, order.landmark].filter(Boolean).join(" · ")}
                     <br />
-                    {[order.building, order.floor, order.apartment].filter(
-                      Boolean,
-                    ).length > 0 && (
-                      <>
-                        {[order.building, order.floor, order.apartment]
-                          .filter(Boolean)
-                          .join(" · ")}
-                        <br />
-                      </>
-                    )}
-                    {ar
-                      ? (order.shipping_city_name_ar ?? order.city)
-                      : (order.shipping_city_name_en ?? order.city)}
-                    ,{" "}
-                    {ar
-                      ? (order.shipping_governorate_name_ar ??
-                        order.governorate)
-                      : (order.shipping_governorate_name_en ??
-                        order.governorate)}
+                    {ar ? (order.shipping_city_name_ar ?? order.city) : (order.shipping_city_name_en ?? order.city)},{" "}
+                    {ar ? (order.shipping_governorate_name_ar ?? order.governorate) : (order.shipping_governorate_name_en ?? order.governorate)}
                   </address>
-                  {order.shipping_zone_name_en && (
-                    <p className="mt-2 text-neutral-500">
-                      {ar
-                        ? order.shipping_zone_name_ar
-                        : order.shipping_zone_name_en}{" "}
-                      · {formatMoney(order.shipping_minor, locale)} ·{" "}
-                      {order.delivery_min_days}–{order.delivery_max_days}{" "}
-                      {ar ? "أيام" : "days"}
-                    </p>
-                  )}
-                  {order.discount_minor > 0 && (
-                    <p className="mt-2 border-s-2 border-[#0e7468] ps-3 font-bold text-[#0e7468]">
-                      {ar ? "كود الخصم" : "Discount code"}:{" "}
-                      {order.discount_code} · −
-                      {formatMoney(order.discount_minor, locale)}
-                    </p>
-                  )}
-                  <p className="mt-3 font-bold">
-                    {order.payment_method.replaceAll("_", " ")}
-                  </p>
+                  <p className="font-bold">{orderLabel(order.payment_method, locale)}</p>
                   {order.payment_method === "cod" && (
-                    <div className="mt-2 border-s-2 border-[#0e7468] ps-3">
-                      <strong>
-                        {ar ? "المقدم" : "Deposit"}:{" "}
-                        {formatMoney(order.cod_deposit_minor, locale)}
-                      </strong>
-                      <br />
-                      {ar ? "المتبقي" : "Balance"}:{" "}
-                      {formatMoney(order.cod_balance_due_minor, locale)}
-                      <br />
-                      {order.cod_deposit_method?.replaceAll("_", " ")}
-                    </div>
+                    <p>
+                      {ar ? "المقدم" : "Deposit"} {formatMoney(order.cod_deposit_minor, locale)} · {ar ? "الباقي عند الاستلام" : "collect"}{" "}
+                      <strong>{formatMoney(order.cod_balance_due_minor, locale)}</strong>
+                    </p>
                   )}
                   {order.customer_notes && (
-                    <p className="mt-3 border-s-2 border-[#0e7468] ps-3">
-                      {order.customer_notes}
-                    </p>
+                    <p className="border-s-4 border-amber-400 ps-3 font-semibold">{order.customer_notes}</p>
                   )}
-                  {order.payment_proofs.map((proof) => (
-                    <div key={proof.id} className="mt-4">
-                      <a
-                        href={proofUrls.get(proof.id)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="block"
-                      >
-                        <div className="relative aspect-video overflow-hidden bg-black/5">
+                </div>
+                {order.payment_proofs.length > 0 && (
+                  <div className="flex flex-wrap content-start gap-2">
+                    {order.payment_proofs.map((proof) => (
+                      <a key={proof.id} href={proofUrls.get(proof.id)} target="_blank" rel="noreferrer" className="block w-36">
+                        <span className="relative block aspect-[3/4] overflow-hidden rounded-xs border border-black/10 bg-black/5">
                           {proofUrls.get(proof.id) && (
-                            <Image
-                              src={proofUrls.get(proof.id)!}
-                              alt="Payment proof"
-                              fill
-                              sizes="360px"
-                              unoptimized
-                              className="object-contain"
-                            />
+                            <Image src={proofUrls.get(proof.id)!} alt={ar ? "إيصال الدفع" : "Payment receipt"} fill sizes="144px" unoptimized className="object-contain" />
                           )}
-                        </div>
-                        <span className="mt-2 block text-xs font-bold underline">
-                          {ar ? "فتح إيصال الدفع" : "Open payment proof"} ·{" "}
-                          {formatMoney(proof.amount_minor, locale)} ·{" "}
-                          {proof.status}
+                        </span>
+                        <span className="mt-1 block text-xs font-bold underline">
+                          {ar ? "تكبير الإيصال" : "Open receipt"} · {formatMoney(proof.amount_minor, locale)}
+                          {proof.status !== "pending" && ` · ${orderLabel(proof.status, locale)}`}
                         </span>
                       </a>
-                    </div>
-                  ))}
-                </section>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <NextStep order={order} locale={locale} filter={query.status ?? ""} page={pagination.currentPage} />
+
+              <Fold
+                title={ar ? "تغيير أي شيء آخر" : "Change something else"}
+                hint={ar ? "إلغاء الطلب، رابط التتبع، ملاحظة للعميل…" : "Cancel the order, tracking link, note to the customer…"}
+              >
+                <p className="mb-4 text-sm text-neutral-600">
+                  {[
+                    order.shipping_zone_name_en && `${ar ? order.shipping_zone_name_ar : order.shipping_zone_name_en} · ${formatMoney(order.shipping_minor, locale)} · ${order.delivery_min_days}–${order.delivery_max_days} ${ar ? "أيام" : "days"}`,
+                    order.discount_minor > 0 && `${ar ? "كود الخصم" : "Discount code"} ${order.discount_code} (−${formatMoney(order.discount_minor, locale)})`,
+                    order.order_items.map((item) => item.sku).join(", "),
+                  ].filter(Boolean).join(" · ")}
+                </p>
                 <form
                   key={`${order.id}-${order.status}-${order.payment_status}-${order.shipment_number ?? ""}`}
                   action={updateOrderAction}
-                  className="grid content-start gap-3 border border-black/10 bg-[#f5f7f5] p-4"
+                  className="grid gap-3 sm:grid-cols-2"
                 >
                   <input type="hidden" name="locale" value={locale} />
                   <input type="hidden" name="orderId" value={order.id} />
@@ -425,7 +324,7 @@ export default async function AdminOrdersPage({
                       </span>
                       <input type="hidden" name="status" value={order.status} />
                       <div className="flex h-10 items-center justify-between border border-neutral-300 bg-neutral-200/60 px-2 text-xs font-semibold text-neutral-700">
-                        <span>{order.status}</span>
+                        <span>{orderLabel(order.status, locale)}</span>
                         <span className="text-xs font-bold text-amber-800">
                           {ar ? "حالة نهائية (مغلق)" : "Terminal (Locked)"}
                         </span>
@@ -442,10 +341,10 @@ export default async function AdminOrdersPage({
                       <select
                         name="status"
                         defaultValue={order.status}
-                        className="h-10 border bg-white px-2 text-xs"
+                        className="h-11 border bg-white px-2 text-base"
                       >
                         {statuses.map((status) => (
-                          <option key={status}>{status}</option>
+                          <option key={status} value={status}>{orderLabel(status, locale)}</option>
                         ))}
                       </select>
                     </label>
@@ -455,10 +354,10 @@ export default async function AdminOrdersPage({
                     <select
                       name="paymentStatus"
                       defaultValue={order.payment_status}
-                      className="h-10 border bg-white px-2 text-xs"
+                      className="h-11 border bg-white px-2 text-base"
                     >
                       {paymentStatuses.map((status) => (
-                        <option key={status}>{status}</option>
+                        <option key={status} value={status}>{orderLabel(status, locale)}</option>
                       ))}
                     </select>
                   </label>
@@ -467,7 +366,7 @@ export default async function AdminOrdersPage({
                     <select
                       name="proofStatus"
                       defaultValue=""
-                      className="h-10 border bg-white px-2 text-xs"
+                      className="h-11 border bg-white px-2 text-base"
                     >
                       <option value="">
                         {ar ? "بدون تغيير" : "No change"}
@@ -494,7 +393,7 @@ export default async function AdminOrdersPage({
                     <input
                       name="courier"
                       defaultValue={order.courier ?? ""}
-                      className="h-10 border bg-white px-2 text-xs"
+                      className="h-11 border bg-white px-2 text-base"
                     />
                   </label>
                   <label className="grid gap-1 text-xs font-bold">
@@ -502,7 +401,7 @@ export default async function AdminOrdersPage({
                     <input
                       name="shipmentNumber"
                       defaultValue={order.shipment_number ?? ""}
-                      className="h-10 border bg-white px-2 text-xs"
+                      className="h-11 border bg-white px-2 text-base"
                     />
                   </label>
                   <label className="grid gap-1 text-xs font-bold">
@@ -511,7 +410,7 @@ export default async function AdminOrdersPage({
                       name="trackingUrl"
                       type="url"
                       defaultValue={order.tracking_url ?? ""}
-                      className="h-10 border bg-white px-2 text-xs"
+                      className="h-11 border bg-white px-2 text-base"
                     />
                   </label>
                   <label className="grid gap-1 text-xs font-bold">
@@ -519,15 +418,15 @@ export default async function AdminOrdersPage({
                     <textarea
                       name="note"
                       maxLength={500}
-                      className="min-h-16 border bg-white p-2 text-xs"
+                      className="min-h-20 border bg-white p-2 text-base"
                     />
                   </label>
-                  <button className="mt-1 flex h-11 items-center justify-center gap-2 bg-[#073b36] text-xs font-bold text-white">
+                  <button className="flex h-12 items-center justify-center gap-2 self-end bg-[#073b36] text-sm font-bold text-white">
                     <Truck size={14} />
                     {ar ? "حفظ التحديث" : "Save update"}
                   </button>
                 </form>
-              </div>
+              </Fold>
             </article>
           ))}
         </div>
@@ -550,9 +449,23 @@ export default async function AdminOrdersPage({
         />
         <details className="mt-6 rounded-xs border border-[var(--border-subtle)] bg-[var(--brand-surface)] px-4">
           <summary className="flex min-h-12 cursor-pointer items-center text-sm font-bold">
-            {ar ? "استعادة السلات المتروكة وإعدادات Paymob" : "Abandoned cart recovery and Paymob status"}
+            {ar ? "الأرقام وتذكير السلات والدفع الإلكتروني" : "Numbers, cart reminders and card payments"}
           </summary>
           <div className="pb-4">
+        <section className="mt-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <Metric
+            icon={CircleDollarSign}
+            label={ar ? "إيراد الصفحة" : "Paid on this page"}
+            value={formatMoney(revenue, locale)}
+          />
+          <Metric
+            icon={Banknote}
+            label={ar ? "متوسط المدفوع بالصفحة" : "Average paid order here"}
+            value={formatMoney(paidOrders.length ? Math.round(revenue / paidOrders.length) : 0, locale)}
+          />
+          <Metric icon={Clock3} label={ar ? "إيصالات للمراجعة" : "Receipts to check here"} value={awaitingReview.toString()} alert={awaitingReview > 0} />
+          <Metric icon={PackageCheck} label={ar ? "للتجهيز" : "To send, on this page"} value={fulfilmentQueue.toString()} />
+        </section>
         <section className="mt-5 border border-[#0e7468]/30 bg-white p-5 md:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 pb-4">
             <div className="flex items-center gap-2">
@@ -703,8 +616,8 @@ function Metric({
 }
 function Tag({ value }: { value: string }) {
   return (
-    <span className="bg-[#dce9e5] px-2 py-1 text-xs font-bold text-[#073b36]">
-      {value.replaceAll("_", " ")}
+    <span className="rounded-full bg-[#dce9e5] px-2 py-1 text-xs font-bold text-[#073b36]">
+      {value}
     </span>
   );
 }

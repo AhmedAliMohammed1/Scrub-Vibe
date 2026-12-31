@@ -1,7 +1,8 @@
 import Image from "next/image";
 import { Package, TriangleAlert } from "lucide-react";
 import { ProductTableActions } from "@/features/admin/product-table-actions";
-import { adjustInventoryAction, setProductDepositAction } from "@/features/admin/actions";
+import { setProductDepositAction } from "@/features/admin/actions";
+import { StockEditor, type StockCell } from "@/features/admin/stock-editor";
 import { formatMoney } from "@/lib/money";
 import type { Locale } from "@/lib/i18n";
 
@@ -26,6 +27,14 @@ export type AdminProduct = {
       reserved: number;
       low_stock_threshold: number;
     } | null;
+    product_variant_values?: {
+      product_option_values: {
+        label_en: string;
+        label_ar: string;
+        position: number;
+        product_options: { code: string } | null;
+      } | null;
+    }[];
   }[];
 };
 
@@ -45,9 +54,37 @@ export const productSelect = `
     id,
     sku,
     is_active,
-    inventory(on_hand, reserved, low_stock_threshold)
+    inventory(on_hand, reserved, low_stock_threshold),
+    product_variant_values(product_option_values(label_en, label_ar, position, product_options(code)))
   )
 `;
+
+/** Colour and size of each variant, in the order the shop shows them. */
+/** Sizes that can be bought. Removed colours and sizes stay in the database, switched off. */
+function onSale(product: AdminProduct) {
+  return product.product_variants.filter((variant) => variant.is_active);
+}
+
+function stockCells(product: AdminProduct, locale: Locale): StockCell[] {
+  return onSale(product)
+    .map((variant) => {
+      const values = (variant.product_variant_values ?? []).map((item) => item.product_option_values);
+      const colour = values.find((value) => value?.product_options?.code === "color");
+      const size = values.find((value) => value?.product_options?.code === "size");
+      return {
+        order: (colour?.position ?? 0) * 1000 + (size?.position ?? 0),
+        cell: {
+          variantId: variant.id,
+          colour: (locale === "ar" ? colour?.label_ar : colour?.label_en) ?? "",
+          size: (locale === "ar" ? size?.label_ar : size?.label_en) ?? variant.sku,
+          onHand: variant.inventory?.on_hand ?? 0,
+          reserved: variant.inventory?.reserved ?? 0,
+        },
+      };
+    })
+    .sort((a, b) => a.order - b.order)
+    .map((item) => item.cell);
+}
 export function ProductRow({
   product,
   locale,
@@ -64,7 +101,7 @@ export function ProductRow({
   const image = product.product_images.toSorted(
     (a, b) => a.position - b.position,
   )[0];
-  const stock = product.product_variants.reduce(
+  const stock = onSale(product).reduce(
     (sum, variant) =>
       sum +
       Math.max(
@@ -73,7 +110,7 @@ export function ProductRow({
       ),
     0,
   );
-  const low = product.product_variants.filter((variant) => {
+  const low = product.status === "archived" ? [] : onSale(product).filter((variant) => {
     const inventory = variant.inventory;
     return (
       inventory &&
@@ -82,64 +119,38 @@ export function ProductRow({
   });
 
   return (
-    <tr className="align-top hover:bg-[#f7faf8] max-md:grid max-md:grid-cols-2 max-md:gap-3 max-md:p-4">
+    <tr className="align-top max-md:grid max-md:grid-cols-2 max-md:gap-3 max-md:p-4">
       <td className="px-4 py-4 max-md:col-span-2 max-md:p-0">
         <div className="flex gap-3 md:min-w-[230px]">
           <div className="relative size-16 shrink-0 overflow-hidden rounded-xs bg-neutral-100">
             {image ? (
-              <Image
-                src={image.storage_path}
-                alt={image.alt_en}
-                fill
-                sizes="56px"
-                className="object-cover"
-              />
+              <Image src={image.storage_path} alt={image.alt_en} fill sizes="64px" className="object-cover" />
             ) : (
               <Package className="absolute inset-0 m-auto text-neutral-300" />
             )}
           </div>
           <div>
-            <strong className="block max-w-[260px]">{title}</strong>
-            <span className="mt-1 block text-xs text-neutral-500">
-              {product.slug} · {product.product_variants.length} SKUs
+            <strong className="block max-w-[260px] text-base">{title}</strong>
+            <span className="mt-1 block">
+              <StatusBadge status={product.status} locale={locale} />
             </span>
           </div>
         </div>
       </td>
       <td className="px-4 py-4 max-md:p-0">
-        <StatusBadge status={product.status} />
-      </td>
-      <td className="px-4 py-4 whitespace-nowrap max-md:p-0">
-        <strong>{formatMoney(product.base_price_minor, locale)}</strong>
-        <span
-          className={`mt-1 block text-xs ${product.cod_deposit_minor ? "text-[#0e7468]" : "font-bold text-amber-700"}`}
-        >
-          {product.cod_deposit_minor
-            ? `${ar ? "مقدم COD" : "COD deposit"}: ${formatMoney(product.cod_deposit_minor, locale)}`
-            : ar
-              ? "مقدم COD غير محدد"
-              : "COD deposit not configured"}
-        </span>
-        {product.cost_minor !== null && (
-          <span className="mt-1 block text-xs text-neutral-500">
-            {ar ? "التكلفة" : "Cost"}: {formatMoney(product.cost_minor, locale)}
+        <strong className="text-base whitespace-nowrap">{formatMoney(product.base_price_minor, locale)}</strong>
+        {!product.cod_deposit_minor && (
+          <span className="mt-1 block text-xs font-bold text-amber-700">
+            {ar ? "بدون مقدم دفع" : "No deposit set"}
           </span>
         )}
       </td>
       <td className="px-4 py-4 max-md:p-0">
-        <strong>{stock}</strong> <span className="text-xs text-neutral-500 md:hidden">{ar ? "بالمخزن" : "in stock"}</span>
-        <span className="mt-1 block text-xs text-neutral-500">
-          {product.product_variants.length} {ar ? "متغير" : "variants"}
-        </span>
-      </td>
-      <td className="px-4 py-4 max-md:p-0">
-        {low.length ? (
-          <span className="inline-flex items-center gap-1 bg-amber-100 px-2 py-1 text-xs font-bold text-amber-900">
-            <TriangleAlert size={12} /> {low.length} {ar ? "منخفض" : "low"}
-          </span>
-        ) : (
-          <span className="text-xs text-emerald-700">
-            {ar ? "جيد" : "Healthy"}
+        <strong className="text-base">{stock}</strong> <span className="text-sm text-neutral-500">{ar ? "بالمخزن" : "in stock"}</span>
+        {low.length > 0 && (
+          <span className="mt-1 flex items-center gap-1 text-xs font-bold text-amber-800">
+            <TriangleAlert size={12} aria-hidden="true" />
+            {ar ? `${low.length} مقاس قارب على النفاد` : `${low.length} sizes running out`}
           </span>
         )}
       </td>
@@ -150,19 +161,16 @@ export function ProductRow({
           title={title}
           status={product.status}
           locale={locale}
-        />
-        <details className="mt-1">
-          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-[#0e7468]">
-            {ar ? "تعديل مقدم الدفع" : "Edit COD deposit"}
-          </summary>
-          <form
-            action={setProductDepositAction}
-            className="mt-1 flex items-end gap-2 border-s-2 border-[#0e7468]/20 ps-3"
-          >
+        >
+          <section className="grid gap-2">
+            <h3 className="text-sm font-bold">{ar ? "المخزون" : "Stock"}</h3>
+            <StockEditor cells={stockCells(product, locale)} locale={locale} />
+          </section>
+          <form action={setProductDepositAction} className="flex items-end gap-2 border-t border-black/10 pt-3">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="productId" value={product.id} />
-            <label className="text-xs tracking-wider text-neutral-500">
-              {ar ? "المبلغ (ج.م)" : "Amount (EGP)"}
+            <label className="grid gap-1 text-sm font-bold">
+              {ar ? "مقدم الدفع عند الاستلام (ج.م)" : "Cash on delivery deposit (EGP)"}
               <input
                 name="deposit"
                 type="number"
@@ -171,72 +179,35 @@ export function ProductRow({
                 step="0.01"
                 required
                 defaultValue={product.cod_deposit_minor / 100 || ""}
-                className="mt-1 h-11 w-28 border border-black/15 px-2 text-xs"
+                className="h-11 w-32 border border-black/15 px-2 text-base"
               />
             </label>
-            <button className="h-11 bg-[#073b36] px-3 text-xs font-bold text-white">
-              {ar ? "حفظ" : "Save"}
-            </button>
+            <button className="h-11 rounded-full bg-[#073b36] px-4 text-sm font-bold text-white">{ar ? "حفظ" : "Save"}</button>
           </form>
-        </details>
-        <details className="mt-1">
-          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-[#0e7468]">
-            {ar ? "تعديل المخزون" : "Adjust inventory"}
-          </summary>
-          <div className="mt-3 grid gap-2 border-s-2 border-[#0e7468]/20 ps-3">
-            {product.product_variants.map((variant) => (
-              <form
-                key={variant.id}
-                action={adjustInventoryAction}
-                className="grid grid-cols-[1fr_70px_auto] items-end gap-2"
-              >
-                <input type="hidden" name="locale" value={locale} />
-                <input type="hidden" name="variantId" value={variant.id} />
-                <label className="text-xs tracking-wider text-neutral-500">
-                  {variant.sku}
-                  <input
-                    name="reason"
-                    required
-                    minLength={3}
-                    className="mt-1 h-11 w-full border border-black/15 px-2 text-xs"
-                    placeholder={ar ? "سبب التعديل" : "Reason"}
-                  />
-                </label>
-                <label className="text-xs tracking-wider text-neutral-500">
-                  {ar ? "الكمية" : "Qty"}
-                  <input
-                    name="onHand"
-                    type="number"
-                    min="0"
-                    required
-                    defaultValue={variant.inventory?.on_hand ?? 0}
-                    className="mt-1 h-11 w-full border border-black/15 px-2 text-xs"
-                  />
-                </label>
-                <button className="h-11 bg-[#073b36] px-3 text-xs font-bold text-white">
-                  {ar ? "حفظ" : "Save"}
-                </button>
-              </form>
-            ))}
-          </div>
-        </details>
+        </ProductTableActions>
       </td>
     </tr>
   );
 }
 
-function StatusBadge({ status }: { status: AdminProduct["status"] }) {
+function StatusBadge({ status, locale }: { status: AdminProduct["status"]; locale: Locale }) {
   const styles = {
     active: "bg-emerald-100 text-emerald-800",
     draft: "bg-neutral-100 text-neutral-700",
     scheduled: "bg-blue-100 text-blue-800",
     archived: "bg-stone-200 text-stone-600",
   };
+  const statusNames = {
+    active: ["In the shop", "في المتجر"],
+    draft: ["Hidden", "مخفي"],
+    scheduled: ["Scheduled", "مجدول"],
+    archived: ["Archived", "مؤرشف"],
+  };
   return (
     <span
-      className={`inline-block px-2 py-1 text-xs font-bold tracking-wide ${styles[status]}`}
+      className={`inline-block rounded-full px-2.5 py-1 text-xs font-bold ${styles[status]}`}
     >
-      {status}
+      {statusNames[status][locale === "ar" ? 1 : 0]}
     </span>
   );
 }
@@ -245,12 +216,12 @@ export function catalogueMetrics(products: AdminProduct[]) {
   let retailValue = 0;
   let lowStockVariants = 0;
   for (const product of products) {
-    for (const variant of product.product_variants) {
+    for (const variant of onSale(product)) {
       const inventory = variant.inventory;
       if (!inventory) continue;
       const available = Math.max(0, inventory.on_hand - inventory.reserved);
       retailValue += available * product.base_price_minor;
-      if (available <= inventory.low_stock_threshold) lowStockVariants += 1;
+      if (product.status !== "archived" && available <= inventory.low_stock_threshold) lowStockVariants += 1;
     }
   }
   return {

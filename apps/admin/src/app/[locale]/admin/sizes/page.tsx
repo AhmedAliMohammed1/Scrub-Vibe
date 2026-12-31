@@ -1,4 +1,4 @@
-import { storefrontUrl } from "@/lib/application-urls";
+import { PageHeader } from "@/components/admin/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isLocale, type Locale } from "@/lib/i18n";
@@ -27,35 +27,11 @@ export default async function AdminSizesPage({
 
   return (
     <main className="min-w-0">
-      <header className="border-b border-[var(--border-subtle)] bg-white">
-        <div className="mx-auto max-w-[1600px] px-5 py-4 md:px-8 md:py-5">
-          <div className="flex flex-wrap items-end justify-between gap-5">
-            <div>
-              <p className="eyebrow text-[#0e7468]">
-                SCRUB VIBE · SIZING CONTROL
-              </p>
-              <h1 className="mt-1 font-serif text-2xl md:text-3xl">
-                {ar ? "دليل المقاسات والقياسات" : "Sizes & measurements"}
-              </h1>
-              <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--text-muted)]">
-                {ar
-                  ? "تحكم في أبعاد كل مقاس (الصدر، الخصر، الأرداف، الطول) للمجموعات المختلفة أو خصص مقاسات فريدة لمنتج محدد."
-                  : "Control exact chest, waist, hip, and length dimensions for collections, or customize unique measurements for specific products."}
-              </p>
-            </div>
-            <div className="flex gap-2">
-              <a
-                href={storefrontUrl(locale, "/shop")}
-                className="inline-flex min-h-11 items-center rounded-full border border-[var(--border-control)] px-5 text-sm font-bold"
-              >
-                {ar ? "معاينة المتجر" : "Storefront"}
-              </a>
-            </div>
-          </div>
-        </div>
-      </header>
+      <div className="mx-auto max-w-5xl px-4 pt-5 md:px-8">
+        <PageHeader title={ar ? "جدول المقاسات" : "Size guide"} hint={ar ? "اضغط على المقاس لتغيير قياساته (بالسنتيمتر)." : "Tap a size to change its measurements (in cm)."} />
+      </div>
 
-      <div className="mx-auto max-w-[1600px] px-4 py-5 md:px-8">
+      <div className="mx-auto max-w-5xl px-4 py-5 md:px-8">
         {query.error && (
           <aside className="mb-6 border border-rose-300 bg-rose-50 p-4 text-xs font-semibold text-rose-900">
             ⚠️ {query.error}

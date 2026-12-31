@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import type { Locale } from "@/lib/i18n";
 import { hasSupabaseEnvironment } from "@/lib/supabase/config";
+import { useKeptForm } from "@/lib/use-kept-form";
 import {
   requestPasswordResetAction,
   signInAction,
@@ -66,7 +67,7 @@ function FieldError({ errors, id }: { errors?: string[]; id: string }) {
 export function AuthForm({ mode, locale, staff = false }: { mode: Mode; locale: Locale; staff?: boolean }) {
   const t = content[locale];
   const available = hasSupabaseEnvironment();
-  const [state, formAction, pending] = useActionState(
+  const [state, formAction, pending, keepTyped] = useKeptForm(
     actions[mode],
     initialAuthState,
   );
@@ -84,7 +85,7 @@ export function AuthForm({ mode, locale, staff = false }: { mode: Mode; locale: 
     "mt-2 h-12 w-full rounded-xs border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-4 font-normal normal-case outline-none transition-colors focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)]";
 
   return (
-    <form action={formAction} className="mt-8 space-y-5" noValidate>
+    <form action={formAction} ref={keepTyped} className="mt-8 space-y-5" noValidate>
       {state.status === "error" && <div ref={errorSummary} tabIndex={-1} role="alert" className="border border-[var(--status-danger)] bg-red-50 p-4 text-sm text-[var(--status-danger)]"><p>{state.message}</p>{state.fieldErrors && <ul className="mt-2 grid gap-2">{Object.entries(state.fieldErrors).filter(([,errors]) => errors?.length).map(([name,errors]) => <li key={name}><a href={`#auth-${name}`} className="underline">{errors[0]}</a></li>)}</ul>}</div>}
       <input type="hidden" name="locale" value={locale} />
       {mode === "sign-up" && (

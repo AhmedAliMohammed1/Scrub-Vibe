@@ -1,6 +1,8 @@
+import { Fold, PageHeader } from "@/components/admin/ui";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n";
-import { requireRoles } from "@/server/auth/roles";
+import { hasRequiredRole, requireRoles } from "@/server/auth/roles";
+import { orderLabel } from "@/features/orders/labels";
 import {
   archiveBundleAction,
   removeRecommendationAction,
@@ -31,7 +33,7 @@ export default async function CommercialPage({
 }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
-  const { supabase } = await requireRoles([
+  const { supabase, roles } = await requireRoles([
     "support",
     "warehouse",
     "content_editor",
@@ -101,6 +103,12 @@ export default async function CommercialPage({
   const alerts = alertsResult.data ?? [];
   const returns = returnsResult.data ?? [];
   const ar = locale === "ar";
+  const can = {
+    handleReturns: hasRequiredRole(roles, ["support", "warehouse", "admin", "super_admin"]),
+    editOffers: hasRequiredRole(roles, ["content_editor", "product_manager", "admin", "super_admin"]),
+    archiveOffers: hasRequiredRole(roles, ["admin", "super_admin"]),
+    download: hasRequiredRole(roles, ["analyst", "admin", "super_admin"]),
+  };
   const productName = (id: number) => {
     const product = products.find((row) => row.id === id);
     return (
@@ -113,15 +121,11 @@ export default async function CommercialPage({
   };
 
   return (
-    <main className="mx-auto max-w-[1500px] px-4 py-5 md:px-8">
-      <p className="text-xs font-bold text-[#0e7468]">
-        {locale === "ar" ? "النمو التجاري" : "COMMERCIAL GROWTH"}
-      </p>
-      <h1 className="mt-1 font-serif text-2xl md:text-3xl">
-        {locale === "ar"
-          ? "المبيعات وخدمة ما بعد البيع"
-          : "Merchandising & after-sales"}
-      </h1>
+    <main className="mx-auto w-full min-w-0 max-w-5xl px-4 py-5 md:px-8">
+      <PageHeader
+        title={ar ? "المرتجعات والعروض" : "Returns & offers"}
+        hint={ar ? "المرتجعات أولاً. الباقي مغلق حتى تحتاجه." : "Returns come first. The rest stays closed until you need it."}
+      />
       {(query.success || query.error) && (
         <p
           className={`mt-5 border p-3 text-sm ${
@@ -133,250 +137,7 @@ export default async function CommercialPage({
           {query.success ?? query.error}
         </p>
       )}
-      <section className="mt-7 grid gap-3 sm:grid-cols-3">
-        {[
-          ["Active stock alerts", subscriptionsResult.count ?? 0],
-          ["Low-stock variants", alerts.length],
-          ["Open return cases", openReturnsResult.count ?? 0],
-        ].map(([label, value]) => (
-          <article key={label} className="border border-black/10 bg-white p-5">
-            <strong className="font-serif text-4xl text-[#073b36]">
-              {value}
-            </strong>
-            <p className="mt-2 text-xs font-bold text-neutral-500">
-              {label}
-            </p>
-          </article>
-        ))}
-      </section>
-      <section className="mt-8 grid gap-6 xl:grid-cols-2">
-        <div className="border border-black/10 bg-white p-5 shadow-sm md:p-7">
-          <h2 className="font-serif text-2xl">
-            {ar ? "المجموعات" : "Product bundles"}
-          </h2>
-          <p className="mt-2 text-xs text-neutral-500">
-            {ar
-              ? "اجمع منتجات متناسقة في قسم تسوق الإطلالة."
-              : "Group complementary products into a shop-the-set module."}
-          </p>
-          <form
-            action={saveBundleAction}
-            className="mt-5 grid gap-4 sm:grid-cols-2"
-          >
-            <input type="hidden" name="locale" value={locale} />
-            <input type="hidden" name="id" value="" />
-            <label className="text-xs font-bold">
-              Slug
-              <input
-                name="slug"
-                required
-                pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-                className={field}
-              />
-            </label>
-            <label className="text-xs font-bold">
-              {ar ? "الترتيب" : "Position"}
-              <input
-                name="position"
-                type="number"
-                min="0"
-                defaultValue="100"
-                className={field}
-              />
-            </label>
-            <label className="text-xs font-bold">
-              English title
-              <input name="titleEn" required className={field} />
-            </label>
-            <label className="text-xs font-bold">
-              العنوان العربي
-              <input name="titleAr" required dir="rtl" className={field} />
-            </label>
-            <label className="text-xs font-bold sm:col-span-2">
-              English description
-              <textarea
-                name="descriptionEn"
-                maxLength={600}
-                className={`${field} h-20 py-2`}
-              />
-            </label>
-            <label className="text-xs font-bold sm:col-span-2">
-              الوصف العربي
-              <textarea
-                name="descriptionAr"
-                maxLength={600}
-                dir="rtl"
-                className={`${field} h-20 py-2`}
-              />
-            </label>
-            <label className="text-xs font-bold">
-              {ar ? "الحالة" : "Status"}
-              <select name="status" className={field}>
-                <option value="draft">Draft</option>
-                <option value="active">Active</option>
-                <option value="archived">Archived</option>
-              </select>
-            </label>
-            <fieldset className="sm:col-span-2">
-              <legend className="text-xs font-bold">
-                {ar ? "اختر منتجين على الأقل" : "Choose at least two products"}
-              </legend>
-              <div className="mt-2 grid max-h-48 gap-2 overflow-auto border border-black/10 p-3 sm:grid-cols-2">
-                {products
-                  .filter((product) => product.status === "active")
-                  .map((product) => (
-                    <label
-                      key={product.id}
-                      className="flex items-center gap-2 text-xs"
-                    >
-                      <input
-                        type="checkbox"
-                        name="productId"
-                        value={product.id}
-                      />
-                      {productName(product.id)}
-                    </label>
-                  ))}
-              </div>
-            </fieldset>
-            <button className="min-h-11 bg-[#073b36] px-5 text-sm font-bold text-white sm:col-span-2">
-              {ar ? "إنشاء مجموعة" : "Create bundle"}
-            </button>
-          </form>
-        </div>
-        <div className="border border-black/10 bg-white p-5 shadow-sm md:p-7">
-          <h2 className="font-serif text-2xl">
-            {ar ? "المجموعات الحالية" : "Current bundles"}
-          </h2>
-          <div className="mt-4 divide-y divide-black/10 border-y border-black/10">
-            {bundles.length ? (
-              bundles.map((bundle) => (
-                <article key={bundle.id} className="py-4">
-                  <div className="flex justify-between gap-3">
-                    <div>
-                      <strong className="text-sm">
-                        {ar ? bundle.title_ar : bundle.title_en}
-                      </strong>
-                      <p className="mt-1 text-xs text-neutral-500">
-                        {bundle.status} · {bundle.product_bundle_items.length}{" "}
-                        products · /{bundle.slug}
-                      </p>
-                    </div>
-                    <form action={archiveBundleAction}>
-                      <input type="hidden" name="locale" value={locale} />
-                      <input type="hidden" name="id" value={bundle.id} />
-                      <button className="text-xs font-bold text-[#a5472f]">
-                        {ar ? "أرشفة" : "Archive"}
-                      </button>
-                    </form>
-                  </div>
-                </article>
-              ))
-            ) : (
-              <p className="py-6 text-sm text-neutral-500">
-                {ar ? "لا توجد مجموعات." : "No bundles yet."}
-              </p>
-            )}
-          </div>
-        </div>
-      </section>
-      <section className="mt-6 border border-black/10 bg-white p-5 shadow-sm md:p-7">
-        <h2 className="font-serif text-2xl">
-          {ar ? "اقتراحات المنتجات" : "Complete-the-look recommendations"}
-        </h2>
-        <form
-          action={saveRecommendationAction}
-          className="mt-4 grid gap-3 md:grid-cols-[1fr_1fr_220px_auto]"
-        >
-          <input type="hidden" name="locale" value={locale} />
-          <select name="productId" required className={field}>
-            <option value="">{ar ? "المنتج الأساسي" : "Source product"}</option>
-            {products.map((product) => (
-              <option key={product.id} value={product.id}>
-                {productName(product.id)}
-              </option>
-            ))}
-          </select>
-          <select name="relatedProductId" required className={field}>
-            <option value="">
-              {ar ? "المنتج المقترح" : "Recommended product"}
-            </option>
-            {products.map((product) => (
-              <option key={product.id} value={product.id}>
-                {productName(product.id)}
-              </option>
-            ))}
-          </select>
-          <select name="kind" className={field}>
-            <option value="complete_the_look">Complete the look</option>
-            <option value="cross_sell">Cross-sell</option>
-          </select>
-          <button className="mt-1.5 min-h-11 bg-[#073b36] px-5 text-sm font-bold text-white">
-            {ar ? "إضافة" : "Add"}
-          </button>
-        </form>
-        <div className="mt-5 divide-y divide-black/10">
-          {recommendations.map((row) => (
-            <div
-              key={`${row.product_id}-${row.related_product_id}-${row.kind}`}
-              className="flex items-center justify-between gap-4 py-3 text-sm"
-            >
-              <span>
-                {productName(row.product_id)} <b>→</b>{" "}
-                {productName(row.related_product_id)}{" "}
-                <small className="text-neutral-500">
-                  ({row.kind.replaceAll("_", " ")})
-                </small>
-              </span>
-              <form action={removeRecommendationAction}>
-                <input type="hidden" name="locale" value={locale} />
-                <input type="hidden" name="productId" value={row.product_id} />
-                <input
-                  type="hidden"
-                  name="relatedProductId"
-                  value={row.related_product_id}
-                />
-                <input type="hidden" name="kind" value={row.kind} />
-                <button className="text-xs font-bold text-[#a5472f]">
-                  {ar ? "حذف" : "Remove"}
-                </button>
-              </form>
-            </div>
-          ))}
-        </div>
-      </section>
-      <section className="mt-6 grid gap-6 xl:grid-cols-[.8fr_1.2fr]">
-        <div className="border border-black/10 bg-white p-5 shadow-sm md:p-7">
-          <h2 className="font-serif text-2xl">
-            {ar ? "تنبيهات المخزون" : "Low-stock alerts"}
-          </h2>
-          <p className="mt-2 text-xs text-neutral-500">
-            {ar
-              ? "يتم تحديثها يومياً وإرسال ملخص للفريق."
-              : "Refreshed daily with a staff digest."}
-          </p>
-          <div className="mt-4 divide-y divide-black/10 border-y border-black/10">
-            {alerts.length ? (
-              alerts.map((alert) => (
-                <article key={alert.id} className="py-4">
-                  <strong className="text-sm">
-                    {alert.product_variants?.products?.slug ??
-                      alert.product_variants?.sku}
-                  </strong>
-                  <p className="mt-1 text-xs text-neutral-500">
-                    SKU {alert.product_variants?.sku} ·{" "}
-                    {alert.available_quantity} available / threshold{" "}
-                    {alert.threshold}
-                  </p>
-                </article>
-              ))
-            ) : (
-              <p className="py-7 text-sm text-neutral-500">
-                {ar ? "لا توجد تنبيهات مفتوحة." : "No open alerts."}
-              </p>
-            )}
-          </div>
-        </div>
+      <section id="returns" className="mt-5">
         <div className="border border-black/10 bg-white p-5 shadow-sm md:p-7">
           <h2 className="font-serif text-2xl">
             {ar ? "الاسترجاع والاستبدال" : "Returns & exchanges"}
@@ -432,8 +193,8 @@ export default async function CommercialPage({
                         <strong>{item.return_number}</strong>
                         <p className="mt-1 text-xs text-neutral-500">
                           {item.orders?.order_number} ·{" "}
-                          {item.orders?.customer_name} · {item.request_type} ·{" "}
-                          {item.reason_code.replaceAll("_", " ")}
+                          {item.orders?.customer_name} · {orderLabel(item.request_type, locale)} ·{" "}
+                          {orderLabel(item.reason_code, locale)}
                         </p>
                       </div>
                       <span className="self-start rounded-full bg-[#e7f2ef] px-3 py-1 text-xs font-bold text-[#073b36]">
@@ -443,11 +204,11 @@ export default async function CommercialPage({
                     <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-neutral-600">
                       <span>
                         {ar ? "حالة الطلب" : "Order"}:{" "}
-                        {item.orders?.status.replaceAll("_", " ")}
+                        {item.orders && orderLabel(item.orders.status, locale)}
                       </span>
                       <span>
                         {ar ? "الدفع" : "Payment"}:{" "}
-                        {item.orders?.payment_status.replaceAll("_", " ")}
+                        {item.orders && orderLabel(item.orders.payment_status, locale)}
                       </span>
                       {item.resolution && (
                         <span>
@@ -523,19 +284,21 @@ export default async function CommercialPage({
                         </ul>
                       </details>
                     )}
-                    <ReturnReviewForm
-                      locale={locale}
-                      returnId={item.id}
-                      initialStatus={item.status}
-                      initialResolution={item.resolution}
-                      customerFacingNote={item.staff_note}
-                      refundAmountMinor={item.refund_amount_minor}
-                      refundMethod={item.refund_method}
-                      refundReference={item.refund_reference}
-                      orderTotalMinor={item.orders?.total_minor ?? 0}
-                      eligibleItemsMinor={eligibleItemsMinor}
-                      items={reviewItems}
-                    />
+                    {can.handleReturns && (
+                      <ReturnReviewForm
+                        locale={locale}
+                        returnId={item.id}
+                        initialStatus={item.status}
+                        initialResolution={item.resolution}
+                        customerFacingNote={item.staff_note}
+                        refundAmountMinor={item.refund_amount_minor}
+                        refundMethod={item.refund_method}
+                        refundReference={item.refund_reference}
+                        orderTotalMinor={item.orders?.total_minor ?? 0}
+                        eligibleItemsMinor={eligibleItemsMinor}
+                        items={reviewItems}
+                      />
+                    )}
                   </article>
                 );
               })
@@ -560,25 +323,268 @@ export default async function CommercialPage({
           />
         </div>
       </section>
+
+      <div className="mt-4 grid gap-3">
+        <Fold title={ar ? "مقاسات قاربت على النفاد" : "Sizes running out"} hint={`${alerts.length} · ${ar ? "المنتظرون للتنبيه" : "customers waiting to be told"}: ${subscriptionsResult.count ?? 0}`}>
+        <div className="border border-black/10 bg-white p-5 shadow-sm md:p-7">
+          <h2 className="font-serif text-2xl">
+            {ar ? "تنبيهات المخزون" : "Low-stock alerts"}
+          </h2>
+          <p className="mt-2 text-xs text-neutral-500">
+            {ar
+              ? "يتم تحديثها يومياً وإرسال ملخص للفريق."
+              : "Refreshed daily with a staff digest."}
+          </p>
+          <div className="mt-4 divide-y divide-black/10 border-y border-black/10">
+            {alerts.length ? (
+              alerts.map((alert) => (
+                <article key={alert.id} className="py-4">
+                  <strong className="text-sm">
+                    {alert.product_variants?.products?.slug ??
+                      alert.product_variants?.sku}
+                  </strong>
+                  <p className="mt-1 text-xs text-neutral-500">
+                    SKU {alert.product_variants?.sku} ·{" "}
+                    {alert.available_quantity} available / threshold{" "}
+                    {alert.threshold}
+                  </p>
+                </article>
+              ))
+            ) : (
+              <p className="py-7 text-sm text-neutral-500">
+                {ar ? "لا توجد تنبيهات مفتوحة." : "No open alerts."}
+              </p>
+            )}
+          </div>
+        </div>
+        </Fold>
+        {can.editOffers && (
+        <Fold title={ar ? "أطقم تباع معاً" : "Sets sold together"} hint={ar ? "اعرض قطعاً متناسقة في المتجر." : "Show matching pieces together in the shop."}>
+      <section className="mt-8 grid gap-6 xl:grid-cols-2">
+        <div className="border border-black/10 bg-white p-5 shadow-sm md:p-7">
+          <h2 className="font-serif text-2xl">
+            {ar ? "المجموعات" : "Product bundles"}
+          </h2>
+          <p className="mt-2 text-xs text-neutral-500">
+            {ar
+              ? "اجمع منتجات متناسقة في قسم تسوق الإطلالة."
+              : "Group complementary products into a shop-the-set module."}
+          </p>
+          <form
+            action={saveBundleAction}
+            className="mt-5 grid gap-4 sm:grid-cols-2"
+          >
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="id" value="" />
+            <label className="text-xs font-bold">
+              {ar ? "اسم الرابط (إنجليزي بشرطات)" : "Link name (words-with-dashes)"}
+              <input
+                name="slug"
+                required
+                pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+                className={field}
+              />
+            </label>
+            <label className="text-xs font-bold">
+              {ar ? "الترتيب" : "Position"}
+              <input
+                name="position"
+                type="number"
+                min="0"
+                defaultValue="100"
+                className={field}
+              />
+            </label>
+            <label className="text-xs font-bold">
+              {ar ? "الاسم بالإنجليزية" : "English title"}
+              <input name="titleEn" required className={field} />
+            </label>
+            <label className="text-xs font-bold">
+              {ar ? "الاسم بالعربية" : "Arabic title"}
+              <input name="titleAr" required dir="rtl" className={field} />
+            </label>
+            <label className="text-xs font-bold sm:col-span-2">
+              {ar ? "الوصف بالإنجليزية" : "English description"}
+              <textarea
+                name="descriptionEn"
+                maxLength={600}
+                className={`${field} h-20 py-2`}
+              />
+            </label>
+            <label className="text-xs font-bold sm:col-span-2">
+              {ar ? "الوصف بالعربية" : "Arabic description"}
+              <textarea
+                name="descriptionAr"
+                maxLength={600}
+                dir="rtl"
+                className={`${field} h-20 py-2`}
+              />
+            </label>
+            <label className="text-xs font-bold">
+              {ar ? "الحالة" : "Status"}
+              <select name="status" className={field}>
+                <option value="draft">{orderLabel("draft", locale)}</option>
+                <option value="active">{orderLabel("active", locale)}</option>
+                <option value="archived">{orderLabel("archived", locale)}</option>
+              </select>
+            </label>
+            <fieldset className="sm:col-span-2">
+              <legend className="text-xs font-bold">
+                {ar ? "اختر منتجين على الأقل" : "Choose at least two products"}
+              </legend>
+              <div className="mt-2 grid max-h-48 gap-2 overflow-auto border border-black/10 p-3 sm:grid-cols-2">
+                {products
+                  .filter((product) => product.status === "active")
+                  .map((product) => (
+                    <label
+                      key={product.id}
+                      className="flex items-center gap-2 text-xs"
+                    >
+                      <input
+                        type="checkbox"
+                        name="productId"
+                        value={product.id}
+                      />
+                      {productName(product.id)}
+                    </label>
+                  ))}
+              </div>
+            </fieldset>
+            <button className="min-h-11 bg-[#073b36] px-5 text-sm font-bold text-white sm:col-span-2">
+              {ar ? "إنشاء مجموعة" : "Create bundle"}
+            </button>
+          </form>
+        </div>
+        <div className="border border-black/10 bg-white p-5 shadow-sm md:p-7">
+          <h2 className="font-serif text-2xl">
+            {ar ? "المجموعات الحالية" : "Current bundles"}
+          </h2>
+          <div className="mt-4 divide-y divide-black/10 border-y border-black/10">
+            {bundles.length ? (
+              bundles.map((bundle) => (
+                <article key={bundle.id} className="py-4">
+                  <div className="flex justify-between gap-3">
+                    <div>
+                      <strong className="text-sm">
+                        {ar ? bundle.title_ar : bundle.title_en}
+                      </strong>
+                      <p className="mt-1 text-xs text-neutral-500">
+                        {orderLabel(bundle.status, locale)} · {bundle.product_bundle_items.length}{" "}
+                        {ar ? "منتجات" : "products"}
+                      </p>
+                    </div>
+                    {can.archiveOffers && (
+                      <form action={archiveBundleAction}>
+                        <input type="hidden" name="locale" value={locale} />
+                        <input type="hidden" name="id" value={bundle.id} />
+                        <button className="text-xs font-bold text-[#a5472f]">
+                          {ar ? "أرشفة" : "Archive"}
+                        </button>
+                      </form>
+                    )}
+                  </div>
+                </article>
+              ))
+            ) : (
+              <p className="py-6 text-sm text-neutral-500">
+                {ar ? "لا توجد مجموعات." : "No bundles yet."}
+              </p>
+            )}
+          </div>
+        </div>
+      </section>
+        </Fold>
+        )}
+        {can.editOffers && (
+        <Fold title={ar ? "اقتراحات مع المنتج" : "Suggest with a product"} hint={ar ? "ماذا نعرض بجانب كل منتج." : "What to show next to each product."}>
+      <section className="mt-6 border border-black/10 bg-white p-5 shadow-sm md:p-7">
+        <h2 className="font-serif text-2xl">
+          {ar ? "اقتراحات المنتجات" : "Complete-the-look recommendations"}
+        </h2>
+        <form
+          action={saveRecommendationAction}
+          className="mt-4 grid gap-3 md:grid-cols-[1fr_1fr_220px_auto]"
+        >
+          <input type="hidden" name="locale" value={locale} />
+          <select name="productId" required className={field}>
+            <option value="">{ar ? "المنتج الأساسي" : "Source product"}</option>
+            {products.map((product) => (
+              <option key={product.id} value={product.id}>
+                {productName(product.id)}
+              </option>
+            ))}
+          </select>
+          <select name="relatedProductId" required className={field}>
+            <option value="">
+              {ar ? "المنتج المقترح" : "Recommended product"}
+            </option>
+            {products.map((product) => (
+              <option key={product.id} value={product.id}>
+                {productName(product.id)}
+              </option>
+            ))}
+          </select>
+          <select name="kind" className={field}>
+            <option value="complete_the_look">{orderLabel("complete_the_look", locale)}</option>
+            <option value="cross_sell">{orderLabel("cross_sell", locale)}</option>
+          </select>
+          <button className="mt-1.5 min-h-11 bg-[#073b36] px-5 text-sm font-bold text-white">
+            {ar ? "إضافة" : "Add"}
+          </button>
+        </form>
+        <div className="mt-5 divide-y divide-black/10">
+          {recommendations.map((row) => (
+            <div
+              key={`${row.product_id}-${row.related_product_id}-${row.kind}`}
+              className="flex items-center justify-between gap-4 py-3 text-sm"
+            >
+              <span>
+                {productName(row.product_id)} <b>→</b>{" "}
+                {productName(row.related_product_id)}{" "}
+                <small className="text-neutral-500">
+                  ({orderLabel(row.kind, locale)})
+                </small>
+              </span>
+              <form action={removeRecommendationAction}>
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="productId" value={row.product_id} />
+                <input
+                  type="hidden"
+                  name="relatedProductId"
+                  value={row.related_product_id}
+                />
+                <input type="hidden" name="kind" value={row.kind} />
+                <button className="text-xs font-bold text-[#a5472f]">
+                  {ar ? "حذف" : "Remove"}
+                </button>
+              </form>
+            </div>
+          ))}
+        </div>
+      </section>
+        </Fold>
+        )}
+        {can.download && (
+        <Fold title={ar ? "تنزيل الملفات" : "Download files"} hint={ar ? "الطلبات والعملاء والمخزون لبرنامج إكسل." : "Orders, customers and stock for Excel."}>
       <section className="mt-6 border border-black/10 bg-[#073b36] p-5 text-white md:p-7">
         <h2 className="font-serif text-2xl">
           {ar ? "التقارير والتكاملات" : "Reports & integrations"}
         </h2>
         <div className="mt-5 flex flex-wrap gap-2">
           {[
-            "orders",
-            "customers",
-            "products",
-            "inventory",
-            "returns",
-            "campaigns",
-          ].map((report) => (
+            ["orders", "الطلبات"],
+            ["customers", "العملاء"],
+            ["products", "المنتجات"],
+            ["inventory", "المخزون"],
+            ["returns", "المرتجعات"],
+            ["campaigns", "الحملات"],
+          ].map(([report, arabic]) => (
             <a
               key={report}
               href={`/api/admin/exports/${report}`}
               className="border border-white/25 px-4 py-2 text-xs font-bold hover:bg-white hover:text-[#073b36]"
             >
-              {ar ? "تصدير" : "Export"} {report} CSV
+              {ar ? `تنزيل ${arabic}` : `Export ${report}`} CSV
             </a>
           ))}
         </div>
@@ -607,6 +613,9 @@ export default async function CommercialPage({
           Google Merchant XML feed ↗
         </a>
       </section>
+        </Fold>
+        )}
+      </div>
     </main>
   );
 }

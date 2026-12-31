@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CheckCircle2, Plus, Search } from "lucide-react";
 import {
-  MiniMetric,
   ProductRow,
   catalogueMetrics,
   productSelect,
@@ -11,7 +10,7 @@ import {
 } from "@/features/admin/product-list";
 import { PaginationNav } from "@/components/ui/pagination-nav";
 import { paginateItems, parsePage } from "@/lib/pagination";
-import { formatMoney } from "@/lib/money";
+import { PageHeader } from "@/components/admin/ui";
 import { isLocale } from "@/lib/i18n";
 import { requireRoles } from "@/server/auth/roles";
 
@@ -42,21 +41,23 @@ export default async function AdminProductsPage({
   if (result.error) throw new Error("The admin catalogue could not be loaded.");
 
   const products = result.data as unknown as AdminProduct[];
-  const catalogue = catalogueMetrics(products);
   const search = (query.q ?? "").trim().slice(0, 80).toLowerCase();
   const status = statuses.find((value) => value === query.status);
+  const lowOnly = query.status === "low";
+  const isLow = (product: AdminProduct) => catalogueMetrics([product]).lowStockVariants > 0;
   const matches = products.filter(
     (product) =>
       (!status || product.status === status) &&
+      (!lowOnly || isLow(product)) &&
       (!search ||
         [product.slug, ...product.product_translations.map((item) => item.title), ...product.product_variants.map((item) => item.sku)]
           .some((value) => value.toLowerCase().includes(search))),
-  );
+  ).sort((a, b) => Number(a.status === "archived") - Number(b.status === "archived"));
   const paged = paginateItems(matches, parsePage(query.productPage), PRODUCTS_PER_PAGE);
 
   const statusLabels = {
-    active: ar ? "منشور" : "Published",
-    draft: ar ? "مسودة" : "Drafts",
+    active: ar ? "في المتجر" : "In the shop",
+    draft: ar ? "مخفي" : "Hidden",
     scheduled: ar ? "مجدول" : "Scheduled",
     archived: ar ? "مؤرشف" : "Archived",
   };
@@ -70,27 +71,15 @@ export default async function AdminProductsPage({
 
   return (
     <main className="mx-auto grid w-full min-w-0 max-w-[1400px] content-start gap-4 px-4 py-5 lg:px-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-serif text-2xl md:text-3xl">{ar ? "المنتجات والمخزون" : "Products and inventory"}</h1>
+      <PageHeader title={ar ? "المنتجات" : "Products"}>
         <Link
           href={`/${locale}/admin/products/new` as Route}
-          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#073b36] px-5 text-sm font-bold text-white hover:bg-[#0e7468]"
+          className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[#073b36] px-6 text-base font-bold text-white hover:bg-[#0e7468]"
         >
-          <Plus size={18} aria-hidden="true" />
-          {ar ? "منتج جديد" : "New product"}
+          <Plus size={20} aria-hidden="true" />
+          {ar ? "أضف منتجاً" : "Add a product"}
         </Link>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <MiniMetric label={ar ? "كل المنتجات" : "Products"} value={products.length} />
-        <MiniMetric label={ar ? "منشور" : "Published"} value={catalogue.active} tone="green" />
-        <MiniMetric
-          label={ar ? "مخزون منخفض" : "Low-stock SKUs"}
-          value={catalogue.lowStockVariants}
-          tone={catalogue.lowStockVariants ? "amber" : "green"}
-        />
-        <MiniMetric label={ar ? "قيمة البيع للمخزون" : "Retail stock value"} value={formatMoney(catalogue.retailValue, locale)} />
-      </div>
+      </PageHeader>
 
       {query.deleted === "1" && (
         <div role="status" className="flex items-center gap-3 rounded-xs border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
@@ -111,27 +100,33 @@ export default async function AdminProductsPage({
           defaultValue={search}
           maxLength={80}
           aria-label={ar ? "ابحث في المنتجات" : "Search products"}
-          placeholder={ar ? "الاسم أو رمز SKU" : "Name or SKU"}
+          placeholder={ar ? "اكتب اسم المنتج" : "Type a product name"}
           className="h-full min-w-0 flex-1 bg-transparent px-3 text-base outline-none md:text-sm"
         />
-        {status && <input type="hidden" name="status" value={status} />}
+        {(status || lowOnly) && <input type="hidden" name="status" value={status ?? "low"} />}
         <button type="submit" className="me-1 min-h-10 rounded-full bg-[#073b36] px-5 text-sm font-bold text-white">
           {ar ? "بحث" : "Search"}
         </button>
       </form>
 
       <nav aria-label={ar ? "حالة المنتج" : "Product status"} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:px-0">
-        {[undefined, ...statuses].map((value) => (
-          <Link
-            key={value ?? "all"}
-            href={filterHref(value)}
-            aria-current={status === value ? "page" : undefined}
-            className={`flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold ${status === value ? "bg-[#073b36] text-white" : "border border-[var(--border-subtle)] bg-white"}`}
-          >
-            {value ? statusLabels[value] : ar ? "الكل" : "All"}
-            <span className="opacity-70">{value ? products.filter((item) => item.status === value).length : products.length}</span>
-          </Link>
-        ))}
+        {([undefined, ...statuses, "low"] as const)
+          .filter((value) => value !== "scheduled" || products.some((item) => item.status === "scheduled"))
+          .map((value) => {
+            const active = value === "low" ? lowOnly : !lowOnly && status === value;
+            const count = value === "low" ? products.filter(isLow).length : value ? products.filter((item) => item.status === value).length : products.length;
+            return (
+              <Link
+                key={value ?? "all"}
+                href={filterHref(value)}
+                aria-current={active ? "page" : undefined}
+                className={`flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold ${active ? "bg-[#073b36] text-white" : "border border-[var(--border-subtle)] bg-white"}`}
+              >
+                {value === "low" ? (ar ? "قاربت على النفاد" : "Running out") : value ? statusLabels[value] : ar ? "الكل" : "All"}
+                <span className="opacity-70">{count}</span>
+              </Link>
+            );
+          })}
       </nav>
 
       <div id="products-list" className="min-w-0 scroll-mt-32 overflow-hidden rounded-xs border border-[var(--border-subtle)] bg-white">
@@ -140,8 +135,8 @@ export default async function AdminProductsPage({
             <thead className="bg-[var(--brand-surface)] text-xs text-[var(--text-muted)] max-md:hidden">
               <tr>
                 {(ar
-                  ? ["المنتج", "الحالة", "السعر", "المخزون", "التنبيهات", "إجراءات"]
-                  : ["Product", "Status", "Price", "Stock", "Alerts", "Actions"]
+                  ? ["المنتج", "السعر", "المخزون", "ماذا تريد؟"]
+                  : ["Product", "Price", "Stock", "What do you want to do?"]
                 ).map((heading) => (
                   <th key={heading} scope="col" className="px-4 py-3 text-start font-bold">
                     {heading}
@@ -167,7 +162,7 @@ export default async function AdminProductsPage({
       <PaginationNav
         locale={locale}
         pathname={`/${locale}/admin/products`}
-        searchParams={{ ...(search && { q: search }), ...(status && { status }) }}
+        searchParams={{ ...(search && { q: search }), ...(status && { status }), ...(lowOnly && { status: "low" }) }}
         currentPage={paged.pagination.currentPage}
         totalItems={paged.pagination.totalItems}
         pageSize={PRODUCTS_PER_PAGE}

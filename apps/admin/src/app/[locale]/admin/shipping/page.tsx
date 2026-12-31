@@ -1,4 +1,5 @@
-import { storefrontUrl } from "@/lib/application-urls";
+import { Fold, PageHeader } from "@/components/admin/ui";
+import { formatMoney } from "@/lib/money";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ShippingZoneForm, type AdminShippingZone } from "@/features/shipping/shipping-zone-form";
@@ -35,26 +36,25 @@ export default async function AdminShippingPage({
 
   return (
     <main className="min-w-0">
-      <header className="border-b border-[var(--border-subtle)] bg-white">
-        <div className="mx-auto max-w-6xl px-5 py-4 md:px-8 md:py-5">
-          <div className="flex flex-wrap items-end justify-between gap-5">
-            <div>
-              <p className="eyebrow text-[#0e7468]">SCRUB VIBE · DELIVERY CONTROL</p>
-              <h1 className="mt-1 font-serif text-2xl md:text-3xl">{ar ? "أسعار التوصيل" : "Delivery pricing"}</h1>
-              <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--text-muted)]">{ar ? "تحكم في رسوم كل منطقة، وحد الشحن المجاني، وإتاحة الدفع عند الاستلام ومدة التوصيل." : "Control each zone’s fee, free-shipping threshold, COD availability and delivery promise."}</p>
-            </div>
-            <div className="flex gap-2">
-              <a href={storefrontUrl(locale, "/checkout")} className="inline-flex min-h-11 items-center rounded-full border border-[var(--border-control)] px-5 text-sm font-bold">{ar ? "معاينة الدفع" : "Preview checkout"}</a>
-            </div>
-          </div>
-        </div>
-      </header>
+      <div className="mx-auto max-w-5xl px-4 pt-5 md:px-8">
+        <PageHeader title={ar ? "أسعار التوصيل" : "Delivery prices"} hint={ar ? "اضغط على المنطقة لتغيير سعرها. الطلبات القديمة لا تتغير." : "Tap an area to change its price. Old orders never change."} />
+      </div>
 
-      <div className="mx-auto grid max-w-6xl gap-5 px-4 py-5 md:px-8">
-        <section className="border border-[#b47a1d]/25 bg-[#fffaf0] p-5 text-xs leading-6 text-neutral-700">
-          {ar ? "الأسعار أدناه إعدادات أولية قابلة للتعديل. يحسب الخادم السعر النهائي عند إنشاء الطلب ويحفظ نسخة ثابتة منه، لذلك لن تتغير الطلبات القديمة عند تعديل الأسعار." : "The values below are editable launch defaults. The server calculates the final amount when an order is created and stores an immutable snapshot, so later price changes never alter past orders."}
-        </section>
-        {zones.map((zone) => <ShippingZoneForm key={zone.id} zone={zone} locale={locale} />)}
+      <div className="mx-auto grid max-w-5xl gap-3 px-4 py-5 md:px-8">
+        {zones.map((zone) => (
+          <Fold
+            key={zone.id}
+            title={ar ? zone.name_ar : zone.name_en}
+            hint={[
+              formatMoney(zone.shipping_fee_minor, locale),
+              `${zone.delivery_min_days}–${zone.delivery_max_days} ${ar ? "أيام" : "days"}`,
+              zone.shipping_governorates.map((item) => (ar ? item.name_ar : item.name_en)).join(ar ? "، " : ", "),
+            ].join(" · ")}
+            badge={!zone.is_active && <span className="rounded-full bg-stone-200 px-2 py-1 text-xs font-bold">{ar ? "متوقفة" : "Off"}</span>}
+          >
+            <ShippingZoneForm zone={zone} locale={locale} />
+          </Fold>
+        ))}
       </div>
     </main>
   );

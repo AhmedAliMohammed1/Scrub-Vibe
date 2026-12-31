@@ -37,7 +37,12 @@ function responseMessage(locale: "en" | "ar", en: string, ar: string) {
 }
 
 export async function POST(request: Request) {
-  const form = await request.formData();
+  const form = await request.formData().catch(() => null);
+  if (!form)
+    return NextResponse.json(
+      { message: "Send the return request as form data." },
+      { status: 400 },
+    );
   let rawItems: unknown;
   try {
     rawItems = JSON.parse(String(form.get("items") ?? "[]"));

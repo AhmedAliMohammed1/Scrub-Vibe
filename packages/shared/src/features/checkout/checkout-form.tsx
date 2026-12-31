@@ -1066,6 +1066,7 @@ export function CheckoutForm({
                       value={phone}
                       onChange={(event) => {
                         setPhone(event.target.value);
+                        setError("");
                         setVerificationToken("");
                         setOtpSent(false);
                       }}
