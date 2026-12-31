@@ -1214,7 +1214,7 @@ export function CheckoutForm({
                   />
                 </div>
               )}
-              <label className={labelClass}>
+              <label className={`${labelClass} col-span-2 min-[420px]:col-span-1`}>
                 {ar ? "المحافظة" : "Governorate"}
                 <select
                   name="governorateCode"
@@ -1242,7 +1242,7 @@ export function CheckoutForm({
                   ))}
                 </select>
               </label>
-              <label className={labelClass}>
+              <label className={`${labelClass} col-span-2 min-[420px]:col-span-1`}>
                 {ar ? "المدينة / المنطقة" : "City / district"}
                 <select
                   name="cityCode"
