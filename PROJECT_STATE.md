@@ -23,7 +23,7 @@
 - Customer order history, guest/account tracking, invoices, shipment details, fulfilment timeline and bilingual lifecycle email notifications.
 - Customer returns/exchanges with evidence, item quantities, status history and customer-facing notes; role-scoped admin approval, receiving, restocking and refund/store-credit/exchange settlement.
 - Verified-purchase product reviews with star ratings, fit and recommendation feedback, customer edit/delete, admin moderation/responses/featured reviews, aggregates and structured SEO data.
-- Interactive size calculator and database-backed category/product size-chart administration.
+- Size finder (height/weight or body measurements) over database-backed women's, men's and per-product garment charts, with staff editing in `/admin/sizes`.
 - Admin-managed campaigns and discount codes with schedules, eligibility, caps, usage limits, budgets, atomic redemption and reporting.
 - Storefront CMS for announcements, hero carousels and promotional sections with Supabase Storage media.
 - Product bundles, cross-sell/complete-the-look recommendations, low-stock alerts, back-in-stock subscriptions and notification automation.

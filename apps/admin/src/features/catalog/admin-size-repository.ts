@@ -2,16 +2,17 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireRoles } from "@/server/auth/roles";
 import type {
+  Audience,
   SizeCategory,
   SizeChartEntry,
   SizeChartRow,
 } from "@/features/catalog/size-guide-types";
 import {
   mapRowToSizeChartEntry,
-  DEFAULT_SIZE_CHART_ENTRIES,
+  DEFAULT_SIZE_CHARTS,
 } from "@/features/catalog/size-guide";
 export type AdminSizeChartOverview = {
-  categoryDefaults: Record<SizeCategory, SizeChartEntry[]>;
+  categoryDefaults: Record<Audience, SizeChartEntry[]>;
   productOverrides: {
     productId: number;
     productSlug: string;
@@ -48,26 +49,17 @@ export async function getAdminSizeChartOverview(): Promise<AdminSizeChartOvervie
   ]);
 
   const rawEntries = (entriesResult.data ?? []) as unknown as SizeChartRow[];
-  const allEntries = rawEntries.map(mapRowToSizeChartEntry);
-
-  const categoryDefaults: Record<SizeCategory, SizeChartEntry[]> = {
-    women: allEntries.filter(
-      (e) => e.productId === null && e.category === "women",
-    ),
-    men: allEntries.filter((e) => e.productId === null && e.category === "men"),
-    unisex: allEntries.filter(
-      (e) => e.productId === null && e.category === "unisex",
-    ),
+  // Rows without a chest measurement predate the garment chart.
+  const allEntries = rawEntries
+    .map(mapRowToSizeChartEntry)
+    .filter((e) => e.chestCm !== null);
+  const general = (audience: Audience) => {
+    const rows = allEntries.filter(
+      (e) => e.productId === null && e.category === audience,
+    );
+    return rows.length ? rows : DEFAULT_SIZE_CHARTS[audience];
   };
-
-  // If DB category entries were empty for some reason, fill from default
-  for (const cat of ["women", "men", "unisex"] as SizeCategory[]) {
-    if (categoryDefaults[cat].length === 0) {
-      categoryDefaults[cat] = DEFAULT_SIZE_CHART_ENTRIES.filter(
-        (e) => e.category === cat,
-      );
-    }
-  }
+  const categoryDefaults = { women: general("women"), men: general("men") };
 
   type ProductRow = {
     id: number;

@@ -11,7 +11,6 @@ import { catalog } from "@/lib/catalog";
 import { discountPercent, formatMoney } from "@/lib/money";
 import { isLocale } from "@/lib/i18n";
 import { getSizeChartForProduct } from "@/features/catalog/size-guide-repository";
-import type { SizeCategory } from "@/features/catalog/size-guide-types";
 import { ProductReviewsSection } from "@/features/reviews/product-reviews-section";
 import { getProductReviewSnapshot } from "@/features/reviews/repository";
 import { ReviewStars } from "@/features/reviews/review-stars";
@@ -49,10 +48,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
 
   const productId = Number(p.id);
   const [sizeChartResult, merchandising, reviewSnapshot] = await Promise.all([
-    getSizeChartForProduct({
-      productId: productId || null,
-      category: (p.category as SizeCategory) || "unisex",
-    }),
+    getSizeChartForProduct(productId || null),
     getProductMerchandising(productId),
     getProductReviewSnapshot(productId, parsePage(query.reviewPage)),
   ]);
@@ -138,8 +134,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
         locale={locale}
         initialColourCode={query.colour}
         initialSize={query.size}
-        sizeChartEntries={sizeChartResult.entries}
-        isProductOverride={sizeChartResult.isProductOverride}
+        sizeChart={sizeChartResult}
         headerContent={
           <>
             <p className="eyebrow text-[#0e7468]">
