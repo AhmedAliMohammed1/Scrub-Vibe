@@ -781,8 +781,12 @@ export type Database = {
           title_en: string
           unit_price_minor: number
           variant_id: number | null
+          allocated: number
+          made_quantity: number
         }
         Insert: {
+          allocated?: number
+          made_quantity?: number
           cod_deposit_line_minor?: number | null
           cod_deposit_unit_minor?: number
           colour_ar?: string | null
@@ -803,6 +807,8 @@ export type Database = {
           variant_id?: number | null
         }
         Update: {
+          allocated?: number
+          made_quantity?: number
           cod_deposit_line_minor?: number | null
           cod_deposit_unit_minor?: number
           colour_ar?: string | null
@@ -946,8 +952,14 @@ export type Database = {
           tracking_url: string | null
           updated_at: string
           user_id: string | null
+          pieces_to_make: number
+          make_days_min: number | null
+          make_days_max: number | null
         }
         Insert: {
+          pieces_to_make?: number
+          make_days_min?: number | null
+          make_days_max?: number | null
           apartment?: string | null
           building?: string | null
           cancelled_at?: string | null
@@ -1010,6 +1022,9 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          pieces_to_make?: number
+          make_days_min?: number | null
+          make_days_max?: number | null
           apartment?: string | null
           building?: string | null
           cancelled_at?: string | null
@@ -1711,6 +1726,23 @@ export type Database = {
           },
         ]
       }
+      shop_settings: {
+        Row: { id: boolean; made_to_order: boolean; make_days_min: number; make_days_max: number; updated_at: string }
+        Insert: { id?: boolean; made_to_order?: boolean; make_days_min?: number; make_days_max?: number; updated_at?: string }
+        Update: { id?: boolean; made_to_order?: boolean; make_days_min?: number; make_days_max?: number; updated_at?: string }
+        Relationships: []
+      }
+      returned_pieces: {
+        Row: {
+          id: number; source: string; order_id: string | null; sale_id: number | null; return_item_id: number | null
+          variant_id: number | null; label_ar: string; label_en: string; quantity: number; was_delivered: boolean
+          reason: string | null; verdict: string | null; problem: string | null; note: string | null; created_at: string
+          inspected_on: string | null; inspected_by: string | null; fixed_on: string | null; fixed_by: string | null
+        }
+        Insert: { id?: never; source: string; order_id?: string | null; sale_id?: number | null; variant_id?: number | null; label_ar: string; label_en: string; quantity: number; was_delivered: boolean }
+        Update: { reason?: string | null; note?: string | null }
+        Relationships: []
+      }
       product_costs: {
         Row: { product_id: number; cost_minor: number; updated_at: string }
         Insert: { product_id: number; cost_minor: number; updated_at?: string }
@@ -2358,12 +2390,19 @@ export type Database = {
       }
     }
     Functions: {
+      order_came_back: { Args: { p_order_id: string; p_reason: string; p_note?: string }; Returns: undefined }
+      inspect_returned: { Args: { p_id: number; p_good: number; p_bad: number; p_problem?: string; p_note?: string }; Returns: undefined }
+      fix_returned: { Args: { p_id: number }; Returns: undefined }
+      workshop_board: { Args: never; Returns: Json }
+      workshop_use_stock: { Args: { p_variant_id: number; p_source?: string; p_ref?: string }; Returns: number }
+      workshop_made: { Args: { p_variant_id: number; p_quantity: number; p_source?: string; p_ref?: string; p_paid_minor?: number; p_account?: Database["public"]["Enums"]["money_account"]; p_seen_needed?: number }; Returns: Json }
+      save_shop_settings: { Args: { p_made_to_order: boolean; p_days_min: number; p_days_max: number }; Returns: undefined }
       money_report: { Args: { p_from: string; p_to: string }; Returns: Json }
       money_sales_list: { Args: { p_from: string; p_to: string; p_view?: string; p_limit?: number; p_offset?: number }; Returns: Json }
       money_ledger: { Args: { p_from: string; p_to: string; p_account?: Database["public"]["Enums"]["money_account"]; p_limit?: number; p_offset?: number }; Returns: Json }
       money_lookups: { Args: never; Returns: Json }
       money_save_sale: { Args: { p_id: number; p: Json }; Returns: number }
-      money_set_sale_status: { Args: { p_id: number; p_status: string; p_date: string; p_return_fee?: number; p_refunded?: number; p_refund_account?: Database["public"]["Enums"]["money_account"]; p_restock?: boolean }; Returns: undefined }
+      money_set_sale_status: { Args: { p_id: number; p_status: string; p_date: string; p_return_fee?: number; p_refunded?: number; p_refund_account?: Database["public"]["Enums"]["money_account"]; p_reason?: string }; Returns: undefined }
       money_stock_options: { Args: never; Returns: Json }
       money_delete_sale: { Args: { p_id: number }; Returns: undefined }
       money_save_order: { Args: { p_order_id: string; p_cost: number; p_courier: number; p_return_fee?: number; p_refunded?: number; p_refund_account?: Database["public"]["Enums"]["money_account"] }; Returns: undefined }

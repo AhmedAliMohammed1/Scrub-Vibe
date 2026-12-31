@@ -86,9 +86,12 @@ function stockCells(product: AdminProduct, locale: Locale): StockCell[] {
 export function ProductRow({
   product,
   locale,
+  madeToOrder,
 }: {
   product: AdminProduct;
   locale: Locale;
+  /** An empty shelf is normal when pieces are made to order. */
+  madeToOrder?: boolean;
 }) {
   const ar = locale === "ar";
   const title =
@@ -108,7 +111,7 @@ export function ProductRow({
       ),
     0,
   );
-  const low = product.status === "archived" ? [] : onSale(product).filter((variant) => {
+  const low = madeToOrder || product.status === "archived" ? [] : onSale(product).filter((variant) => {
     const inventory = variant.inventory;
     return (
       inventory &&

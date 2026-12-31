@@ -8,6 +8,7 @@ import {
   MessageSquareText,
   Package,
   Ruler,
+  Scissors,
   ShoppingBag,
   ShieldCheck,
   TrendingUp,
@@ -38,8 +39,10 @@ export default async function AdminLayout({
   const screens = ([
     [LayoutDashboard, ar ? "الرئيسية" : "Home", "", true, []],
     [ShoppingBag, ar ? "الطلبات" : "Orders", "/orders", true, ["support", "warehouse"]],
-    [Package, ar ? "المنتجات" : "Products", "/products", true, ["product_manager"]],
+    [Scissors, ar ? "الورشة" : "Workshop", "/workshop", true, ["support", "warehouse"]],
     [Wallet, ar ? "الحسابات" : "Money", "/money", true, []],
+    // First under "More": the phone bar has room for five.
+    [Package, ar ? "المنتجات" : "Products", "/products", false, ["product_manager"]],
     [ImageIcon, ar ? "الواجهة" : "Shop page", "/banners", false, []],
     [MessageSquareText, ar ? "التقييمات" : "Reviews", "/reviews", false, ["content_editor", "product_manager"]],
     [TrendingUp, ar ? "المرتجعات والعروض" : "Returns & offers", "/commercial", false, "all"],

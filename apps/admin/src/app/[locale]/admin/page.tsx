@@ -5,24 +5,27 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   BarChart3,
-  Eye,
-  Heart,
-  Lightbulb,
-  Mail,
-  MousePointerClick,
-  ShoppingBag,
-  Sparkles,
-  Users,
-  Plus,
   CheckCircle2,
   ChevronRight,
+  Eye,
+  Heart,
   ImageIcon,
+  Lightbulb,
+  Mail,
   MessageSquareText,
+  MousePointerClick,
+  PackageSearch,
+  Plus,
   Receipt,
+  Scissors,
+  ShoppingBag,
+  Sparkles,
   TriangleAlert,
   Truck,
   Undo2,
+  Users,
 } from "lucide-react";
+import type { WorkshopBoard } from "@/features/workshop/types";
 import { notFound } from "next/navigation";
 import {
   MiniMetric,
@@ -119,6 +122,7 @@ export default async function AdminPage({
     toShip,
     returns,
     reviews,
+    workshopResult,
   ] = await Promise.all([
     supabase
       .from("products")
@@ -138,7 +142,8 @@ export default async function AdminPage({
     admin
       .from("orders")
       .select("id", { count: "exact", head: true })
-      .in("status", ["confirmed", "processing", "ready_to_ship"]),
+      .in("status", ["confirmed", "processing", "ready_to_ship"])
+      .eq("pieces_to_make", 0),
     admin
       .from("return_requests")
       .select("id", { count: "exact", head: true })
@@ -147,6 +152,7 @@ export default async function AdminPage({
       .from("product_reviews")
       .select("id", { count: "exact", head: true })
       .eq("status", "pending"),
+    supabase.rpc("workshop_board"),
   ]);
 
   if (productsResult.error) {
@@ -158,7 +164,11 @@ export default async function AdminPage({
     ? { ...emptyAnalytics, rangeDays: period }
     : (analyticsResult.data as unknown as AnalyticsSummary);
 
-  const catalogue = catalogueMetrics(products);
+  const workshop = workshopResult.data as unknown as WorkshopBoard | null;
+  const pieces = (rows: { quantity: number }[] = []) => rows.reduce((sum, row) => sum + row.quantity, 0);
+  const metrics = catalogueMetrics(products);
+  // Made to order, an empty shelf is normal and nothing is "running out".
+  const catalogue = workshop?.settings.madeToOrder ? { ...metrics, lowStockVariants: 0 } : metrics;
   const insights = marketingInsights(
     locale,
     analytics,
@@ -184,6 +194,12 @@ export default async function AdminPage({
               icon: Receipt,
             },
             {
+              count: pieces(workshop?.toMake),
+              href: "/workshop",
+              label: ar ? "قطع مطلوب تصنيعها" : "Pieces to make",
+              icon: Scissors,
+            },
+            {
               count: toShip.count ?? 0,
               href: "/orders?status=to_ship",
               label: ar ? "طلبات للتجهيز والشحن" : "Orders to pack and send",
@@ -194,6 +210,12 @@ export default async function AdminPage({
               href: "/commercial",
               label: ar ? "طلبات استرجاع مفتوحة" : "Returns waiting for you",
               icon: Undo2,
+            },
+            {
+              count: pieces(workshop?.waiting),
+              href: "/workshop?tab=check",
+              label: ar ? "قطع رجعت ومحتاجة فحص" : "Returned pieces to check",
+              icon: PackageSearch,
             },
             {
               count: reviews.count ?? 0,

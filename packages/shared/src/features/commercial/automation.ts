@@ -16,6 +16,7 @@ export async function processCommercialAutomation() {
     { data: inventoryRows, error: inventoryError },
     { data: subscriptionRows, error: subscriptionError },
     { data: openAlerts },
+    { data: shop },
   ] = await Promise.all([
     admin
       .from("inventory")
@@ -32,6 +33,7 @@ export async function processCommercialAutomation() {
       .from("inventory_alerts")
       .select("id, variant_id, last_notified_at")
       .eq("status", "open"),
+    admin.from("shop_settings").select("made_to_order").maybeSingle(),
   ]);
   if (inventoryError)
     throw new Error(`Inventory scan failed: ${inventoryError.message}`);
@@ -87,9 +89,10 @@ export async function processCommercialAutomation() {
   }
 
   const now = new Date().toISOString();
-  const lowRows = inventory.filter(
-    (row) => row.available <= row.low_stock_threshold,
-  );
+  // Made to order, an empty shelf is normal, so nobody needs warning about it.
+  const lowRows = shop?.made_to_order
+    ? []
+    : inventory.filter((row) => row.available <= row.low_stock_threshold);
   const lowIds = new Set(lowRows.map((row) => row.variant_id));
   const openByVariant = new Map(
     (openAlerts ?? []).map((alert) => [alert.variant_id, alert]),

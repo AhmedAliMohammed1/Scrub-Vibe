@@ -196,7 +196,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
         }
         footerContent={
           <>
-            {(!p.availabilityPending && (!p.inStock ||
+            {(!p.availabilityPending && !p.madeToOrder && (!p.inStock ||
               p.colors.some((colour) =>
                 Object.values(colour.stockBySize).some(
                   (quantity) => quantity <= 0,

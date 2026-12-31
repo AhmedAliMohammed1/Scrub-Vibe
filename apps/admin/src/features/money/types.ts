@@ -9,6 +9,8 @@ export type Lookups = {
   categories: Category[];
   partners: Partner[];
   balances: Record<MoneyAccount, number>;
+  /** Orders are taken without stock and made afterwards. */
+  madeToOrder?: boolean;
 };
 
 export type ProductPreset = { id: number; title: string; priceMinor: number; costMinor: number | null };
@@ -17,7 +19,7 @@ export type Report = {
   startDate: string;
   net: number;
   lines: Partial<
-    Record<"sales" | "delivery" | "goods_cost" | "courier" | "returns" | "return_fees" | "expense" | "other_income" | "adjustment", number>
+    Record<"sales" | "delivery" | "goods_cost" | "courier" | "returns" | "return_fees" | "damaged" | "expense" | "other_income" | "adjustment", number>
   >;
   expenses: { id: number; nameAr: string; nameEn: string; amount: number }[];
   cashIn: number;
@@ -48,7 +50,7 @@ export type StockOption = {
   costMinor: number | null;
 };
 
-export type SaleItem = { variantId: number | null; quantity: number; labelAr: string; labelEn: string };
+export type SaleItem = { variantId: number | null; quantity: number; labelAr: string; labelEn: string; toMake?: number };
 
 export type SaleRow = {
   source: "sale" | "order";

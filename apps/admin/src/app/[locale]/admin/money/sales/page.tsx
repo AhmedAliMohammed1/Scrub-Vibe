@@ -61,7 +61,7 @@ export default async function MoneySalesPage({
       <StartNotice locale={locale} today={lookups.today} startDate={lookups.startDate} />
 
       <Fold title={ar ? "+ سجّل بيعة من بره الموقع" : "+ Record a sale made outside the website"} hint={ar ? "إنستجرام، واتساب، بيع مباشر…" : "Instagram, WhatsApp, in person…"} open={query.add === "1"}>
-        <SaleForm locale={locale} today={lookups.today} stock={stock} />
+        <SaleForm locale={locale} today={lookups.today} stock={stock} madeToOrder={lookups.madeToOrder} />
       </Fold>
 
       <div className="flex flex-wrap gap-2">
@@ -82,7 +82,8 @@ export default async function MoneySalesPage({
         <div className="grid gap-2">
           {list.rows.map((row) => {
             const [en, arName, tone] = statusNames[row.status];
-            const picked = row.items.map((item) => `${isolate(ar ? item.labelAr : item.labelEn)} × ${item.quantity}`);
+            const picked = row.items.map((item) =>
+              `${isolate(ar ? item.labelAr : item.labelEn)} × ${item.quantity}${item.toMake && row.status === "pending" ? (ar ? ` (يتصنع ${item.toMake})` : ` (${item.toMake} to make)`) : ""}`);
             const title = row.source === "order" ? `${isolate(row.customer_name ?? "")} · ${row.order_number}` : row.customer_name || row.description ? isolate((row.customer_name || row.description)!) : picked.join("، ") || (ar ? "بيعة من غير اسم" : "Unnamed sale");
             const waiting = row.status === "pending";
             const figures: [string, number | null][] = [
@@ -150,7 +151,7 @@ export default async function MoneySalesPage({
                       <details className="rounded-xl border border-black/10 px-3">
                         <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold">{ar ? "تعديل البيانات" : "Edit the details"}</summary>
                         <div className="py-3">
-                          <SaleForm locale={locale} today={lookups.today} stock={stock} sale={row} />
+                          <SaleForm locale={locale} today={lookups.today} stock={stock} sale={row} madeToOrder={lookups.madeToOrder} />
                         </div>
                       </details>
                     </>

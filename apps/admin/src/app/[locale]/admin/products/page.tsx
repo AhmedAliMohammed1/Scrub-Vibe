@@ -34,16 +34,17 @@ export default async function AdminProductsPage({
   const { supabase } = await requireRoles(["product_manager", "admin", "super_admin"]);
   const ar = locale === "ar";
 
-  const result = await supabase
-    .from("products")
-    .select(productSelect)
-    .order("updated_at", { ascending: false });
+  const [result, shop] = await Promise.all([
+    supabase.from("products").select(productSelect).order("updated_at", { ascending: false }),
+    supabase.from("shop_settings").select("made_to_order").maybeSingle(),
+  ]);
+  const madeToOrder = shop.data?.made_to_order ?? false;
   if (result.error) throw new Error("The admin catalogue could not be loaded.");
 
   const products = result.data as unknown as AdminProduct[];
   const search = (query.q ?? "").trim().slice(0, 80).toLowerCase();
   const status = statuses.find((value) => value === query.status);
-  const lowOnly = query.status === "low";
+  const lowOnly = query.status === "low" && !madeToOrder;
   const isLow = (product: AdminProduct) => catalogueMetrics([product]).lowStockVariants > 0;
   const matches = products.filter(
     (product) =>
@@ -110,7 +111,7 @@ export default async function AdminProductsPage({
       </form>
 
       <nav aria-label={ar ? "حالة المنتج" : "Product status"} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:px-0">
-        {([undefined, ...statuses, "low"] as const)
+        {([undefined, ...statuses, ...(madeToOrder ? [] : (["low"] as const))] as const)
           .filter((value) => value !== "scheduled" || products.some((item) => item.status === "scheduled"))
           .map((value) => {
             const active = value === "low" ? lowOnly : !lowOnly && status === value;
@@ -146,7 +147,7 @@ export default async function AdminProductsPage({
             </thead>
             <tbody className="divide-y divide-black/10 max-md:block">
               {paged.items.map((product) => (
-                <ProductRow key={product.id} product={product} locale={locale} />
+                <ProductRow key={product.id} product={product} locale={locale} madeToOrder={madeToOrder} />
               ))}
             </tbody>
           </table>

@@ -190,10 +190,13 @@ export function CatalogFilterForm({
                     <input type="checkbox" name="sale" value="1" defaultChecked={filters.saleOnly} className="size-5 accent-[var(--brand-700)]" />
                     <span>{t.sale}</span>
                   </label>
-                  <label className="flex min-h-11 items-center gap-3">
-                    <input type="checkbox" name="stock" value="1" defaultChecked={filters.inStockOnly} className="size-5 accent-[var(--brand-700)]" />
-                    <span>{t.stock}</span>
-                  </label>
+                  {/* Made to order, everything can be bought, so there is nothing to narrow. */}
+                  {!products.some((product) => product.madeToOrder) && (
+                    <label className="flex min-h-11 items-center gap-3">
+                      <input type="checkbox" name="stock" value="1" defaultChecked={filters.inStockOnly} className="size-5 accent-[var(--brand-700)]" />
+                      <span>{t.stock}</span>
+                    </label>
+                  )}
                 </div>
               </fieldset>
               <fieldset className="sm:col-span-2">

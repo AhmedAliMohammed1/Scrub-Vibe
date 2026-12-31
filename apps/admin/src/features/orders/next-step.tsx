@@ -1,6 +1,11 @@
-import { Check, PackageCheck, Truck, X } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
+import { Check, PackageCheck, Scissors, Truck, Undo2, X } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
 import { updateOrderAction } from "@/features/orders/admin-actions";
+import { orderCameBackAction, orderMadeAction } from "@/features/workshop/actions";
+import { returnReasons } from "@/features/workshop/labels";
+import { OnceForm, PendingButton } from "@/features/workshop/once-form";
 
 export type NextStepOrder = {
   id: string;
@@ -11,6 +16,7 @@ export type NextStepOrder = {
   shipment_number: string | null;
   tracking_url: string | null;
   payment_proofs: { status: string }[];
+  order_items: { quantity: number; allocated?: number }[];
 };
 
 const primary =
@@ -86,6 +92,73 @@ export function NextStep({
       </form>
     );
 
+  const toMake = order.order_items.reduce((sum, item) => sum + Math.max(0, item.quantity - (item.allocated ?? item.quantity)), 0);
+  const packing = ["confirmed", "processing", "ready_to_ship"].includes(order.status);
+
+  if (packing && toMake > 0)
+    return (
+      <div className="grid gap-3 rounded-xs border border-amber-300 bg-amber-50 p-4">
+        <p className="text-base font-bold">
+          {ar ? `مستني تصنيع ${toMake} قطعة. لما تخلص دوس «تم التصنيع».` : `Waiting for ${toMake} to be made. Press "Made" when done.`}
+        </p>
+        <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+          <OnceForm action={orderMadeAction} className="grid">
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="orderId" value={order.id} />
+            <input type="hidden" name="currentFilter" value={filter} />
+            <input type="hidden" name="currentPage" value={page} />
+            <PendingButton className={primary}>
+              <Scissors size={18} aria-hidden="true" />
+              {ar ? "تم التصنيع" : "Made"}
+            </PendingButton>
+          </OnceForm>
+          <Link
+            href={`/${locale}/admin/workshop` as Route}
+            className="flex min-h-12 items-center justify-center rounded-full border border-[#073b36]/30 bg-white px-5 text-base font-bold text-[#073b36]"
+          >
+            {ar ? "افتح الورشة" : "Open the workshop"}
+          </Link>
+        </div>
+      </div>
+    );
+
+  // A parcel that was refused, or came back after delivery, in one place.
+  const cameBack = ["shipped", "out_for_delivery", "delivered"].includes(order.status) && (
+    <details className="rounded-xs border border-black/10 bg-white px-4">
+      <summary className="flex min-h-12 cursor-pointer items-center gap-2 text-sm font-bold text-[#8f3620]">
+        <Undo2 size={18} aria-hidden="true" />
+        {ar ? "الطلب رجع؟" : "Did the order come back?"}
+      </summary>
+      <OnceForm action={orderCameBackAction} className="grid gap-3 pb-4">
+        <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="orderId" value={order.id} />
+        <input type="hidden" name="currentFilter" value={filter} />
+        <input type="hidden" name="currentPage" value={page} />
+        <fieldset>
+          <legend className="text-sm font-bold">{ar ? "رجع ليه؟" : "Why did it come back?"}</legend>
+          <div className="mt-1 flex flex-wrap gap-2">
+            {Object.entries(returnReasons).map(([code, [en, arabic]]) => (
+              <label
+                key={code}
+                className="flex min-h-11 cursor-pointer items-center rounded-full border border-black/15 bg-white px-4 text-sm font-semibold has-[:checked]:border-[#073b36] has-[:checked]:bg-[#073b36] has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#0e7468]"
+              >
+                <input type="radio" name="reason" value={code} required className="sr-only" />
+                {ar ? arabic : en}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <label className="grid gap-1 text-sm font-semibold">
+          {ar ? "ملاحظة (اختياري)" : "Note (optional)"}
+          <input name="note" maxLength={500} className={field} />
+        </label>
+        <PendingButton className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-[#a6432b]/40 bg-white px-5 text-base font-bold text-[#8f3620]">
+          {ar ? "سجّل إنه رجع" : "Record it as returned"}
+        </PendingButton>
+      </OnceForm>
+    </details>
+  );
+
   if (order.status === "confirmed")
     return (
       <form action={updateOrderAction} className="grid">
@@ -118,18 +191,27 @@ export function NextStep({
 
   if (order.status === "shipped" || order.status === "out_for_delivery" || (order.status === "delivered" && cashDue))
     return (
-      <form action={updateOrderAction} className="grid">
-        {hidden({ status: "delivered", ...(cashDue && { paymentStatus: "cod_collected" }) })}
-        <button className={primary}>
-          <Check size={18} aria-hidden="true" />
-          {cashDue
-            ? ar ? "تم التسليم واستلام المبلغ" : "Delivered and cash collected"
-            : ar ? "تم التسليم" : "Mark as delivered"}
-        </button>
-      </form>
+      <div className="grid gap-2">
+        <form action={updateOrderAction} className="grid">
+          {hidden({ status: "delivered", ...(cashDue && { paymentStatus: "cod_collected" }) })}
+          <button className={primary}>
+            <Check size={18} aria-hidden="true" />
+            {cashDue
+              ? ar ? "تم التسليم واستلام المبلغ" : "Delivered and cash collected"
+              : ar ? "تم التسليم" : "Mark as delivered"}
+          </button>
+        </form>
+        {cameBack}
+      </div>
     );
 
-  if (order.status === "delivered") return note(ar ? "انتهى الطلب. لا يوجد ما تفعله." : "This order is finished. Nothing to do.");
+  if (order.status === "delivered")
+    return (
+      <div className="grid gap-2">
+        {note(ar ? "انتهى الطلب. لا يوجد ما تفعله." : "This order is finished. Nothing to do.")}
+        {cameBack}
+      </div>
+    );
   if (closed) return note(ar ? "هذا الطلب مغلق." : "This order is closed.");
   return note(ar ? "في انتظار دفع العميل. لا يوجد ما تفعله الآن." : "Waiting for the customer to pay. Nothing to do yet.");
 }

@@ -16,6 +16,9 @@ export type TrackedOrder = {
   cod_surcharge_minor: number;
   delivery_min_days: number | null;
   delivery_max_days: number | null;
+  /** Set when pieces had to be made for this order. */
+  make_days_min?: number | null;
+  make_days_max?: number | null;
   status:
     | "awaiting_payment"
     | "payment_review"
@@ -82,6 +85,8 @@ export type TrackedOrder = {
     image_url: string | null;
     unit_price_minor: number;
     quantity: number;
+    /** Pieces already set aside from the shelf or made; the rest wait to be made. Staff screens only. */
+    allocated?: number;
     line_total_minor: number;
     cod_deposit_unit_minor: number;
     cod_deposit_line_minor: number;

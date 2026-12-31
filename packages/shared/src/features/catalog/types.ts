@@ -32,7 +32,10 @@ export type Product = {
   colorName: { en: string; ar: string };
   colors: ProductColour[];
   sizes: string[];
+  /** Can be ordered: in stock, or the shop makes it to order. */
   inStock: boolean;
+  /** Set while the shop takes orders without stock; how long making one takes. */
+  madeToOrder?: { minDays: number; maxDays: number };
   badge?: "new" | "sale" | "low";
   /** True while a product has no published size/colour variants. */
   availabilityPending?: boolean;

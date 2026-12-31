@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The shop now takes orders when a colour or size is not in stock and makes them afterwards, showing the making time. A new Workshop screen lists what to make, checks returned pieces (good ones go back to stock, faults are recorded) and has the settings (new migration).
+- Fixed: an order marked returned without being delivered now releases the stock it was holding.
+
 - Fixed: after a refused save, the money forms no longer reset the chosen kind of entry, which could record the next save as a different kind.
 - Sales made outside the website can now pick colours and sizes, which come out of the shop's stock and go back when a sale is cancelled or returned (new migration).
 - The product page’s “Add set to bag” button now asks for the colour and size of every piece. It no longer picks them for the shopper, and sold-out choices cannot be selected.
