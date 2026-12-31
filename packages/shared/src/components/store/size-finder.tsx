@@ -139,7 +139,8 @@ export function SizeFinder({ locale, audience, unit, inputs, preference, result,
         )}
       </div>
 
-      {result && (
+      {/* A weight alone can leave nothing to explain. */}
+      {result && (result.checks.length > 0 || result.weightSize || result.alternative || result.pantLength || result.estimated) && (
         <section aria-label={ar ? "تفاصيل الترشيح" : "Why this size"} className="grid gap-3 rounded-xl bg-[var(--brand-surface)] p-4 text-sm">
           {result.checks.length > 0 && (
             <ul className="grid gap-2">
