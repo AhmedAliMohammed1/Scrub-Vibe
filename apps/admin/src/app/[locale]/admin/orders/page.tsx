@@ -188,9 +188,13 @@ export default async function AdminOrdersPage({
   // The WhatsApp message links the picture of the ordered colour.
   const productIds = [...new Set(orders.flatMap((order) => order.order_items.map((item) => item.product_id)).filter((id): id is number => id !== null))];
   const { data: pictureRows } = productIds.length
-    ? await admin.from("product_images").select("product_id, colour_code, storage_path").in("product_id", productIds).order("position").order("id")
+    ? await admin.from("product_images").select("id, product_id, colour_code, storage_path, products(status, published_at)").in("product_id", productIds).order("position").order("id")
     : { data: [] };
-  const pictures = (pictureRows ?? []) as ProductPicture[];
+  // The short link on the shop only opens for a product visitors can see.
+  const pictures: ProductPicture[] = (pictureRows ?? []).map(({ products: product, id, ...picture }) => ({
+    ...picture,
+    id: product?.status === "active" && product.published_at && new Date(product.published_at) <= new Date() ? id : null,
+  }));
   const proofUrls = new Map<string, string>();
   await Promise.all(
     orders.flatMap((order) =>
