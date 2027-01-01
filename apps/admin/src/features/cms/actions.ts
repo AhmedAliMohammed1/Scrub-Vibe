@@ -7,11 +7,15 @@ import {
   deleteBanner,
   deleteBannerImage,
   getBannerById,
+  listCategoryFiles,
+  removeCategoryFiles,
   toggleBannerActive,
   updateBanner,
   uploadBannerImage,
+  uploadCategoryPhoto,
   reorderBanners,
 } from "@/features/cms/admin-repository";
+import { isCategorySection, isPicture, sectionFiles } from "@/features/cms/category-photos";
 import { bannerInputSchema } from "@/features/cms/validation";
 
 type ActionResult = {
@@ -261,6 +265,45 @@ export async function saveHeroImageAction(formData: FormData): Promise<ActionRes
     return { success: true };
   } catch (error) {
     console.error("[cms/actions] saveHeroImageAction error:", error);
+    return { success: false, error: "save_failed" };
+  }
+}
+
+// ─── "Shop by category" photos ──────────────────────────────────────────────
+
+export async function saveCategoryPhotoAction(formData: FormData): Promise<ActionResult> {
+  const { supabase } = await requireRoles(["admin", "super_admin"]);
+
+  const section = formData.get("section");
+  const file = formData.get("image");
+  if (!isCategorySection(section)) return { success: false, error: "invalid_section" };
+  if (!(file instanceof File) || !file.size || !IMAGE_TYPES.includes(file.type) || file.size > 5 * 1024 * 1024 || !(await isPicture(file))) {
+    return { success: false, error: "invalid_image" };
+  }
+
+  try {
+    const old = sectionFiles(await listCategoryFiles(supabase), section);
+    await uploadCategoryPhoto(supabase, section, file);
+    // The old photo goes only once the new one is there.
+    await removeCategoryFiles(supabase, old);
+    invalidateBannerCaches();
+    return { success: true };
+  } catch (error) {
+    console.error("[cms/actions] saveCategoryPhotoAction error:", error);
+    return { success: false, error: "save_failed" };
+  }
+}
+
+export async function removeCategoryPhotoAction(section: string): Promise<ActionResult> {
+  const { supabase } = await requireRoles(["admin", "super_admin"]);
+  if (!isCategorySection(section)) return { success: false, error: "invalid_section" };
+
+  try {
+    await removeCategoryFiles(supabase, sectionFiles(await listCategoryFiles(supabase), section));
+    invalidateBannerCaches();
+    return { success: true };
+  } catch (error) {
+    console.error("[cms/actions] removeCategoryPhotoAction error:", error);
     return { success: false, error: "save_failed" };
   }
 }

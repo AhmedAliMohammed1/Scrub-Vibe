@@ -7,6 +7,7 @@ import {
   type BannerType,
   type CmsBanner,
 } from "@/features/cms/types";
+import { CATEGORY_FOLDER, type CategorySection } from "@/features/cms/category-photos";
 
 type Client = SupabaseClient<Database>;
 
@@ -163,6 +164,28 @@ export async function uploadBannerImage(
 
   if (error) throw new Error(`Failed to upload banner image: ${error.message}`);
   return path;
+}
+
+// ─── "Shop by category" photos ──────────────────────────────────────────────
+
+export async function listCategoryFiles(supabase: Client): Promise<string[]> {
+  const { data, error } = await supabase.storage.from("banners").list(CATEGORY_FOLDER, { limit: 100 });
+  if (error) throw new Error(`Failed to list category photos: ${error.message}`);
+  return data.map((file) => file.name);
+}
+
+export async function uploadCategoryPhoto(supabase: Client, section: CategorySection, file: File): Promise<void> {
+  const extension = file.type.split("/")[1].replace("jpeg", "jpg");
+  const { error } = await supabase.storage
+    .from("banners")
+    .upload(`${CATEGORY_FOLDER}/${section}-${Date.now()}.${extension}`, file, { cacheControl: "3600", upsert: false });
+  if (error) throw new Error(`Failed to upload category photo: ${error.message}`);
+}
+
+export async function removeCategoryFiles(supabase: Client, names: string[]): Promise<void> {
+  if (!names.length) return;
+  const { error } = await supabase.storage.from("banners").remove(names.map((name) => `${CATEGORY_FOLDER}/${name}`));
+  if (error) throw new Error(`Failed to remove category photos: ${error.message}`);
 }
 
 export async function deleteBannerImage(

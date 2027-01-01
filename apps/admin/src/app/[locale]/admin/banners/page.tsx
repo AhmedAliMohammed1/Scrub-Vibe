@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n";
 import { requireRoles } from "@/server/auth/roles";
 import { AdminBannersManager } from "@/features/cms/admin-banners-manager";
-import { getAllBanners } from "@/features/cms/admin-repository";
+import { getAllBanners, listCategoryFiles } from "@/features/cms/admin-repository";
+import { categoryPhotos } from "@/features/cms/category-photos";
+import { CategoryPhotosCard } from "@/features/cms/category-photos-card";
 import { HeroImageCard } from "@/features/cms/hero-image-card";
 import { QualityCard } from "@/features/cms/quality-card";
 import { getBannerStatus } from "@/features/cms/types";
@@ -23,7 +25,11 @@ export default async function AdminBannersPage({
   if (!isLocale(locale)) notFound();
   const { supabase } = await requireRoles(["admin", "super_admin"]);
 
-  const banners = await getAllBanners(supabase);
+  const [banners, categoryFiles] = await Promise.all([
+    getAllBanners(supabase),
+    // The rest of the page still works if the photo folder cannot be read.
+    listCategoryFiles(supabase).catch(() => []),
+  ]);
   const ar = locale === "ar";
   const heroes = banners.filter((banner) => banner.type === "hero").sort((a, b) => a.position - b.position);
   const hero = heroes.find((banner) => getBannerStatus(banner) === "live") ?? heroes[0] ?? null;
@@ -40,6 +46,7 @@ export default async function AdminBannersPage({
           hint={ar ? "الصورة والرسائل التي يراها العملاء أولاً." : "The picture and messages customers see first."}
         />
         <HeroImageCard locale={locale} banner={hero} />
+        <CategoryPhotosCard locale={locale} photos={categoryPhotos(categoryFiles)} />
         <QualityCard locale={locale} banner={quality} />
         <Fold
           title={ar ? "شريط الإعلان والنافذة المنبثقة وكل البانرات" : "Announcement bar, pop-up and all banners"}
