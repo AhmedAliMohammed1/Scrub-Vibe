@@ -126,6 +126,8 @@ export const checkoutOrderSchema = z
     apartment: z.string().trim().max(30),
     landmark: z.string().trim().max(200),
     customerNotes: z.string().trim().max(1000),
+    /** Paid from "Buy now": the customer's bag was not part of this order. */
+    buyNow: z.boolean().optional(),
     paymentMethod: z.enum(["cod", "vodafone_cash", "instapay", "paymob"]),
     codDepositMethod: z.union([
       z.literal(""),

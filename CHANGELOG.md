@@ -3,6 +3,7 @@
 ## Unreleased
 
 - The store and the staff app now open in Arabic when the address does not name a language. Links to English pages stay English, and the language button works as before.
+- A “Buy now” button above “Add to bag” (and “Buy the set now” on sets) opens checkout for that choice alone; the bag is left as it was.
 - The home page now lists the best-selling products first and marks the top three; the rest follow, newest first (new migration).
 - The strip under the hero and the list on product pages now also show the fabric warranty (pilling and manufacturing defects) and shipping within 3 days.
 - Redesigned the size guide: a large button on the product page, a size suggested from height and weight or body measurements, the shop's own women's, men's and lab coat charts, and the suggestion remembered on the shopper's device. The admin size page now holds garment measurements and weight ranges (new migration).

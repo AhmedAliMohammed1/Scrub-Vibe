@@ -20,6 +20,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useShop } from "@/components/store/cart-provider";
+import type { CartLine } from "@/features/cart/types";
 import type { Locale } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
 import {
@@ -60,6 +61,8 @@ type Props = {
   customerProfile?: { full_name: string | null; email: string | null } | null;
   initialDiscountCode?: string | null;
   madeToOrder?: { minDays: number; maxDays: number } | null;
+  /** Came from "Buy now": pay for that pick only and leave the bag alone. */
+  express?: boolean;
   payments: {
     paymob: boolean;
     vodafoneNumber: string | null;
@@ -128,10 +131,14 @@ export function CheckoutForm({
   customerProfile,
   initialDiscountCode,
   madeToOrder,
+  express = false,
 }: Props) {
   const ar = locale === "ar";
   const router = useRouter();
-  const { cartItems, clearCart } = useShop();
+  const { cartItems: bagItems, clearCart, buyNowLines, clearBuyNow, addBuyNowToBag } = useShop();
+  // Kept while the next page opens, so emptying what was bought does not blank this one.
+  const [placed, setPlaced] = useState<CartLine[] | null>(null);
+  const cartItems = placed ?? (express ? buyNowLines : bagItems);
 
   const defaultAddress =
     savedAddresses.find((a) => a.isDefault) ?? savedAddresses[0] ?? null;
@@ -788,6 +795,7 @@ export function CheckoutForm({
       paymentMethod,
       codDepositMethod: paymentMethod === "cod" ? codDepositMethod : "",
       discountCode: appliedDiscount?.code ?? "",
+      buyNow: express,
       items: cartItems.map((line) => ({
         variantId: line.variantId,
         quantity: line.quantity,
@@ -899,13 +907,41 @@ export function CheckoutForm({
         productIds: cartItems.map((item) => item.variantId),
       },
     });
-    clearCart();
+    setPlaced(cartItems);
+    clearBuyNow();
+    if (!express) clearCart();
     if (result.paymentUrl) window.location.assign(result.paymentUrl);
     else
       router.push(
         `/${locale}/track/${result.orderNumber}?token=${encodeURIComponent(result.trackingToken)}${accountFailed ? "&account=failed" : ""}` as Route,
       );
   }
+
+  if (express && !cartItems.length)
+    return (
+      <main className="mx-auto min-h-[65vh] max-w-2xl px-5 py-24 text-center">
+        <Package className="mx-auto" size={36} strokeWidth={1.2} aria-hidden="true" />
+        <h1 className="mt-5 text-balance font-serif text-3xl md:text-5xl">
+          {ar ? "لا توجد قطعة مختارة للشراء المباشر" : "Nothing is picked to buy now"}
+        </h1>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Link
+            href={`/${locale}/shop`}
+            className="inline-flex min-h-12 items-center rounded-xs bg-[#073b36] px-8 text-sm font-bold text-white hover:bg-[#0e7468]"
+          >
+            {ar ? "تسوق الآن" : "Shop now"}
+          </Link>
+          {bagItems.length > 0 && (
+            <Link
+              href={`/${locale}/checkout`}
+              className="inline-flex min-h-12 items-center rounded-xs border border-[#073b36] px-8 text-sm font-bold text-[#073b36] hover:bg-[#f0f5f3]"
+            >
+              {ar ? "إتمام طلب الحقيبة" : "Check out my bag"}
+            </Link>
+          )}
+        </div>
+      </main>
+    );
 
   if (!cartItems.length)
     return (
@@ -1031,6 +1067,25 @@ export function CheckoutForm({
           {ar ? "دفع آمن ومحمي" : "Secure checkout"}
         </p>
       </div>
+      {express && bagItems.length > 0 && !placed && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 rounded-xs border border-[#0e7468]/30 bg-[#f0f5f3] px-3 text-xs">
+          <p className="py-2 font-semibold text-[#073b36]">
+            {ar ? "ستدفع هذا الاختيار فقط، وحقيبتك تبقى كما هي." : "You are paying for this pick only. Your bag stays as it is."}
+          </p>
+          <Link
+            href={`/${locale}/checkout`}
+            replace
+            onClick={() => {
+              addBuyNowToBag();
+              // The amount changes, so the old receipt no longer matches it.
+              setReceipt(null);
+            }}
+            className={`${textButtonClass} inline-flex items-center`}
+          >
+            {ar ? "أضفه للحقيبة وادفع الكل" : "Add it to my bag and pay for everything"}
+          </Link>
+        </div>
+      )}
       <form
         onSubmit={placeOrder}
         className="mt-5 grid min-w-0 gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_400px]"
@@ -1704,6 +1759,7 @@ export function CheckoutForm({
           <button
             disabled={
               Boolean(busy) ||
+              placed !== null ||
               discountBusy ||
               Boolean(discountInput.trim() && !appliedDiscount) ||
               (otpEnabled && !verificationToken) ||

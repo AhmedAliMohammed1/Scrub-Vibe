@@ -10,6 +10,7 @@ import { useSavedFit } from "@/features/catalog/fit-profile";
 import { say } from "./size-guide-text";
 import { Button } from "@/components/ui/button";
 import { useShop } from "./cart-provider";
+import { BuyNowLink } from "./buy-now-link";
 import dynamic from "next/dynamic";
 import { trackProductInteraction } from "@/lib/analytics";
 import { formatMoney } from "@/lib/money";
@@ -84,7 +85,7 @@ export function AddProduct({
   if (isSizeGuideOpen && !guideUsed) setGuideUsed(true);
   const [isNotifyDialogOpen, setIsNotifyDialogOpen] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
-  const { addToCart, toggleWishlist, wishlist } = useShop();
+  const { addToCart, startBuyNow, toggleWishlist, wishlist } = useShop();
   const wished = wishlist.includes(product.id);
   const ar = locale === "ar";
   // On phones the purchase button follows the shopper once it scrolls away.
@@ -181,6 +182,9 @@ export function AddProduct({
     addToCart(product, { colourCode: selectedColour?.code, size });
     setTimeout(() => setIsAdding(false), 1200);
   };
+
+  const handleBuyNow = () =>
+    isCurrentSelectionInStock && startBuyNow([{ product, selection: { colourCode: selectedColour?.code, size } }]);
 
   return (
     <div className="mt-8 border-t border-[var(--border-subtle)] pt-6">
@@ -363,12 +367,16 @@ export function AddProduct({
       {/* Primary Action Buttons */}
       <div ref={actionsRef} className="mt-6 space-y-3">
         {product.availabilityPending ? <div role="status" className="surface-card p-5 text-sm"><p>{ar ? "تفاصيل المقاسات والمخزون لم تُنشر بعد. الشراء غير متاح حتى تأكيدها." : "Sizes and stock have not been published yet. Ordering is unavailable until they are confirmed."}</p><p className="mt-3">{ar ? "مقدم الدفع عند الاستلام" : "COD deposit"}: <strong>{formatMoney(product.codDeposit, locale)}</strong></p><a href="https://wa.me/201096733209" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 border-b border-current pb-1 text-sm font-bold mt-4">{ar ? "اسأل عن التوفر" : "Ask about availability"}</a></div> : isCurrentSelectionInStock ? (
+          <>
+          <BuyNowLink locale={locale} onBuy={handleBuyNow} className="min-h-14 w-full text-base shadow-sm">
+            {ar ? "اشتري الآن" : "Buy now"}
+          </BuyNowLink>
           <Button
             type="button"
-            disabled={!size}
+            variant="secondary"
             onClick={handleAddToCart}
-            className={`w-full text-xs shadow-sm ${
-              isAdding ? "bg-[#18794e] hover:bg-[#18794e]" : ""
+            className={`w-full border-2 border-[#073b36] ${
+              isAdding ? "border-[#18794e] bg-[#18794e] text-white hover:border-[#18794e] hover:bg-[#18794e]" : ""
             }`}
           >
             {isAdding ? (
@@ -383,6 +391,7 @@ export function AddProduct({
               </span>
             )}
           </Button>
+          </>
         ) : (
           <div className="space-y-2">
             <button
@@ -428,25 +437,34 @@ export function AddProduct({
 
       {!actionsVisible && !setInView && !product.availabilityPending && (
         <div className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-subtle)] bg-white px-4 pt-3 shadow-[var(--shadow-float)] lg:hidden">
-          <div className="mx-auto flex max-w-xl items-center gap-3">
+          <div className="mx-auto flex max-w-xl items-center gap-2">
             <p className="min-w-0 flex-1 leading-tight">
               <strong className="block text-base font-extrabold">{formatMoney(product.price, locale)}</strong>
               <span className="block truncate text-xs text-[var(--text-muted)]">
                 {selectedColour?.name[locale]} · <bdi>{size}</bdi>
               </span>
             </p>
-            <Button
-              type="button"
-              onClick={isCurrentSelectionInStock ? handleAddToCart : () => setIsNotifyDialogOpen(true)}
-              className={isAdding ? "border-[var(--status-success)] bg-[var(--status-success)]" : ""}
-            >
-              {isAdding ? <Check size={18} aria-hidden="true" /> : isCurrentSelectionInStock ? <ShoppingBag size={18} aria-hidden="true" /> : <BellRing size={18} aria-hidden="true" />}
-              {isAdding
-                ? ar ? "تمت الإضافة" : "Added"
-                : isCurrentSelectionInStock
-                  ? ar ? "أضف للحقيبة" : "Add to bag"
-                  : ar ? "نبهني" : "Notify me"}
-            </Button>
+            {isCurrentSelectionInStock ? (
+              <>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={handleAddToCart}
+                  aria-label={isAdding ? (ar ? "تمت الإضافة" : "Added") : ar ? "أضف للحقيبة" : "Add to bag"}
+                  className={`size-12 shrink-0 border-2 border-[#073b36] px-0 ${isAdding ? "border-[var(--status-success)] bg-[var(--status-success)] text-white hover:bg-[var(--status-success)]" : ""}`}
+                >
+                  {isAdding ? <Check size={20} aria-hidden="true" /> : <ShoppingBag size={20} aria-hidden="true" />}
+                </Button>
+                <BuyNowLink locale={locale} onBuy={handleBuyNow} className="shrink-0 px-5">
+                  {ar ? "اشتري الآن" : "Buy now"}
+                </BuyNowLink>
+              </>
+            ) : (
+              <Button type="button" onClick={() => setIsNotifyDialogOpen(true)}>
+                <BellRing size={18} aria-hidden="true" />
+                {ar ? "نبهني" : "Notify me"}
+              </Button>
+            )}
           </div>
         </div>
       )}
