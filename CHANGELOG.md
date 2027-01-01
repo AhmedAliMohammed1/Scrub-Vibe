@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- On product pages, the size suggested from the shopper’s measurements is now selected for them. A size they tap afterwards, or one named in the link, is kept.
 - The store and the staff app now open in Arabic when the address does not name a language. Links to English pages stay English, and the language button works as before.
 - A “Buy now” button above “Add to bag” (and “Buy the set now” on sets) opens checkout for that choice alone; the bag is left as it was.
 - The home page now lists the best-selling products first and marks the top three; the rest follow, newest first (new migration).
