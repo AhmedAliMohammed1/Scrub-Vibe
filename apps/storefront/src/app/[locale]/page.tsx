@@ -19,6 +19,8 @@ import { getActiveBanners } from "@/features/cms/repository";
 import { getBannerImageUrl, type CmsBanner } from "@/features/cms/types";
 import { CATEGORY_FOLDER, categoryPhotos } from "@/features/cms/category-photos";
 import { orderByBestSellers } from "@/features/catalog/best-sellers";
+import { getWallReviews } from "@/features/review-wall/repository";
+import { ReviewWall } from "@/features/review-wall/review-wall";
 import { catalog } from "@/lib/catalog";
 import { copy, isLocale } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
@@ -50,11 +52,12 @@ export default async function HomePage({
   const t = copy[locale];
   const ar = locale === "ar";
 
-  const [products, banners, salesRanks, sectionPhotos] = await Promise.all([
+  const [products, banners, salesRanks, sectionPhotos, wallReviews] = await Promise.all([
     catalog.featured(),
     loadCmsBanners(),
     catalog.salesRanks(),
     loadCategoryPhotos(),
+    loadWallReviews(),
   ]);
   // The grid leads with what sells; the first three of those wear the badge.
   const shelf = orderByBestSellers(products, salesRanks).slice(0, 8);
@@ -235,6 +238,8 @@ export default async function HomePage({
 
       <PromoSection banners={promoBanners} locale={locale} />
 
+      <ReviewWall reviews={wallReviews} locale={locale} />
+
       <Newsletter locale={locale} />
     </main>
   );
@@ -248,6 +253,15 @@ async function loadCategoryPhotos() {
     return categoryPhotos((data ?? []).map((file) => file.name));
   } catch {
     return {};
+  }
+}
+
+async function loadWallReviews() {
+  if (!hasSupabaseEnvironment()) return [];
+  try {
+    return await getWallReviews(createPublicClient());
+  } catch {
+    return [];
   }
 }
 

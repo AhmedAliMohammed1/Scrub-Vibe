@@ -1,4 +1,4 @@
-import { PageHeader } from "@/components/admin/ui";
+import { Fold, PageHeader } from "@/components/admin/ui";
 import { storefrontUrl } from "@/lib/application-urls";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
@@ -10,6 +10,7 @@ import {
 import { notFound } from "next/navigation";
 import { PaginationNav } from "@/components/ui/pagination-nav";
 import { ReviewModerationForm } from "@/features/reviews/review-moderation-form";
+import { StoreReviewsCard } from "@/features/reviews/store-reviews-card";
 import { ReviewStars } from "@/features/reviews/review-stars";
 import type { ProductReview, ReviewStatus } from "@/features/reviews/types";
 import { isLocale } from "@/lib/i18n";
@@ -96,6 +97,9 @@ export default async function AdminReviewsPage({
     throw new Error("Review moderation data could not be loaded.");
   }
 
+  // Kept apart from the queries above: customer reviews still load if this one fails.
+  const storeReviews = await supabase.from("store_reviews").select("*").order("created_at", { ascending: false }).limit(50);
+
   const pagination = getPagination(
     countResult.count ?? 0,
     parsePage(query.page),
@@ -143,6 +147,18 @@ export default async function AdminReviewsPage({
             : `${Number(summary?.pending_count ?? 0)} waiting for you · ${Number(summary?.approved_count ?? 0)} published · ${Number(summary?.average_rating ?? 0).toFixed(1)} out of 5`
         }
       />
+
+      <Fold
+        title={ar ? "آراء تنشرها بنفسك على الصفحة الرئيسية" : "Reviews you post on the home page"}
+        hint={ar ? "كلام أو صورة أو فيديو. التقييمات المنشورة من العملاء بتظهر معاها لوحدها." : "Words, a photo or a video. Published customer reviews join them by themselves."}
+        className="mt-6"
+      >
+        {storeReviews.error ? (
+          <p className="text-sm">{ar ? "الجزء ده محتاج تحديث قاعدة البيانات." : "This needs the database update."}</p>
+        ) : (
+          <StoreReviewsCard locale={locale} reviews={storeReviews.data} />
+        )}
+      </Fold>
 
       <form
         method="get"
