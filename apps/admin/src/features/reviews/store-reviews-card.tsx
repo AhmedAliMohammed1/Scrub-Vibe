@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import Image from "next/image";
 import { Eye, EyeOff, Trash2, Video } from "lucide-react";
+import { isPicture, isVideo } from "@/features/cms/file-kind";
 import { prepareImage } from "@/features/cms/prepare-image";
 import { createReviewUploadAction, deleteStoreReviewAction, saveStoreReviewAction, showStoreReviewAction } from "@/features/reviews/store-review-actions";
 import { REVIEW_BUCKET, REVIEW_FILE_TYPES, REVIEW_IMAGE_BYTES, REVIEW_VIDEO_BYTES, reviewMediaUrl, type StoreReview } from "@/features/review-wall/types";
@@ -42,9 +43,11 @@ export function StoreReviewsCard({ locale, reviews }: { locale: Locale; reviews:
     startTransition(async () => {
       try {
         const photo = image?.size ? await prepareImage(image) : null;
-        if (photo && (!(photo.type in REVIEW_FILE_TYPES) || photo.size > REVIEW_IMAGE_BYTES)) {
+        if (photo && (!(photo.type in REVIEW_FILE_TYPES) || photo.size > REVIEW_IMAGE_BYTES || !(await isPicture(photo)))) {
           return fail(ar ? "اختار صورة JPG أو PNG أو WebP أقل من ٥ ميجابايت." : "Choose a JPG, PNG or WebP photo under 5 MB.");
         }
+        // Both files are checked before either is uploaded.
+        if (video?.size && !(await isVideo(video))) return fail(ar ? "الملف ده مش فيديو. اختار فيديو تاني." : "That file is not a video. Choose another.");
         const result = await saveStoreReviewAction({
           name: String(data.get("name") ?? ""),
           text,
@@ -72,8 +75,9 @@ export function StoreReviewsCard({ locale, reviews }: { locale: Locale; reviews:
   const input = "mt-1 w-full rounded-xl border border-[var(--border-control)] bg-white px-3 text-sm font-normal";
   const small = "inline-flex min-h-11 items-center gap-2 px-2 text-sm font-bold underline underline-offset-4 disabled:opacity-50";
 
+  // One column that cannot grow past the page, whatever a review contains.
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-1 gap-5">
       <form onSubmit={publish} className="grid gap-3">
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-sm font-semibold">
@@ -97,11 +101,11 @@ export function StoreReviewsCard({ locale, reviews }: { locale: Locale; reviews:
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-sm font-semibold">
             {ar ? "صورة (لحد ٥ ميجا)" : "Photo (up to 5 MB)"}
-            <input type="file" name="image" accept={IMAGE_ACCEPT} className={`${input} py-2`} />
+            <input type="file" name="image" accept={IMAGE_ACCEPT} className={`${input} min-h-11 py-2`} />
           </label>
           <label className="text-sm font-semibold">
             {ar ? "فيديو (لحد ٥٠ ميجا)" : "Video (up to 50 MB)"}
-            <input type="file" name="video" accept={VIDEO_ACCEPT} className={`${input} py-2`} />
+            <input type="file" name="video" accept={VIDEO_ACCEPT} className={`${input} min-h-11 py-2`} />
           </label>
         </div>
         <p className="text-sm text-[var(--text-muted)]">
@@ -118,12 +122,12 @@ export function StoreReviewsCard({ locale, reviews }: { locale: Locale; reviews:
       </form>
 
       {reviews.length > 0 && (
-        <ul className="grid gap-2">
+        <ul className="grid grid-cols-1 gap-2">
           {reviews.map((review) => {
             const image = reviewMediaUrl(review.image_path);
             const who = review.reviewer_name || (ar ? "من غير اسم" : "No name");
             return (
-              <li key={review.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border-subtle)] p-2">
+              <li key={review.id} className="flex min-w-0 flex-wrap items-center gap-3 rounded-2xl border border-[var(--border-subtle)] p-2">
                 <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-neutral-100">
                   {image ? <Image src={image} alt="" fill sizes="56px" className="object-cover" /> : review.video_path ? <Video size={20} aria-label={ar ? "فيديو" : "Video"} /> : null}
                 </span>

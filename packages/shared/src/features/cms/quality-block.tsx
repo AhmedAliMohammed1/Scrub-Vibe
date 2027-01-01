@@ -36,7 +36,6 @@ export function QualityBlock({
   textColor: string;
   imageLast?: boolean;
 }) {
-  const { paragraphs, points } = splitBody(body);
   const first = localizeBannerUrl(primary.url ?? null, locale);
   const second = localizeBannerUrl(secondary.url ?? null, locale);
 
@@ -50,20 +49,23 @@ export function QualityBlock({
           <div className="min-w-0 max-w-xl">
             {eyebrow && <p className="eyebrow opacity-80">{eyebrow}</p>}
             <h2 className="mt-2 text-balance break-words font-serif text-3xl leading-tight md:text-4xl xl:text-5xl">{title}</h2>
-            {paragraphs.map((text, index) => (
-              <p key={index} className="mt-4 break-words text-base leading-relaxed opacity-90">
-                {text}
-              </p>
-            ))}
-            {points.length > 0 && (
-              <ul className="mt-6 grid gap-3">
-                {points.map((text, index) => (
-                  <li key={index} className="flex items-start gap-3 text-base font-semibold">
-                    <BadgeCheck size={22} strokeWidth={1.7} className="mt-0.5 shrink-0 opacity-80" aria-hidden="true" />
-                    <span className="min-w-0 break-words">{text}</span>
-                  </li>
-                ))}
-              </ul>
+            {splitBody(body).map((block, index) =>
+              block.ticked ? (
+                <ul key={index} className="mt-6 grid gap-3">
+                  {block.lines.map((text, line) => (
+                    <li key={line} className="flex items-start gap-3 text-base font-semibold">
+                      <BadgeCheck size={22} strokeWidth={1.7} className="mt-0.5 shrink-0 opacity-80" aria-hidden="true" />
+                      <span className="min-w-0 break-words">{text}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                block.lines.map((text, line) => (
+                  <p key={`${index}-${line}`} className="mt-4 break-words text-base leading-relaxed opacity-90">
+                    {text}
+                  </p>
+                ))
+              ),
             )}
             <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2">
               {primary.text && first && (

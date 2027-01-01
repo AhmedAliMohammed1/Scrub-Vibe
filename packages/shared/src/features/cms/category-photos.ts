@@ -9,17 +9,6 @@ export function isCategorySection(value: unknown): value is CategorySection {
   return CATEGORY_SECTIONS.includes(value as CategorySection);
 }
 
-/** Reads the first bytes, so that a text file renamed as a photo is not published. */
-export async function isPicture(file: Blob) {
-  const head = String.fromCharCode(...new Uint8Array(await file.slice(0, 12).arrayBuffer()));
-  return (
-    head.startsWith("\xFF\xD8\xFF") ||
-    head.startsWith("\x89PNG\r\n\x1A\n") ||
-    (head.startsWith("RIFF") && head.slice(8) === "WEBP") ||
-    /^ftypavi[fs]$/.test(head.slice(4))
-  );
-}
-
 /** The part of a photo its box shows, as CSS `object-position` percentages: across, then down. */
 export type PhotoPosition = { x: number; y: number };
 export type CategoryPhoto = PhotoPosition & { path: string };

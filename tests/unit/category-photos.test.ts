@@ -1,7 +1,8 @@
 // @vitest-environment node
 // The upload is read on the server, and the browser stand-in cannot read file bytes.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { categoryPhotos, isPicture } from "@/features/cms/category-photos";
+import { categoryPhotos } from "@/features/cms/category-photos";
+import { isPicture, isVideo } from "@/features/cms/file-kind";
 import { publicFetchOptions } from "@/lib/supabase/public-fetch";
 
 const storage = vi.hoisted(() => ({
@@ -101,6 +102,12 @@ describe("shop by category photos", () => {
     const heads = [[0xff, 0xd8, 0xff, 0xe0], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]].map((bytes) => new Uint8Array(bytes));
     for (const content of [...heads, WEBP, "\0\0\0 ftypavif\0\0\0\0"])
       expect(await isPicture(new Blob([content]))).toBe(true);
+  });
+
+  it("tells a video from a renamed text file", async () => {
+    for (const content of [new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]), "\0\0\0 ftypisom", "\0\0\0\bwide"])
+      expect(await isVideo(new Blob([content]))).toBe(true);
+    for (const content of ["just some words, not a video", ""]) expect(await isVideo(new Blob([content]))).toBe(false);
   });
 
   it("goes back to the product picture by removing the section's photos", async () => {

@@ -16,7 +16,8 @@ import {
   uploadCategoryPhoto,
   reorderBanners,
 } from "@/features/cms/admin-repository";
-import { isCategorySection, isPicture, photoFileName, sectionFiles } from "@/features/cms/category-photos";
+import { isCategorySection, photoFileName, sectionFiles } from "@/features/cms/category-photos";
+import { isPicture } from "@/features/cms/file-kind";
 import { bannerInputSchema } from "@/features/cms/validation";
 
 type ActionResult = {

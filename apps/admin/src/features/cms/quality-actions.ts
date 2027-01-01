@@ -3,6 +3,7 @@
 import { revalidatePath } from "@/lib/revalidate-storefront";
 import { requireRoles } from "@/server/auth/roles";
 import { createBanner, deleteBannerImage, getBannerById, updateBanner, uploadBannerImage } from "@/features/cms/admin-repository";
+import { isPicture } from "@/features/cms/file-kind";
 import { QUALITY_DEFAULTS } from "@/features/cms/quality";
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"];
@@ -26,7 +27,7 @@ export async function saveQualityBlockAction(formData: FormData): Promise<{ succ
 
   const file = formData.get("image");
   const image = file instanceof File && file.size > 0 ? file : null;
-  if (image && (!IMAGE_TYPES.includes(image.type) || image.size > 5 * 1024 * 1024)) {
+  if (image && (!IMAGE_TYPES.includes(image.type) || image.size > 5 * 1024 * 1024 || !(await isPicture(image)))) {
     return { success: false, error: "invalid_image" };
   }
   const bannerId = Number(formData.get("bannerId") ?? 0);
