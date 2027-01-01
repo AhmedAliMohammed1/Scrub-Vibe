@@ -3,6 +3,7 @@ import { PrintInvoiceButton } from "@/features/commercial/print-invoice-button";
 import { isLocale } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
 import { sleeveName } from "@/features/catalog/sleeves";
+import { payFullLabel, splitDiscount } from "@/features/promotions/pay-full";
 import { requireUser } from "@/server/auth/roles";
 import { paymentWords } from "@/features/orders/status-words";
 
@@ -19,7 +20,7 @@ export default async function InvoicePage({
   const { data: order } = await supabase
     .from("orders")
     .select(
-      "order_number, created_at, customer_name, email, phone, street_address, building, floor, apartment, city, governorate, shipping_city_name_en, shipping_city_name_ar, shipping_governorate_name_en, shipping_governorate_name_ar, payment_method, payment_status, subtotal_minor, discount_minor, shipping_minor, cod_surcharge_minor, total_minor, currency, order_items(sku, title_en, title_ar, colour_en, colour_ar, size, sleeve, unit_price_minor, quantity, line_total_minor)",
+      "order_number, created_at, customer_name, email, phone, street_address, building, floor, apartment, city, governorate, shipping_city_name_en, shipping_city_name_ar, shipping_governorate_name_en, shipping_governorate_name_ar, payment_method, payment_status, subtotal_minor, discount_minor, pay_full_discount_minor, shipping_minor, cod_surcharge_minor, total_minor, currency, order_items(sku, title_en, title_ar, colour_en, colour_ar, size, sleeve, unit_price_minor, quantity, line_total_minor)",
     )
     .eq("order_number", orderNumber)
     .eq("user_id", userId)
@@ -121,10 +122,16 @@ export default async function InvoicePage({
           <dt>{ar ? "المجموع الفرعي" : "Subtotal"}</dt>
           <dd>{formatMoney(order.subtotal_minor, locale)}</dd>
         </div>
-        {order.discount_minor > 0 && (
+        {splitDiscount(order).codeMinor > 0 && (
           <div className="flex justify-between text-[#18794e]">
             <dt>{ar ? "الخصم" : "Discount"}</dt>
-            <dd>-{formatMoney(order.discount_minor, locale)}</dd>
+            <dd>-{formatMoney(splitDiscount(order).codeMinor, locale)}</dd>
+          </div>
+        )}
+        {splitDiscount(order).payFullMinor > 0 && (
+          <div className="flex justify-between text-[#18794e]">
+            <dt>{payFullLabel[locale]}</dt>
+            <dd>-{formatMoney(splitDiscount(order).payFullMinor, locale)}</dd>
           </div>
         )}
         <div className="flex justify-between">

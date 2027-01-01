@@ -21,6 +21,7 @@ import { useEffect, useState } from "react";
 import type { Locale } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
 import { sleeveName } from "@/features/catalog/sleeves";
+import { payFullLabel, splitDiscount } from "@/features/promotions/pay-full";
 import { createClient } from "@/lib/supabase/client";
 import type { TrackedOrder } from "./types";
 import { OrderAccountPrompt } from "./order-account-prompt";
@@ -858,14 +859,20 @@ export function OrderTracker({
                   {formatMoney(order.subtotal_minor, locale)}
                 </dd>
               </div>
-              {order.discount_minor > 0 && (
+              {splitDiscount(order).codeMinor > 0 && (
                 <div className="flex justify-between text-xs font-bold text-[#0e7468]">
                   <dt>
                     {ar
                       ? `خصم ${order.discount_code ?? ""}`
                       : `${order.discount_code ?? "Discount"}`}
                   </dt>
-                  <dd>−{formatMoney(order.discount_minor, locale)}</dd>
+                  <dd>−{formatMoney(splitDiscount(order).codeMinor, locale)}</dd>
+                </div>
+              )}
+              {splitDiscount(order).payFullMinor > 0 && (
+                <div className="flex justify-between text-xs font-bold text-[#0e7468]">
+                  <dt>{payFullLabel[locale]}</dt>
+                  <dd>−{formatMoney(splitDiscount(order).payFullMinor, locale)}</dd>
                 </div>
               )}
               <div className="flex justify-between text-xs text-[var(--text-muted)]">

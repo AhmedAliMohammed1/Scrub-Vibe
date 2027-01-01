@@ -2,6 +2,7 @@ import { sleeveName } from "@/features/catalog/sleeves";
 import { toLocalPhone } from "@/features/checkout/validation";
 import { orderLabel } from "@/features/orders/labels";
 import type { TrackedOrder } from "@/features/orders/types";
+import { payFullLabel, splitDiscount } from "@/features/promotions/pay-full";
 import { formatMoney } from "@/lib/money";
 
 /** An order as the staff list loads it: its items also say which product and colour they are. */
@@ -127,7 +128,8 @@ export function orderMessage(order: WhatsappOrder, pictures: ProductPicture[] = 
       "*الحساب*",
       `سعر المنتجات: ${money(order.subtotal_minor)}`,
       `الشحن: ${order.shipping_minor > 0 ? money(order.shipping_minor) : "مجاني"}`,
-      order.discount_minor > 0 && `الخصم${order.discount_code ? ` (${order.discount_code})` : ""}: ${money(order.discount_minor)}`,
+      splitDiscount(order).codeMinor > 0 && `الخصم${order.discount_code ? ` (${order.discount_code})` : ""}: ${money(splitDiscount(order).codeMinor)}`,
+      splitDiscount(order).payFullMinor > 0 && `${payFullLabel.ar}: ${money(splitDiscount(order).payFullMinor)}`,
       `*الإجمالي: ${money(order.total_minor)}*`,
       ...paymentLines(order),
     ],

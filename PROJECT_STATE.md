@@ -34,6 +34,7 @@
 - Storefront CMS for announcements, hero carousels and promotional sections with Supabase Storage media.
 - Product bundles, cross-sell/complete-the-look recommendations, low-stock alerts, back-in-stock subscriptions and notification automation.
 - First-party commerce analytics, admin dashboards, CSV exports, Google Merchant feed, optional GA4/Meta scripts and Meta Conversions API integration.
+- Pay-in-full discount: admins set a percentage of the products, switch it on or off and give it optional Cairo start and end times (`/admin/discounts`). Checkout offers it to full online payments instead of a cash-on-delivery deposit, and `create_promotional_order` has the final say. It adds to a discount code, and `orders.pay_full_discount_minor` records its share of `discount_minor`.
 - Three-stage abandoned-cart recovery with signed unsubscribe, recovery discounts, conversion attribution and Vercel Cron scheduling.
 - Pagination for long customer and admin collections, responsive admin tools and role-aware navigation.
 - Task-first admin: a home list of what is waiting, a short menu with a phone bottom bar, one next-step button per order, one-save stock counts per product, and less-used settings folded away.

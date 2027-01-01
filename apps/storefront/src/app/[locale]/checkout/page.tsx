@@ -5,6 +5,7 @@ import { hasPaymobConfiguration } from "@/features/checkout/paymob";
 import { getShippingLocations } from "@/features/shipping/repository";
 import { getCustomerAddresses } from "@/features/addresses/repository";
 import { isLocale } from "@/lib/i18n";
+import { PAY_FULL_COLUMNS, payFullOffer, payFullSettings } from "@/features/promotions/pay-full";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabaseEnvironment } from "@/lib/supabase/config";
 import Link from "next/link";
@@ -48,7 +49,7 @@ export default async function CheckoutPage({
       : Promise.resolve({ data: null }),
     supabase
       .from("shop_settings")
-      .select("made_to_order, make_days_min, make_days_max")
+      .select(`made_to_order, make_days_min, make_days_max, ${PAY_FULL_COLUMNS}`)
       .maybeSingle(),
   ]);
   const { data: products, error: productsError } = productsResult;
@@ -70,6 +71,7 @@ export default async function CheckoutPage({
       isAuthenticated={Boolean(userId)}
       customerProfile={profileResult.data ?? null}
       initialDiscountCode={initialDiscountCode}
+      payFull={shopResult.data ? payFullOffer(payFullSettings(shopResult.data)) : null}
       payments={{
         paymob: hasPaymobConfiguration(),
         vodafoneNumber: process.env.NEXT_PUBLIC_VODAFONE_CASH_NUMBER ?? null,

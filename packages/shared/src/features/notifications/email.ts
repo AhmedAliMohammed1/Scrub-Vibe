@@ -1,4 +1,5 @@
 import { sleeveName } from "../catalog/sleeves";
+import { payFullLabel, splitDiscount } from "../promotions/pay-full";
 import { Resend } from "resend";
 import {
   returnRefundMethodLabel,
@@ -293,6 +294,7 @@ export type OrderEmailData = {
   subtotal_minor: number;
   discount_minor?: number;
   discount_code?: string | null;
+  pay_full_discount_minor?: number;
   payment_method: string;
   courier?: string | null;
   shipment_number?: string | null;
@@ -336,6 +338,9 @@ export function renderOrderPlaced(
   const shippingLabel = isAr ? "الشحن" : "Shipping";
   const discountLabel = isAr ? "الخصم" : "Discount";
   const totalLabel = isAr ? "الإجمالي" : "Order total";
+  const { codeMinor, payFullMinor } = splitDiscount(order);
+  const discountRow = (label: string, minor: number) =>
+    minor ? `<tr><td style="padding:4px 0;color:#0e7468;">${label}</td><td style="padding:4px 0;color:#0e7468;text-align:${isAr ? "left" : "right"};">−${formatPriceMajor(minor)}</td></tr>` : "";
 
   const content = `
     <p style="font-size:15px;color:#333;margin:0 0 8px;">${greeting}</p>
@@ -351,7 +356,8 @@ export function renderOrderPlaced(
     ${itemsTable(order.items, locale)}
 
     <table width="100%" cellpadding="0" cellspacing="0" style="font-size:12px;color:#555;margin:8px 0 24px;">
-      ${order.discount_minor ? `<tr><td style="padding:4px 0;color:#0e7468;">${discountLabel}${order.discount_code ? ` (${order.discount_code})` : ""}</td><td style="padding:4px 0;color:#0e7468;text-align:${isAr ? "left" : "right"};">−${formatPriceMajor(order.discount_minor)}</td></tr>` : ""}
+      ${discountRow(`${discountLabel}${order.discount_code ? ` (${order.discount_code})` : ""}`, codeMinor)}
+      ${discountRow(payFullLabel[locale], payFullMinor)}
       <tr>
         <td style="padding:4px 0;">${shippingLabel}</td>
         <td style="padding:4px 0;text-align:${isAr ? "left" : "right"};">${formatPriceMajor(order.shipping_minor)}</td>

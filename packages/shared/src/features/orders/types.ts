@@ -49,6 +49,8 @@ export type TrackedOrder = {
   shipping_minor: number;
   discount_minor: number;
   discount_code: string | null;
+  /** The part of discount_minor given for paying the whole order up front. */
+  pay_full_discount_minor?: number;
   discount_campaign_name_en: string | null;
   discount_campaign_name_ar: string | null;
   total_minor: number;

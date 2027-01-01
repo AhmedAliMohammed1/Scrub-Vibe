@@ -152,6 +152,7 @@ export async function POST(request: Request) {
     payment_method: checkout.paymentMethod,
     cod_deposit_method: checkout.codDepositMethod,
     discount_code: checkout.discountCode,
+    pay_full_discount_minor: checkout.payFullDiscountMinor,
     items: checkout.items.map((item) => ({
       variant_id: item.variantId,
       quantity: item.quantity,
@@ -184,7 +185,9 @@ export async function POST(request: Request) {
       .join(" ");
     const code = databaseMessage.includes("INSUFFICIENT_STOCK")
       ? "insufficient_stock"
-      : databaseMessage.includes("VARIANT_UNAVAILABLE")
+      : databaseMessage.includes("PAY_FULL_OFFER_CHANGED")
+        ? "pay_full_changed"
+        : databaseMessage.includes("VARIANT_UNAVAILABLE")
         ? "item_unavailable"
         : databaseMessage.includes("COD_DEPOSIT_NOT_CONFIGURED")
           ? "cod_deposit_not_configured"
@@ -243,6 +246,7 @@ export async function POST(request: Request) {
     shipping_minor: number;
     discount_minor: number;
     discount_code?: string;
+    pay_full_discount_minor?: number;
     total_minor: number;
   };
 
@@ -296,6 +300,7 @@ export async function POST(request: Request) {
     shipping_minor: order.shipping_minor,
     discount_minor: order.discount_minor,
     discount_code: order.discount_code ?? null,
+    pay_full_discount_minor: order.pay_full_discount_minor ?? 0,
     total_minor: order.total_minor,
     payment_method: checkout.paymentMethod,
     items: (savedItems ?? []).map((item) => ({

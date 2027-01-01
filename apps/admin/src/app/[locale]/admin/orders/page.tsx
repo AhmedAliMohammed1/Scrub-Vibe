@@ -27,6 +27,7 @@ import { Fold, PageHeader } from "@/components/admin/ui";
 import { orderLabel } from "@/features/orders/labels";
 import { toLocalPhone } from "@/features/checkout/validation";
 import { NextStep } from "@/features/orders/next-step";
+import { payFullLabel, splitDiscount } from "@/features/promotions/pay-full";
 import { canStillChange, orderWhatsappUrl, type ProductPicture, type WhatsappOrder } from "@/features/orders/whatsapp";
 import { getPagination, parsePage } from "@/lib/pagination";
 
@@ -353,7 +354,8 @@ export default async function AdminOrdersPage({
                 <p className="mb-4 text-sm text-neutral-600">
                   {[
                     order.shipping_zone_name_en && `${ar ? order.shipping_zone_name_ar : order.shipping_zone_name_en} · ${formatMoney(order.shipping_minor, locale)} · ${order.delivery_min_days}–${order.delivery_max_days} ${ar ? "أيام" : "days"}`,
-                    order.discount_minor > 0 && `${ar ? "كود الخصم" : "Discount code"} ${order.discount_code} (−${formatMoney(order.discount_minor, locale)})`,
+                    splitDiscount(order).codeMinor > 0 && `${ar ? "كود الخصم" : "Discount code"} ${order.discount_code} (−${formatMoney(splitDiscount(order).codeMinor, locale)})`,
+                    splitDiscount(order).payFullMinor > 0 && `${payFullLabel[locale]} (−${formatMoney(splitDiscount(order).payFullMinor, locale)})`,
                     order.order_items.map((item) => item.sku).join(", "),
                   ].filter(Boolean).join(" · ")}
                 </p>

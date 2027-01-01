@@ -948,6 +948,7 @@ export type Database = {
           discount_code: string | null
           discount_code_id: number | null
           discount_minor: number
+          pay_full_discount_minor: number
           email: string | null
           floor: string | null
           governorate: string
@@ -1761,7 +1762,7 @@ export type Database = {
         ]
       }
       shop_settings: {
-        Row: { id: boolean; made_to_order: boolean; make_days_min: number; make_days_max: number; updated_at: string }
+        Row: { id: boolean; made_to_order: boolean; make_days_min: number; make_days_max: number; updated_at: string; pay_full_enabled: boolean; pay_full_percent_bp: number; pay_full_starts_at: string | null; pay_full_ends_at: string | null }
         Insert: { id?: boolean; made_to_order?: boolean; make_days_min?: number; make_days_max?: number; updated_at?: string }
         Update: { id?: boolean; made_to_order?: boolean; make_days_min?: number; make_days_max?: number; updated_at?: string }
         Relationships: []
@@ -2482,6 +2483,7 @@ export type Database = {
       workshop_price_unpriced: { Args: never; Returns: number }
       workshop_pay: { Args: { p_worker: number; p_amount: number; p_account: Database["public"]["Enums"]["money_account"]; p_date: string; p_note?: string; p_key?: string }; Returns: undefined }
       save_shop_settings: { Args: { p_made_to_order: boolean; p_days_min: number; p_days_max: number }; Returns: undefined }
+      save_pay_full_discount: { Args: { p_enabled: boolean; p_percent_bp: number; p_starts_local?: string; p_ends_local?: string }; Returns: undefined }
       money_report: { Args: { p_from: string; p_to: string }; Returns: Json }
       money_sales_list: { Args: { p_from: string; p_to: string; p_view?: string; p_limit?: number; p_offset?: number }; Returns: Json }
       money_ledger: { Args: { p_from: string; p_to: string; p_account?: Database["public"]["Enums"]["money_account"]; p_limit?: number; p_offset?: number }; Returns: Json }

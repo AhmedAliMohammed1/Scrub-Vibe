@@ -30,7 +30,7 @@ export async function GET(
       status, payment_status, payment_method, subtotal_minor,
       cod_deposit_minor, cod_balance_due_minor, cod_deposit_method,
       shipping_base_minor, shipping_discount_minor, cod_surcharge_minor,
-      shipping_minor, discount_minor, total_minor, currency, shipment_number,
+      shipping_minor, discount_minor, pay_full_discount_minor, total_minor, currency, shipment_number,
       discount_code, discount_campaign_name_en, discount_campaign_name_ar,
       courier, tracking_url, created_at, paid_at, shipped_at, delivered_at,
       order_items(id, sku, title_en, title_ar, colour_en, colour_ar, size, sleeve, image_url, unit_price_minor, quantity, line_total_minor, cod_deposit_unit_minor, cod_deposit_line_minor),
