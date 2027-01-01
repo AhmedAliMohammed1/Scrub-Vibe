@@ -10,7 +10,8 @@ export type WhatsappOrder = Omit<TrackedOrder, "order_items"> & {
   order_items: (TrackedOrder["order_items"][number] & { product_id: number | null; colour_code: string | null })[];
 };
 
-export type ProductPicture = { product_id: number; colour_code: string | null; storage_path: string };
+/** `id` is given for a picture the shop shows, so it has a short address there (`/p/<id>`). */
+export type ProductPicture = { product_id: number; colour_code: string | null; storage_path: string; id?: number | null };
 
 /** The statuses where the customer can still change something. */
 const BEFORE_SENDING: TrackedOrder["status"][] = ["awaiting_payment", "payment_review", "confirmed", "processing", "ready_to_ship"];
@@ -35,13 +36,16 @@ function pictureOf(item: WhatsappOrder["order_items"][number], pictures: Product
       return null; // A path on the shop with no shop address to put before it.
     }
   };
+  // The short address on the shop where there is one, else the picture's own.
+  const link = (picture: ProductPicture | undefined) =>
+    picture && (picture.id && siteUrl ? full(`/p/${picture.id}`) : full(picture.storage_path));
   const ofProduct = pictures.filter((picture) => picture.product_id === item.product_id);
   const chosen = ofProduct.find((picture) => picture.colour_code === item.colour_code) ?? ofProduct.find((picture) => !picture.colour_code);
   const own = full(item.image_url);
   // With no picture of this colour, show the order's own one if the product still has it,
   // else the product's first. One the product no longer has is not trusted over those.
   const design = ofProduct.find((picture) => full(picture.storage_path) === own) ?? ofProduct[0];
-  const url = full((chosen ?? design)?.storage_path) ?? own;
+  const url = link(chosen ?? design) ?? own;
   if (!url) return null;
   return { url, designOnly: !chosen && ofProduct.length > 0 };
 }

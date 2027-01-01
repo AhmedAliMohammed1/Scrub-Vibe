@@ -92,6 +92,16 @@ describe("order confirmation on WhatsApp", () => {
     expect(orderMessage(order({ order_items: [stale] }), [])).toContain("الصورة: https://shop.example/removed.jpg");
   });
 
+  it("links a picture by its short address on the shop", () => {
+    const numbered = pictures.map((picture, index) => ({ ...picture, id: index + 1 }));
+    expect(orderMessage(order(), numbered, "https://shop.example")).toContain("الصورة: https://shop.example/p/2\n");
+    // Another colour's picture too, with its note.
+    expect(orderMessage(order(), numbered.slice(0, 1), "https://shop.example")).toContain("صورة التصميم: https://shop.example/p/1\n");
+    // Without the shop's address, or for a picture the shop does not show, the picture's own.
+    expect(orderMessage(order(), numbered)).toContain("https://shop.example/wine%20front.jpg");
+    expect(orderMessage(order(), pictures, "https://shop.example")).toContain("https://shop.example/wine%20front.jpg");
+  });
+
   it("does not repeat the words a customer already typed in the address", () => {
     const message = orderMessage(order({ building: "عمارة 5", floor: "الدور الأرضي", apartment: "شقه 9", landmark: "علامة مميزة جنب المسجد" }), pictures);
     expect(message).toContain("عمارة 5، الدور الأرضي، شقه 9\nعلامة مميزة جنب المسجد");
