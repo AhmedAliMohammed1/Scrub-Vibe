@@ -1,3 +1,4 @@
+import { sleeveName } from "@/features/catalog/sleeves";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -57,7 +58,7 @@ export default async function ReturnsPage({
   const { data: rows, error } = await supabase
     .from("return_requests")
     .select(
-      "id, return_number, request_type, status, resolution, reason_code, customer_note, staff_note, requested_at, reviewed_at, received_at, completed_at, refund_amount_minor, refund_method, refund_reference, refund_completed_at, orders(order_number), return_request_items(id, quantity, received_quantity, requested_colour, requested_size, order_items(title_en, title_ar, colour_en, colour_ar, size)), return_status_history(id, status, note, created_at)",
+      "id, return_number, request_type, status, resolution, reason_code, customer_note, staff_note, requested_at, reviewed_at, received_at, completed_at, refund_amount_minor, refund_method, refund_reference, refund_completed_at, orders(order_number), return_request_items(id, quantity, received_quantity, requested_colour, requested_size, order_items(title_en, title_ar, colour_en, colour_ar, size, sleeve)), return_status_history(id, status, note, created_at)",
     )
     .eq("user_id", userId)
     .order("requested_at", { ascending: false })
@@ -186,6 +187,7 @@ export default async function ReturnsPage({
                               ? item.order_items?.colour_ar
                               : item.order_items?.colour_en,
                             item.order_items?.size,
+                            sleeveName(item.order_items?.sleeve, locale),
                           ]
                             .filter(Boolean)
                             .join(" · ");

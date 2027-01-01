@@ -14,6 +14,7 @@ import {
 import type { Locale } from "@/lib/i18n";
 import { createProductAction, type AdminActionState } from "@/features/admin/actions";
 import { Fold } from "@/components/admin/ui";
+import { SleeveOptionField } from "./sleeve-option-field";
 
 type Category = { id: number; slug: string; name: string };
 
@@ -774,6 +775,8 @@ export function ProductForm({
           )}
         </fieldset>
 
+        <SleeveOptionField locale={locale} />
+
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-2">
           <Label
             text={ar ? "المقاسات" : "Sizes"}
@@ -789,6 +792,7 @@ export function ProductForm({
           </Label>
           <Label
             text={ar ? "كم قطعة من كل مقاس؟" : "How many of each size?"}
+            hint={ar ? "(من كل طول كم)" : "(for each sleeve length)"}
             error={errorFor("stock")}
           >
             <input

@@ -20,6 +20,7 @@ import {
 import { useEffect, useState } from "react";
 import type { Locale } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
+import { sleeveName } from "@/features/catalog/sleeves";
 import { createClient } from "@/lib/supabase/client";
 import type { TrackedOrder } from "./types";
 import { OrderAccountPrompt } from "./order-account-prompt";
@@ -768,7 +769,7 @@ export function OrderTracker({
                     {ar ? item.title_ar : item.title_en}
                   </strong>
                   <p className="mt-1 text-xs text-[var(--text-muted)]">
-                    {ar ? item.colour_ar : item.colour_en} · {item.size} · ×
+                    {ar ? item.colour_ar : item.colour_en} · {item.size}{item.sleeve && ` · ${sleeveName(item.sleeve, locale)}`} · ×
                     {item.quantity}
                   </p>
                 </div>

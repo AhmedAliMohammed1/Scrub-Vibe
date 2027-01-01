@@ -11,6 +11,8 @@ import { say } from "./size-guide-text";
 import { Button } from "@/components/ui/button";
 import { useShop } from "./cart-provider";
 import { BuyNowLink } from "./buy-now-link";
+import { SleevePicker } from "./sleeve-picker";
+import { defaultSleeve, isSleeve, sleeveName, withSleeve } from "@/features/catalog/sleeves";
 import dynamic from "next/dynamic";
 import { trackProductInteraction } from "@/lib/analytics";
 import { formatMoney } from "@/lib/money";
@@ -20,12 +22,13 @@ const SizeGuideDialog = dynamic(() => import("./size-guide-dialog").then((m) => 
 const StockNotifyDialog = dynamic(() => import("./stock-notify-dialog").then((m) => m.StockNotifyDialog));
 
 export function AddProduct({
-  product,
+  product: item,
   locale,
   sizeChart = { ...DEFAULT_SIZE_CHARTS, product: null },
   selectedColourCode: controlledColourCode,
   onSelectColourCode,
   initialSize,
+  initialSleeve,
 }: {
   product: Product;
   locale: Locale;
@@ -33,7 +36,13 @@ export function AddProduct({
   selectedColourCode?: string;
   onSelectColourCode?: (code: string) => void;
   initialSize?: string;
+  initialSleeve?: string;
 }) {
+  const [sleeve, setSleeve] = useState(() =>
+    isSleeve(initialSleeve) && item.sleeves?.includes(initialSleeve) ? initialSleeve : defaultSleeve(item),
+  );
+  // Everything below sees only the chosen length: its sizes, pieces and stock.
+  const product = useMemo(() => withSleeve(item, sleeve), [item, sleeve]);
   const initialColour =
     product.colors.find((colour) => colour.code === controlledColourCode) ?? product.colors.find((colour) => colour.inStock) ?? product.colors[0];
   const [internalColourCode, setInternalColourCode] = useState(
@@ -156,11 +165,12 @@ export function AddProduct({
     </button>
   );
 
-  function persistSelection(colour: string, nextSize: string, chosen = true) {
+  function persistSelection(colour: string, nextSize: string, chosen = true, nextSleeve = sleeve) {
     const url = new URL(window.location.href);
     url.searchParams.set("colour", colour);
     if (chosen && nextSize) url.searchParams.set("size", nextSize);
     else url.searchParams.delete("size");
+    if (nextSleeve) url.searchParams.set("sleeve", nextSleeve);
     window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
     trackProductInteraction("select_item", product.id, colour, nextSize);
   }
@@ -184,12 +194,12 @@ export function AddProduct({
   const handleAddToCart = () => {
     if (!isCurrentSelectionInStock) return;
     setIsAdding(true);
-    addToCart(product, { colourCode: selectedColour?.code, size });
+    addToCart(product, { colourCode: selectedColour?.code, size, sleeve });
     setTimeout(() => setIsAdding(false), 1200);
   };
 
   const handleBuyNow = () =>
-    isCurrentSelectionInStock && startBuyNow([{ product, selection: { colourCode: selectedColour?.code, size } }]);
+    isCurrentSelectionInStock && startBuyNow([{ product, selection: { colourCode: selectedColour?.code, size, sleeve } }]);
 
   return (
     <div className="mt-8 border-t border-[var(--border-subtle)] pt-6">
@@ -283,6 +293,17 @@ export function AddProduct({
           })}
         </div>
       </div>
+
+      {!product.availabilityPending && product.sleeves && (
+        <div className="mb-6">
+          <SleevePicker
+            sleeves={product.sleeves}
+            value={sleeve}
+            locale={locale}
+            onChange={(next) => { setSleeve(next); persistSelection(colourCode, size, Boolean(ownSize), next); }}
+          />
+        </div>
+      )}
 
       {/* Size Selection */}
       {!product.availabilityPending && (<div>
@@ -452,6 +473,8 @@ export function AddProduct({
               <span className="block truncate text-xs text-[var(--text-muted)]">
                 {selectedColour?.name[locale]} · <bdi>{size}</bdi>
               </span>
+              {/* Its own line, so a narrow phone never cuts it off. */}
+              {sleeve && <span className="block truncate text-xs font-bold text-[var(--text-strong)]">{sleeveName(sleeve, locale)}</span>}
             </p>
             {isCurrentSelectionInStock ? (
               <>
@@ -501,13 +524,14 @@ export function AddProduct({
       {/* Stock Notification Modal */}
       {isNotifyDialogOpen && (
         <StockNotifyDialog
-          key={`${selectedColour?.code}-${size}`}
+          key={`${selectedColour?.code}-${size}-${sleeve}`}
           isOpen={isNotifyDialogOpen}
           onClose={() => setIsNotifyDialogOpen(false)}
           product={product}
           locale={locale}
           initialColourCode={selectedColour?.code}
           initialSize={size}
+          initialSleeve={sleeve}
         />
       )}
     </div>

@@ -69,11 +69,14 @@ function stockCells(product: AdminProduct, locale: Locale): StockCell[] {
       const values = (variant.product_variant_values ?? []).map((item) => item.product_option_values);
       const colour = values.find((value) => value?.product_options?.code === "color");
       const size = values.find((value) => value?.product_options?.code === "size");
+      const sleeve = values.find((value) => value?.product_options?.code === "sleeve");
+      const label = (value: typeof colour) => (locale === "ar" ? value?.label_ar : value?.label_en);
       return {
-        order: (colour?.position ?? 0) * 1000 + (size?.position ?? 0),
+        order: (colour?.position ?? 0) * 100_000 + (sleeve?.position ?? 0) * 1000 + (size?.position ?? 0),
         cell: {
           variantId: variant.id,
-          colour: (locale === "ar" ? colour?.label_ar : colour?.label_en) ?? "",
+          // Each sleeve length has its own shelf, so it gets its own row.
+          colour: [label(colour), label(sleeve)].filter(Boolean).join(" · "),
           size: (locale === "ar" ? size?.label_ar : size?.label_en) ?? variant.sku,
           onHand: variant.inventory?.on_hand ?? 0,
           reserved: variant.inventory?.reserved ?? 0,

@@ -777,6 +777,7 @@ export type Database = {
           quantity: number
           size: string | null
           sku: string
+          sleeve: string | null
           title_ar: string
           title_en: string
           unit_price_minor: number
@@ -2500,6 +2501,7 @@ export type Database = {
           p_low_stock_threshold: number
           p_material: string
           p_sizes: string[]
+          p_sleeves?: string[]
           p_slug: string
           p_status: Database["public"]["Enums"]["product_status"]
           p_stock: number
@@ -2585,6 +2587,7 @@ export type Database = {
           p_material?: string
           p_product_id: number
           p_sizes?: string[]
+          p_sleeves?: string[]
           p_slug: string
           p_status: Database["public"]["Enums"]["product_status"]
           p_title_ar: string

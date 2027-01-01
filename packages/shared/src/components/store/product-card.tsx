@@ -8,9 +8,11 @@ import type { Product } from "@/features/catalog/types";
 import { discountPercent, formatMoney } from "@/lib/money";
 import type { Locale } from "@/lib/i18n";
 import { useShop } from "./cart-provider";
+import { SleevePicker } from "./sleeve-picker";
+import { defaultSleeve, withSleeve, type Sleeve } from "@/features/catalog/sleeves";
 
 export function ProductCard({
-  product,
+  product: item,
   locale,
   priority = false,
   bestSeller = false,
@@ -23,6 +25,9 @@ export function ProductCard({
   const { addToCart, toggleWishlist, wishlist } = useShop();
   const [added, setAdded] = useState(false);
   const [pickingSize, setPickingSize] = useState(false);
+  const [sleeve, setSleeve] = useState<Sleeve | undefined>(() => defaultSleeve(item));
+  // Colours and sizes of the sleeve length picked in the quick-add sheet.
+  const product = withSleeve(item, sleeve);
   const feedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const quickButtonRef = useRef<HTMLButtonElement>(null);
   const wished = wishlist.includes(product.id);
@@ -65,17 +70,18 @@ export function ProductCard({
   };
 
   const add = (size?: string) => {
-    addToCart(product, { colourCode: quickColour?.code, ...(size && { size }) });
+    addToCart(product, { colourCode: quickColour?.code, sleeve, ...(size && { size }) });
     closePicker();
     setAdded(true);
     if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
     feedbackTimer.current = setTimeout(() => setAdded(false), 1800);
   };
 
-  // Ask for the size whenever there is more than one to choose from.
+  // Ask whenever there is more than one size or sleeve length to choose from.
+  const twoLengths = (product.sleeves?.length ?? 0) > 1;
   const handleQuickAdd = () => {
     const sizes = quickColour?.sizes ?? [];
-    if (sizes.length > 1) setPickingSize(true);
+    if (sizes.length > 1 || twoLengths) setPickingSize(true);
     else add(sizes[0]);
   };
 
@@ -176,18 +182,25 @@ export function ProductCard({
                 <X size={18} aria-hidden="true" />
               </button>
             </div>
-            <div className="grid min-h-0 grid-cols-3 gap-1.5 overflow-y-auto">
+            <div className="min-h-0 overflow-y-auto">
+            {twoLengths && (
+              <div className="mb-2">
+                <SleevePicker tight autoFocus sleeves={product.sleeves!} value={sleeve} onChange={setSleeve} locale={locale} />
+              </div>
+            )}
+            <div className="grid grid-cols-3 gap-1.5">
               {quickColour.sizes.map((size, index) => (
                 <button
                   key={size}
                   type="button"
-                  autoFocus={index === 0}
+                  autoFocus={!twoLengths && index === 0}
                   onClick={() => add(size)}
                   className="min-h-11 rounded-xs border border-[var(--border-subtle)] text-sm font-bold hover:border-[var(--brand-950)] hover:bg-[var(--brand-950)] hover:text-white"
                 >
                   <bdi>{size}</bdi>
                 </button>
               ))}
+            </div>
             </div>
           </div>
         )}

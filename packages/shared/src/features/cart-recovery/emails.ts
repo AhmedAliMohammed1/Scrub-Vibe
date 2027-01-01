@@ -1,3 +1,4 @@
+import { sleeveName } from "../catalog/sleeves";
 import {
   baseLayout,
   formatPriceMajor,
@@ -14,7 +15,7 @@ function renderItemsTable(
     .map((item) => {
       const title = isAr ? item.titleAr : item.titleEn;
       const colour = isAr ? item.colourAr : item.colourEn;
-      const details = [colour, item.size, `×${item.quantity}`]
+      const details = [colour, item.size, sleeveName(item.sleeve, locale), `×${item.quantity}`]
         .filter(Boolean)
         .join(" · ");
 

@@ -1,3 +1,4 @@
+import { sleeveName } from "../catalog/sleeves";
 import { Resend } from "resend";
 import {
   returnRefundMethodLabel,
@@ -256,6 +257,7 @@ function itemsTable(
         <small style="display:block;color:#888;margin-top:2px;">
           ${isAr ? (item.colour_ar ?? "") : (item.colour_en ?? "")}
           ${item.size ? ` · ${item.size}` : ""}
+          ${item.sleeve ? ` · ${sleeveName(item.sleeve, isAr ? "ar" : "en")}` : ""}
           · ×${item.quantity}
         </small>
       </td>
@@ -301,6 +303,7 @@ export type OrderEmailData = {
     colour_en: string | null;
     colour_ar: string | null;
     size: string | null;
+    sleeve?: string | null;
     quantity: number;
     line_total_minor: number;
   }[];

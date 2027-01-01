@@ -1,5 +1,6 @@
 "use client";
 
+import { SleeveOptionField, type SleeveOption } from "./sleeve-option-field";
 import { Fold } from "@/components/admin/ui";
 import { useDialogFocus } from "@/components/ui/use-dialog-focus";
 import { storefrontUrl } from "@/lib/application-urls";
@@ -163,6 +164,17 @@ export function ProductEditForm({
         .map((v) => v.label_en)
         .join(", ")
     : "XS, S, M, L, XL, 2XL";
+
+  const sleeveValues = onSale(product.product_options.find((o) => o.code === "sleeve")?.product_option_values);
+  const sleeveCodes = sleeveValues.filter((value) => onSaleIds.has(value.id)).map((value) => value.code);
+  const initialSleeves: SleeveOption =
+    sleeveCodes.length > 1 ? "both" : sleeveCodes[0] === "short" || sleeveCodes[0] === "long" ? sleeveCodes[0] : "none";
+  /** "Half sleeve" or "Full sleeve" of one saved piece, if it has a length. */
+  const sleeveOf = (variant: ProductEditDetails["product_variants"][number]) => {
+    const ids = new Set((variant.product_variant_values ?? []).map((item) => item.option_value_id));
+    const value = sleeveValues.find((item) => ids.has(item.id));
+    return value ? (ar ? value.label_ar : value.label_en) : null;
+  };
 
   const [colours, setColours] = useState<ColourInput[]>(initialColours);
   const [existingImages, setExistingImages] = useState<{
@@ -1267,6 +1279,8 @@ export function ProductEditForm({
           )}
         </Fold>
 
+        <SleeveOptionField locale={locale} defaultValue={initialSleeves} existing />
+
         {/* Section 6: Sizes */}
         <Fold title={ar ? "المقاسات" : "Sizes"} hint={ar ? "اكتب المقاسات وبينها فاصلة" : "Type the sizes with commas between them"}>
 
@@ -1318,6 +1332,7 @@ export function ProductEditForm({
                     <tr key={v.id} className="hover:bg-neutral-50">
                       <td className="px-4 py-3 font-mono font-medium text-neutral-800">
                         {v.sku}
+                        {sleeveOf(v) && <span className="block font-sans text-neutral-500">{sleeveOf(v)}</span>}
                       </td>
                       <td className="px-4 py-3">
                         <span

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { BellRing, CheckCircle2 } from "lucide-react";
 import type { Product } from "@/features/catalog/types";
 import type { Locale } from "@/lib/i18n";
+import { sleeveName, variantRows } from "@/features/catalog/sleeves";
 
 export function StockNotifyForm({
   product,
@@ -15,15 +16,13 @@ export function StockNotifyForm({
   const ar = locale === "ar";
   const options = useMemo(
     () =>
-      product.colors.flatMap((colour) =>
-        Object.entries(colour.allVariants)
-          .filter(([size]) => (colour.stockBySize[size] ?? 0) <= 0)
-          .map(([size, variantId]) => ({
-            variantId,
-            label: `${colour.name[locale]} · ${size}`,
-          })),
-      ),
-    [product.colors, locale],
+      variantRows(product)
+        .filter((row) => row.quantity <= 0)
+        .map(({ colour, sleeve, size, variantId }) => ({
+          variantId,
+          label: [colour.name[locale], size, sleeveName(sleeve, locale)].filter(Boolean).join(" · "),
+        })),
+    [product, locale],
   );
   const [status, setStatus] = useState<
     "idle" | "sending" | "success" | "error"
