@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Staff can drag a category box photo to choose which part of it shows (admin, Shop page, “Choose what shows”). No database change.
 - Staff can upload a photo for each “Shop by category” box on the home page (admin, Shop page). A box without one shows a product picture, as before. No database change.
 - The block under the products on the home page is redesigned around quality and warranty, with a close-up of the fabric. Staff can write its words and change its photo in the admin, Shop page. A line starting with a dash shows as a ticked point. No database change.
 - Picture links in the WhatsApp order message are now short addresses on the shop (`/p/<number>`), which show the picture without naming the storage service.

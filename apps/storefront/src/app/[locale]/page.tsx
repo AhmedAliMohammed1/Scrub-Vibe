@@ -78,7 +78,7 @@ export default async function HomePage({
       category,
       label,
       product: products.filter((item) => item.category === category).at(-1),
-      photo: getBannerImageUrl(sectionPhotos[category] ?? null),
+      photo: sectionPhotos[category],
     }))
     .filter((item) => item.product);
 
@@ -196,7 +196,9 @@ export default async function HomePage({
                 className={`group relative isolate flex items-end overflow-hidden rounded-3xl bg-[#ebe9e4] p-3 md:aspect-auto md:h-[420px] md:p-5 ${audiences.length === 2 ? "aspect-[3/4] md:col-span-2" : index === 0 ? "col-span-2 aspect-[4/3] md:col-span-2" : "aspect-[3/4]"}`}
               >
                 <Image
-                  src={photo ?? product!.image.src}
+                  src={getBannerImageUrl(photo?.path ?? null) ?? product!.image.src}
+                  // The part of an uploaded photo that staff chose to show.
+                  style={photo && { objectPosition: `${photo.x}% ${photo.y}%` }}
                   alt=""
                   fill
                   sizes={index === 0 ? "(min-width: 768px) 50vw, 100vw" : "(min-width: 768px) 25vw, 50vw"}
