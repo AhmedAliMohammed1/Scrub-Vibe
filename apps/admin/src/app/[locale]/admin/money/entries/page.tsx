@@ -73,7 +73,9 @@ export default async function MoneyEntriesPage({
 
       <Card
         hint={
-          group === "move"
+          group === "out"
+            ? ar ? "أجرة العمال بالقطعة بتتدفع من الورشة ← العمال، مش من هنا، عشان ماتتحسبش مرتين." : "Pay piece workers from Workshop → Workers, not here, so it is not counted twice."
+            : group === "move"
             ? ar ? "لما شركة الشحن تسلّمك فلوسك: من «عند شركة الشحن» إلى «كاش» أو البنك." : "When the courier hands over your money: from “With the courier” to cash or the bank."
             : group === "count"
               ? ar ? "عدّ الفلوس اللي معاك فعلاً واكتبها، والنظام يسجّل الفرق." : "Count what you really have and the difference is recorded."
@@ -105,6 +107,7 @@ export default async function MoneyEntriesPage({
             const detail = [
               (ar ? row.categoryAr : row.categoryEn) ?? undefined,
               row.partner ? isolate(row.partner) : undefined,
+              row.worker ? isolate(row.worker) : undefined,
               row.note ? isolate(row.note) : undefined,
             ].filter(Boolean).join(" · ");
             return (

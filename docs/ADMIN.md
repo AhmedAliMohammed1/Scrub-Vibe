@@ -33,6 +33,18 @@ Categories (`/en/admin/categories`) are available to product managers, admins an
 - **Came back:** "Did the order come back?" on a sent or delivered order, a return request received, or a returned outside sale puts each piece in a queue to be checked. A good piece goes back to stock, so the next order for it needs no making. A faulty one is kept out of stock with what is wrong, its cost stays a loss, and "Fixed" puts it back.
 - Low-stock alerts are off while made to order is on. Admins change the switch and the making days under the workshop's settings. Changing them needs the `20261231239000_made_to_order` migration.
 
+## Workshop workers and piece pay
+
+Needs the `20270101190000_workshop_workers` migration.
+
+- **Who made it:** "Made" in the queue can name one worker for each kind of work (cutting, sewing, finishing and any added later). The pieces are split over the waiting orders, oldest first. A worker can also be added later from the order's **Workers** page, reached from the queue, the orders screen and the money book's sales.
+- **Staff and admins:** support and warehouse staff choose workers and may remove what they added the same day. Only admins see prices and pay, manage workers and prices, pay, and correct entries. `/admin/workshop/team`, `/log` and `/prices` are for admins.
+- **Prices:** each kind of work has a usual price per piece. An admin may set a special price for a worker, a product, or both; the most exact one wins. Work keeps the price it was recorded with. Work recorded with no price is listed so it can be priced.
+- **Profit:** pay for work on an order or outside sale is taken off on the day the customer receives it (or the sale closes). Other work, bonuses and deductions count on their own date.
+- **Paying:** a payment is money out and lowers what is owed. It is not a second cost. Do not also record it as a "Salaries" expense, and keep product costs to materials only, or pay is counted twice.
+- **Removing:** entries and payments are cancelled, never deleted.
+- **Sent twice:** the forms that add pay or record a payment are saved once, even if the request is repeated.
+
 ## Money book
 
 `/admin/money` is for admins and super admins only; the database functions behind it check the role again.

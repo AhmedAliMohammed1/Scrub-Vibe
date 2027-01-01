@@ -8,6 +8,7 @@ import { OrderMoneyForm, SaleActions, SaleForm } from "@/features/money/forms";
 import { channelName, day, isolate, money } from "@/features/money/format";
 import { resolvePeriod } from "@/features/money/period";
 import type { Paged, SaleRow } from "@/features/money/types";
+import type { Summary } from "@/features/workers/types";
 import { chip, Pager, PeriodPicker, StartNotice } from "@/features/money/ui";
 import { isLocale } from "@/lib/i18n";
 
@@ -44,6 +45,11 @@ export default async function MoneySalesPage({
       .then((result) => unwrap<Paged<SaleRow>>(result)),
     loadStockOptions(supabase),
   ]);
+  const { data: summaries } = await supabase.rpc("workshop_summaries", {
+    p_orders: list.rows.filter((row) => row.source === "order").map((row) => row.id),
+    p_sales: list.rows.filter((row) => row.source === "sale").map((row) => Number(row.id)),
+  });
+  const worked = new Map(((summaries ?? []) as unknown as Summary[]).map((item) => [`${item.source}-${item.ref}`, item]));
   const ar = locale === "ar";
   const base = `/${locale}/admin/money/sales`;
   const periodQuery: Record<string, string> = { period: period.name, ...(period.name === "custom" ? { from: period.from, to: period.to } : {}) };
@@ -86,11 +92,13 @@ export default async function MoneySalesPage({
               `${isolate(ar ? item.labelAr : item.labelEn)} × ${item.quantity}${item.toMake && row.status === "pending" ? (ar ? ` (يتصنع ${item.toMake})` : ` (${item.toMake} to make)`) : ""}`);
             const title = row.source === "order" ? `${isolate(row.customer_name ?? "")} · ${row.order_number}` : row.customer_name || row.description ? isolate((row.customer_name || row.description)!) : picked.join("، ") || (ar ? "بيعة من غير اسم" : "Unnamed sale");
             const waiting = row.status === "pending";
+            const work = worked.get(`${row.source}-${row.id}`);
             const figures: [string, number | null][] = [
               [ar ? "سعر القطع" : "Pieces price", row.price_minor],
               [ar ? "الشحن على العميل" : "Delivery paid", row.shipping_charged_minor],
               [ar ? "التكلفة" : "Cost", row.cost_minor],
               [row.courier_estimated ? (ar ? "شركة الشحن (تقديري)" : "Courier (estimate)") : ar ? "شركة الشحن" : "Courier", row.courier_fee_minor],
+              ...(work?.pay ? [[ar ? "أجرة العمال" : "Workers' pay", work.pay] as [string, number]] : []),
               [ar ? "عربون / مقدم" : "Paid ahead", row.deposit_minor],
               ...(row.return_fee_minor ? [[ar ? "رجوع الشحنة" : "Return charge", row.return_fee_minor] as [string, number]] : []),
               ...(row.refunded_minor ? [[ar ? "رجع للعميل" : "Given back", row.refunded_minor] as [string, number]] : []),
@@ -135,6 +143,17 @@ export default async function MoneySalesPage({
                       )}
                     </div>
                   )}
+                  <div className="flex flex-wrap items-center gap-x-4 text-sm">
+                    {work && (
+                      <p>
+                        <span className="text-[var(--text-muted)]">{ar ? "اشتغل فيها: " : "Worked on by: "}</span>
+                        <strong>{isolate(work.workers)}</strong>
+                      </p>
+                    )}
+                    <Link href={`/${locale}/admin/workshop/job/${row.source}/${row.id}` as Route} className="inline-flex min-h-11 items-center font-bold underline">
+                      {ar ? "العمال والحسبة بالتفصيل" : "Workers and full calculation"}
+                    </Link>
+                  </div>
                   {(row.description || row.note) && (
                     <p className="text-sm text-[var(--text-muted)]">{[row.description, row.note].filter(Boolean).map((text) => isolate(text as string)).join(" · ")}</p>
                   )}

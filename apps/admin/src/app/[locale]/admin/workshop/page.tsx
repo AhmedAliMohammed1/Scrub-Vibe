@@ -2,12 +2,15 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Check, PackageCheck, Scissors, TriangleAlert, Wrench } from "lucide-react";
-import { Fold, PageHeader } from "@/components/admin/ui";
+import { Fold } from "@/components/admin/ui";
 import { accountName, accounts, day, isolate } from "@/features/money/format";
 import { fixAction, inspectAction, madeAction, saveShopSettingsAction, useStockAction } from "@/features/workshop/actions";
 import { pieceProblems, problemName, reasonName } from "@/features/workshop/labels";
 import { OnceForm, PendingButton } from "@/features/workshop/once-form";
 import type { Returned, ToMake, WorkshopBoard } from "@/features/workshop/types";
+import { WorkerPicker } from "@/features/workers/picker";
+import type { WorkOptions } from "@/features/workers/types";
+import { WorkshopShell } from "@/features/workers/ui";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { requireRoles } from "@/server/auth/roles";
 
@@ -39,6 +42,11 @@ export default async function WorkshopPage({
   const { data, error } = await supabase.rpc("workshop_board");
   if (error || !data) throw new Error("The workshop list could not be loaded.");
   const board = data as unknown as WorkshopBoard;
+  const { data: choices, error: choicesError } = await supabase.rpc("workshop_options", {
+    p_variants: board.toMake.map((item) => item.variantId),
+  });
+  if (choicesError || !choices) throw new Error("The workshop list could not be loaded.");
+  const options = choices as unknown as WorkOptions;
   const ar = locale === "ar";
   const tab: Tab = tabs.find((item) => item === query.tab) ?? "make";
   const pieces = (rows: { quantity: number }[]) => rows.reduce((sum, row) => sum + row.quantity, 0);
@@ -49,24 +57,20 @@ export default async function WorkshopPage({
   };
 
   return (
-    <main className="min-w-0">
-      <div className="mx-auto max-w-[1100px] px-4 py-5 lg:px-8">
-        <PageHeader
-          title={ar ? "الورشة" : "Workshop"}
-          hint={ar ? "اللي مطلوب يتصنع، واللي رجع ومحتاج فحص." : "What has to be made, and what came back to be checked."}
-        />
-        {query.error && (
-          <p role="alert" className="mt-4 rounded-xs border border-rose-300 bg-rose-50 p-4 text-sm font-semibold text-rose-900">
-            {query.error}
-          </p>
-        )}
-        {query.done && (
-          <p role="status" className="mt-4 rounded-xs border border-emerald-300 bg-emerald-50 p-4 text-sm font-semibold text-emerald-900">
-            {query.done}
-          </p>
+    <WorkshopShell
+      locale={locale}
+      title={ar ? "الورشة" : "Workshop"}
+      hint={ar ? "اللي مطلوب يتصنع، واللي رجع ومحتاج فحص." : "What has to be made, and what came back to be checked."}
+      admin={elevated}
+      query={query}
+    >
+        {elevated && options.workers.length === 0 && (
+          <Link href={`/${locale}/admin/workshop/team` as Route} className="flex min-h-12 items-center rounded-xs border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-bold text-amber-950 underline">
+            {ar ? "ضيف العمال عشان تسجّل مين اشتغل وتتحسب أجرتهم" : "Add your workers to record who made each piece and work out their pay"}
+          </Link>
         )}
 
-        <nav aria-label={ar ? "أقسام الورشة" : "Workshop sections"} className="mt-4 grid grid-cols-3 gap-2">
+        <nav aria-label={ar ? "أقسام الورشة" : "Workshop sections"} className="grid grid-cols-3 gap-2">
           {tabs.map((key) => {
             const [name, total] = names[key];
             const active = key === tab;
@@ -84,8 +88,8 @@ export default async function WorkshopPage({
           })}
         </nav>
 
-        <div className="mt-5 grid gap-3">
-          {tab === "make" && board.toMake.map((item) => <MakeCard key={item.variantId} item={item} locale={locale} money={elevated} />)}
+        <div className="grid gap-3">
+          {tab === "make" && board.toMake.map((item) => <MakeCard key={item.variantId} item={item} locale={locale} money={elevated} options={options} />)}
           {tab === "check" && board.waiting.map((item) => <CheckCard key={item.id} item={item} locale={locale} />)}
           {tab === "problems" && board.problems.map((item) => <ProblemCard key={item.id} item={item} locale={locale} />)}
           {((tab === "make" && !board.toMake.length) || (tab === "check" && !board.waiting.length) || (tab === "problems" && !board.problems.length)) && (
@@ -100,7 +104,7 @@ export default async function WorkshopPage({
         </div>
 
         {board.done.length > 0 && (
-          <Fold className="mt-6" title={ar ? "آخر اللي اتفحص" : "Recently checked"}>
+          <Fold title={ar ? "آخر اللي اتفحص" : "Recently checked"}>
             <ul className="grid gap-2 text-sm">
               {board.done.map((item) => (
                 <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-black/5 pb-2 last:border-0">
@@ -123,7 +127,6 @@ export default async function WorkshopPage({
 
         {elevated && (
           <Fold
-            className="mt-3"
             title={ar ? "إعدادات التصنيع" : "Making settings"}
             hint={
               board.settings.madeToOrder
@@ -151,12 +154,11 @@ export default async function WorkshopPage({
             </OnceForm>
           </Fold>
         )}
-      </div>
-    </main>
+    </WorkshopShell>
   );
 }
 
-function MakeCard({ item, locale, money }: { item: ToMake; locale: Locale; money: boolean }) {
+function MakeCard({ item, locale, money, options }: { item: ToMake; locale: Locale; money: boolean; options: WorkOptions }) {
   const ar = locale === "ar";
   const fromStock = Math.min(item.free, item.quantity);
   return (
@@ -174,7 +176,10 @@ function MakeCard({ item, locale, money }: { item: ToMake; locale: Locale; money
                 ) : (
                   <span className="font-semibold">{ar ? "بيع خارجي" : "Outside sale"}</span>
                 )}{" "}
-                · {isolate(line.customer)} · × {line.quantity}
+                · {isolate(line.customer)} · × {line.quantity} ·{" "}
+                <Link href={`/${locale}/admin/workshop/job/${line.source}/${line.ref}` as Route} className="underline">
+                  {ar ? "العمال" : "Workers"}
+                </Link>
               </li>
             ))}
           </ul>
@@ -200,6 +205,9 @@ function MakeCard({ item, locale, money }: { item: ToMake; locale: Locale; money
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="variantId" value={item.variantId} />
         <input type="hidden" name="seen" value={item.quantity} />
+        {options.workers.length > 0 && (
+          <WorkerPicker locale={locale} options={options} productId={options.products[item.variantId] ?? null} />
+        )}
         <div className="grid grid-cols-[6rem_1fr] items-end gap-3">
           <label className="grid gap-1 text-sm font-bold">
             {ar ? "اتعمل كام؟" : "How many made?"}
@@ -213,8 +221,13 @@ function MakeCard({ item, locale, money }: { item: ToMake; locale: Locale; money
         {money && (
           <details className="rounded-xs border border-black/10 px-3">
             <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold">
-              {ar ? "دفعت للورشة؟ سجّلها في الحسابات" : "Paid the workshop? Put it in the accounts"}
+              {ar ? "دفعت خامات أو ورشة بره؟ سجّلها في الحسابات" : "Paid for materials or an outside workshop? Record it"}
             </summary>
+            <p className="pb-2 text-xs leading-5 text-neutral-600">
+              {ar
+                ? "المبلغ ده بيبقى تكلفة القطع دي. أجرة العمال متتكتبش هنا؛ بتتحسب لوحدها."
+                : "This becomes the cost of these pieces. Do not type workers' pay here; it is counted by itself."}
+            </p>
             <div className="grid gap-3 pb-3 sm:grid-cols-2">
               <label className="grid gap-1 text-sm font-bold">
                 {ar ? "المبلغ كله (ج.م)" : "Total paid (EGP)"}

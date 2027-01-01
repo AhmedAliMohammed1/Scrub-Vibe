@@ -2430,7 +2430,23 @@ export type Database = {
       fix_returned: { Args: { p_id: number }; Returns: undefined }
       workshop_board: { Args: never; Returns: Json }
       workshop_use_stock: { Args: { p_variant_id: number; p_source?: string; p_ref?: string }; Returns: number }
-      workshop_made: { Args: { p_variant_id: number; p_quantity: number; p_source?: string; p_ref?: string; p_paid_minor?: number; p_account?: Database["public"]["Enums"]["money_account"]; p_seen_needed?: number }; Returns: Json }
+      workshop_made: { Args: { p_variant_id: number; p_quantity: number; p_source?: string; p_ref?: string; p_paid_minor?: number; p_account?: Database["public"]["Enums"]["money_account"]; p_seen_needed?: number; p_work?: Json }; Returns: Json }
+      workshop_options: { Args: { p_variants?: number[] }; Returns: Json }
+      workshop_job: { Args: { p_source: string; p_ref: string }; Returns: Json }
+      workshop_summaries: { Args: { p_orders?: string[]; p_sales?: number[] }; Returns: Json }
+      workshop_team: { Args: { p_from: string; p_to: string }; Returns: Json }
+      workshop_worker: { Args: { p_id: number; p_from: string; p_to: string }; Returns: Json }
+      workshop_log: { Args: { p_from: string; p_to: string; p_worker?: number; p_unpriced?: boolean; p_limit?: number; p_offset?: number }; Returns: Json }
+      workshop_prices: { Args: never; Returns: Json }
+      workshop_save_worker: { Args: { p_id: number | null; p_name: string; p_phone?: string; p_note?: string; p_active?: boolean }; Returns: number }
+      workshop_save_job: { Args: { p_id: number | null; p_name_ar: string; p_name_en: string; p_rate: number; p_active?: boolean }; Returns: undefined }
+      workshop_save_rate: { Args: { p_job: number; p_rate?: number; p_worker?: number; p_product?: number }; Returns: undefined }
+      workshop_assign: { Args: { p_source: string; p_ref: string; p_variant_id: number | null; p_worker: number; p_job: number; p_quantity: number; p_rate?: number; p_note?: string; p_key?: string }; Returns: undefined }
+      workshop_add_entry: { Args: { p_worker: number; p_kind: string; p_done_on: string; p_job?: number; p_variant_id?: number; p_quantity?: number; p_rate?: number; p_note?: string; p_key?: string }; Returns: undefined }
+      workshop_edit_work: { Args: { p_id: number; p_quantity: number; p_rate: number }; Returns: undefined }
+      workshop_remove_work: { Args: { p_id: number }; Returns: undefined }
+      workshop_price_unpriced: { Args: never; Returns: number }
+      workshop_pay: { Args: { p_worker: number; p_amount: number; p_account: Database["public"]["Enums"]["money_account"]; p_date: string; p_note?: string; p_key?: string }; Returns: undefined }
       save_shop_settings: { Args: { p_made_to_order: boolean; p_days_min: number; p_days_max: number }; Returns: undefined }
       money_report: { Args: { p_from: string; p_to: string }; Returns: Json }
       money_sales_list: { Args: { p_from: string; p_to: string; p_view?: string; p_limit?: number; p_offset?: number }; Returns: Json }
