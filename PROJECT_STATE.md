@@ -10,6 +10,7 @@
 ## Implemented
 
 - WhatsApp button on each admin order: a chat with the order's number and an Arabic confirmation message already typed (`apps/admin/src/features/orders/whatsapp.ts`). Staff send it themselves. Its picture links are the storefront's `/p/<picture id>`, which serves pictures of published products only.
+- Home page “Shop by category” photos: staff upload one per box on the admin Shop page; they live in the `banners` storage bucket under `categories/` (no table), and a box without one shows a product picture.
 - Workshop workers (migration `20270101190000_workshop_workers.sql`, **not yet applied to the hosted database**; apply it before publishing the app code): who worked on each order, piece prices, worker accounts and payments, pay taken off profit, per-order calculation and Excel export. See `docs/ADMIN.md`.
 - “Buy now” on product pages, the phone buy bar and sets: checkout for that choice alone (`/checkout?buy=now`), leaving the bag unchanged.
 - Sleeve length (half/full): a third variant option beside colour and size, chosen by staff per product and by the shopper; `order_items.sleeve` keeps it on the order.

@@ -35,8 +35,11 @@ export function publicFetchOptions(
   const publicSummary =
     url.pathname === "/rest/v1/rpc/get_product_review_summary" ||
     url.pathname === "/rest/v1/rpc/best_seller_ranks";
-  return ["GET", "HEAD"].includes(method) &&
-    ((table && publicTables.has(table)) || publicSummary)
+  // Listing the banner pictures is a read, though it is sent as a POST.
+  const pictureList = method === "POST" && url.pathname === "/storage/v1/object/list/banners";
+  return pictureList ||
+    (["GET", "HEAD"].includes(method) &&
+      ((table && publicTables.has(table)) || publicSummary))
     ? {
         cache: "force-cache" as const,
         next: { revalidate: 60, tags: [PUBLIC_STOREFRONT_TAG] },

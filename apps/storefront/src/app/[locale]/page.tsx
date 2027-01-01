@@ -16,7 +16,8 @@ import { Newsletter } from "@/components/store/newsletter";
 import { HeroCarousel } from "@/features/cms/hero-carousel";
 import { PromoSection } from "@/features/cms/promo-section";
 import { getActiveBanners } from "@/features/cms/repository";
-import type { CmsBanner } from "@/features/cms/types";
+import { getBannerImageUrl, type CmsBanner } from "@/features/cms/types";
+import { CATEGORY_FOLDER, categoryPhotos } from "@/features/cms/category-photos";
 import { orderByBestSellers } from "@/features/catalog/best-sellers";
 import { catalog } from "@/lib/catalog";
 import { copy, isLocale } from "@/lib/i18n";
@@ -49,10 +50,11 @@ export default async function HomePage({
   const t = copy[locale];
   const ar = locale === "ar";
 
-  const [products, banners, salesRanks] = await Promise.all([
+  const [products, banners, salesRanks, sectionPhotos] = await Promise.all([
     catalog.featured(),
     loadCmsBanners(),
     catalog.salesRanks(),
+    loadCategoryPhotos(),
   ]);
   // The grid leads with what sells; the first three of those wear the badge.
   const shelf = orderByBestSellers(products, salesRanks).slice(0, 8);
@@ -73,7 +75,12 @@ export default async function HomePage({
       ["unisex", ar ? "للجميع" : "Unisex"],
     ] as const
   )
-    .map(([category, label]) => ({ category, label, product: products.filter((item) => item.category === category).at(-1) }))
+    .map(([category, label]) => ({
+      category,
+      label,
+      product: products.filter((item) => item.category === category).at(-1),
+      photo: getBannerImageUrl(sectionPhotos[category] ?? null),
+    }))
     .filter((item) => item.product);
 
   const primaryButton =
@@ -183,14 +190,14 @@ export default async function HomePage({
         <section className="reveal mx-auto max-w-[1440px] px-3 pt-10 sm:px-6 md:pt-16 lg:px-8">
           <h2 className="px-1 font-serif text-2xl md:text-4xl">{ar ? "تسوق حسب القسم" : "Shop by category"}</h2>
           <nav aria-label={ar ? "الأقسام" : "Categories"} className="mt-4 grid grid-cols-2 gap-3 md:mt-6 md:grid-cols-4 md:gap-4">
-            {audiences.map(({ category, label, product }, index) => (
+            {audiences.map(({ category, label, product, photo }, index) => (
               <Link
                 key={category}
                 href={`/${locale}/shop?category=${category}`}
                 className={`group relative isolate flex items-end overflow-hidden rounded-3xl bg-[#ebe9e4] p-3 md:aspect-auto md:h-[420px] md:p-5 ${audiences.length === 2 ? "aspect-[3/4] md:col-span-2" : index === 0 ? "col-span-2 aspect-[4/3] md:col-span-2" : "aspect-[3/4]"}`}
               >
                 <Image
-                  src={product!.image.src}
+                  src={photo ?? product!.image.src}
                   alt=""
                   fill
                   sizes={index === 0 ? "(min-width: 768px) 50vw, 100vw" : "(min-width: 768px) 25vw, 50vw"}
@@ -256,6 +263,17 @@ export default async function HomePage({
       <Newsletter locale={locale} />
     </main>
   );
+}
+
+/** The photos staff gave the category boxes; a box without one shows a product picture. */
+async function loadCategoryPhotos() {
+  if (!hasSupabaseEnvironment()) return {};
+  try {
+    const { data } = await createPublicClient().storage.from("banners").list(CATEGORY_FOLDER, { limit: 100 });
+    return categoryPhotos((data ?? []).map((file) => file.name));
+  } catch {
+    return {};
+  }
 }
 
 async function loadCmsBanners(): Promise<{
