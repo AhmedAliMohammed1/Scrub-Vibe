@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Check, Heart, Plus, Star, X } from "lucide-react";
+import { Check, Flame, Heart, Plus, Star, X } from "lucide-react";
 import type { Product } from "@/features/catalog/types";
 import { discountPercent, formatMoney } from "@/lib/money";
 import type { Locale } from "@/lib/i18n";
@@ -13,10 +13,12 @@ export function ProductCard({
   product,
   locale,
   priority = false,
+  bestSeller = false,
 }: {
   product: Product;
   locale: Locale;
   priority?: boolean;
+  bestSeller?: boolean;
 }) {
   const { addToCart, toggleWishlist, wishlist } = useShop();
   const [added, setAdded] = useState(false);
@@ -94,24 +96,34 @@ export function ProductCard({
           />
         </Link>
 
-        {product.badge === "sale" && discount ? (
-          <span className="absolute start-2 top-2 rounded-full bg-[var(--accent-warm)] px-2.5 py-1 text-xs font-bold text-white">
-            <bdi>-{discount}%</bdi>
-          </span>
-        ) : product.badge === "low" ? (
-          <span className="absolute start-2 top-2 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-[var(--accent-warm)]">
-            {ar ? "كمية محدودة" : "Low stock"}
-          </span>
-        ) : product.badge === "new" ? (
-          <span className="absolute start-2 top-2 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-[var(--brand-950)]">
-            {ar ? "جديد" : "New"}
-          </span>
-        ) : null}
+        {/* A full-width strip, so the words are never cut on a two-column phone. */}
+        {bestSeller && (
+          <p className="pointer-events-none absolute inset-x-0 top-0 flex h-8 items-center justify-center gap-1.5 bg-[var(--brand-950)] text-xs font-bold text-white">
+            <Flame size={14} fill="currentColor" className="shrink-0 text-[#ffb454]" aria-hidden="true" />
+            {ar ? "الأكثر مبيعاً" : "Best seller"}
+          </p>
+        )}
+
+        <div className={`pointer-events-none absolute start-2 flex flex-col items-start gap-1 ${bestSeller ? "top-10" : "top-2"}`}>
+          {product.badge === "sale" && discount ? (
+            <span className="rounded-full bg-[var(--accent-warm)] px-2.5 py-1 text-xs font-bold text-white">
+              <bdi>-{discount}%</bdi>
+            </span>
+          ) : product.badge === "low" ? (
+            <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-[var(--accent-warm)]">
+              {ar ? "كمية محدودة" : "Low stock"}
+            </span>
+          ) : product.badge === "new" && !bestSeller ? (
+            <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-[var(--brand-950)]">
+              {ar ? "جديد" : "New"}
+            </span>
+          ) : null}
+        </div>
 
         <button
           type="button"
           onClick={() => toggleWishlist(product.id)}
-          className={`absolute end-2 top-2 grid size-11 place-items-center rounded-full bg-white/95 transition hover:scale-105 ${
+          className={`absolute end-2 grid size-11 place-items-center rounded-full bg-white/95 transition hover:scale-105 ${bestSeller ? "top-10" : "top-2"} ${
             wished ? "text-[var(--accent-warm)]" : "text-[var(--text-strong)]"
           }`}
           aria-label={

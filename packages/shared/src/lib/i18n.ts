@@ -24,6 +24,8 @@ export const copy = {
       "Premium scrubs made in our own factory with practical details, a precise fit and all-day comfort.",
     shopWomen: "Shop female scrubs",
     shopMen: "Shop male scrubs",
+    bestSellers: "Best sellers",
+    bestSellersBody: "What customers order most, followed by the rest of the collection.",
     arrivals: "Scrubs made to move",
     arrivalsBody:
       "The latest Scrub Vibe designs, ready for the pace of your day.",
@@ -49,6 +51,8 @@ export const copy = {
       "سكراب عالي الجودة من مصنعنا بقصات عملية ومقاس مضبوط وراحة تدوم طوال اليوم.",
     shopWomen: "تسوقي السكراب الحريمي",
     shopMen: "تسوق السكراب الرجالي",
+    bestSellers: "الأكثر مبيعاً",
+    bestSellersBody: "الأكثر طلبًا من عملائنا، وبعدها باقي التشكيلة.",
     arrivals: "سكراب يتحرك معك",
     arrivalsBody: "أحدث تصميمات سكراب فايب، جاهزة لإيقاع يومك.",
     viewAll: "عرض الكل",

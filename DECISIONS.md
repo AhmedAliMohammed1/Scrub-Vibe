@@ -67,3 +67,7 @@
 ## ADR-017 — Separate Storefront and Admin Applications
 
 **Status:** Accepted. **Reason:** Staff tools and the customer store have different audiences, risk and release needs. They are now two Next.js apps in one pnpm workspace that share `packages/shared`, so staff routes and mutations are not shipped with the storefront. `scripts/verify-workspace.mjs` runs after every full build and fails if staff routes or actions appear in the storefront, or if cron jobs or payment webhooks appear in the admin. Both apps use the same Supabase project, and database policies remain the final authorization check.
+
+## ADR-018 — Best Sellers on the Home Page
+
+**Status:** Accepted. **Reason:** Visitors should see what sells first, but sales figures are private and the storefront reads as an anonymous visitor. A `security definer` function, `best_seller_ranks`, adds up pieces sold (website orders from confirmation onwards less completed returns, plus money-book sales not cancelled or returned) and returns only each product's place, never a quantity. If it cannot be read, the page keeps its newest-first order.
