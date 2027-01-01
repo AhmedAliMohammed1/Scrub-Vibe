@@ -22,6 +22,7 @@ import type { Locale } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
 import { sleeveName } from "@/features/catalog/sleeves";
 import { payFullLabel, splitDiscount } from "@/features/promotions/pay-full";
+import { systemNote } from "@/features/orders/system-note";
 import { createClient } from "@/lib/supabase/client";
 import type { TrackedOrder } from "./types";
 import { OrderAccountPrompt } from "./order-account-prompt";
@@ -45,19 +46,6 @@ type FetchResult =
   | { state: "ready"; order: TrackedOrder; lockedInfo: null }
   | { state: "locked"; order: null; lockedInfo: LockedInfo }
   | { state: "error"; order: null; lockedInfo: null };
-
-// Notes the database writes itself. Anything staff typed is shown as written.
-const systemNotes: Record<string, [string, string]> = {
-  "Order created after phone verification": ["Order received", "تم استلام الطلب"],
-  "COD deposit submitted for review": ["Deposit sent, waiting to be checked", "تم إرسال المقدم وبانتظار المراجعة"],
-  "Payment window expired": ["The time to pay ran out", "انتهت مهلة الدفع"],
-  "Payment proof approved": ["Your payment was approved", "تم قبول إيصال الدفع"],
-  "Payment proof rejected": ["The payment receipt was not accepted", "إيصال الدفع اترفض"],
-};
-
-function systemNote(note: string, ar: boolean) {
-  return systemNotes[note]?.[ar ? 1 : 0] ?? note;
-}
 
 function storedToken(orderNumber: string) {
   try {
