@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A kind of work that was never used can now be deleted from the workshop prices screen (new migration).
 - Workshop workers: record who cut, sewed and finished each order, set prices per piece (with special prices per worker or product), pay workers and see what is owed. Workers' pay is taken off profit, each order shows its full calculation, and the work log downloads to Excel (new migration).
 - Shoppers can choose half sleeve or full sleeve on the product page, quick add and sets; the length shows in the bag, checkout, orders, invoices, returns, emails and the workshop list. Staff set which lengths a product comes in with one tap when adding or editing it, and each length has its own stock. The scrub sets start with both (new migration).
 - On product pages, the size suggested from the shopper’s measurements is now selected for them. A size they tap afterwards, or one named in the link, is kept.

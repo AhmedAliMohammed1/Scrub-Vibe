@@ -64,6 +64,10 @@ const errors: Record<string, [string, string]> = {
     "This was already saved. Check the list before sending it again.",
     "ده اتسجل قبل كده. شوف القايمة قبل ما تبعته تاني.",
   ],
+  JOB_IN_USE: [
+    "Work is recorded on it, so it can only be switched off.",
+    "متسجل عليها شغل، فتقدر توقفها بس.",
+  ],
   NAME_TAKEN: ["That name is already used.", "الاسم ده موجود قبل كده."],
   NAME_REQUIRED: ["Type the name.", "اكتب الاسم."],
   RATE_TARGET_REQUIRED: ["Choose a worker or a product for this price.", "اختار عامل أو منتج للسعر ده."],

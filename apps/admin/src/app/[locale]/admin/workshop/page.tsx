@@ -205,7 +205,7 @@ function MakeCard({ item, locale, money, options }: { item: ToMake; locale: Loca
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="variantId" value={item.variantId} />
         <input type="hidden" name="seen" value={item.quantity} />
-        {options.workers.length > 0 && (
+        {options.workers.length > 0 && options.jobs.length > 0 && (
           <WorkerPicker locale={locale} options={options} productId={options.products[item.variantId] ?? null} />
         )}
         <div className="grid grid-cols-[6rem_1fr] items-end gap-3">

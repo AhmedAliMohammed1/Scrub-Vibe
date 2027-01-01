@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Fold } from "@/components/admin/ui";
 import { requireMoneyAccess, unwrap } from "@/features/money/data";
 import { fromMinor, isolate, money } from "@/features/money/format";
-import { saveJobAction, saveRateAction } from "@/features/workers/actions";
+import { deleteJobAction, saveJobAction, saveRateAction } from "@/features/workers/actions";
 import type { Prices } from "@/features/workers/types";
 import { Confirm, field, panel, primary, secondary, WorkshopShell } from "@/features/workers/ui";
 import { OnceForm, PendingButton } from "@/features/workshop/once-form";
@@ -47,7 +47,8 @@ export default async function PiecePricesPage({
       <section className="grid gap-2">
         <h2 className="text-lg font-bold">{ar ? "الشغلانات وسعرها العادي" : "Kinds of work and their usual price"}</h2>
         {jobs.map((job) => (
-          <OnceForm key={job.id} action={saveJobAction} className={`${panel} grid gap-3 sm:grid-cols-[1fr_1fr_8rem_auto] sm:items-end`}>
+          <div key={job.id} className={`${panel} grid gap-2`}>
+          <OnceForm action={saveJobAction} className="grid gap-3 sm:grid-cols-[1fr_1fr_8rem_auto] sm:items-end">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="back" value={here} />
             <input type="hidden" name="id" value={job.id} />
@@ -72,6 +73,25 @@ export default async function PiecePricesPage({
               <PendingButton className={`${secondary} h-12`}>{ar ? "احفظ" : "Save"}</PendingButton>
             </div>
           </OnceForm>
+          {/* Only a kind of work with nothing recorded on it can be deleted. */}
+          {job.used === false && (
+            <Confirm
+              label={ar ? `امسح ${isolate(job.nameAr)}` : `Delete ${isolate(job.nameEn)}`}
+              question={
+                rates.some((rate) => rate.jobId === job.id)
+                  ? ar ? "أيوه، امسحها بأسعارها الخاصة" : "Yes, delete it and its special prices"
+                  : ar ? "أيوه، امسحها" : "Yes, delete it"
+              }
+              action={deleteJobAction}
+              hidden={{ locale, back: here, id: job.id }}
+            />
+          )}
+          {job.used && (
+            <p className="text-xs text-[var(--text-muted)]">
+              {ar ? "متسجل عليها شغل، فمينفعش تتمسح. شيل علامة «شغّالة» واحفظ لو مش عايزها." : "Work is recorded on it, so it cannot be deleted. Untick “In use” and save to switch it off."}
+            </p>
+          )}
+          </div>
         ))}
         <Fold title={ar ? "+ شغلانة جديدة" : "+ New kind of work"} hint={ar ? "تطريز، طباعة، زراير…" : "Embroidery, printing, buttons…"}>
           <OnceForm action={saveJobAction} className="grid gap-3 sm:grid-cols-3">
@@ -123,6 +143,7 @@ export default async function PiecePricesPage({
             ))}
           </ul>
         )}
+        {jobs.some((job) => job.active) && (
         <OnceForm action={saveRateAction} className={`${panel} grid gap-3 sm:grid-cols-2`}>
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="back" value={here} />
@@ -161,6 +182,7 @@ export default async function PiecePricesPage({
           </p>
           <PendingButton className={`${primary} sm:col-span-2`}>{ar ? "احفظ السعر" : "Save the price"}</PendingButton>
         </OnceForm>
+        )}
       </section>
     </WorkshopShell>
   );

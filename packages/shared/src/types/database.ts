@@ -2445,6 +2445,7 @@ export type Database = {
       workshop_add_entry: { Args: { p_worker: number; p_kind: string; p_done_on: string; p_job?: number; p_variant_id?: number; p_quantity?: number; p_rate?: number; p_note?: string; p_key?: string }; Returns: undefined }
       workshop_edit_work: { Args: { p_id: number; p_quantity: number; p_rate: number }; Returns: undefined }
       workshop_remove_work: { Args: { p_id: number }; Returns: undefined }
+      workshop_delete_job: { Args: { p_id: number }; Returns: undefined }
       workshop_price_unpriced: { Args: never; Returns: number }
       workshop_pay: { Args: { p_worker: number; p_amount: number; p_account: Database["public"]["Enums"]["money_account"]; p_date: string; p_note?: string; p_key?: string }; Returns: undefined }
       save_shop_settings: { Args: { p_made_to_order: boolean; p_days_min: number; p_days_max: number }; Returns: undefined }
