@@ -22,8 +22,8 @@ export function canStillChange(status: TrackedOrder["status"]) {
 /**
  * The picture of the colour that was ordered, or one of the product that is not of
  * any colour. An order keeps the product's first picture, which is often another
- * colour, and another colour would mislead the customer: then there is no picture.
- * Pictures must be in display order.
+ * colour, and another colour could mislead the customer: then it is marked as a
+ * picture of the design only, so the message can say so. Pictures must be in display order.
  */
 function pictureOf(item: WhatsappOrder["order_items"][number], pictures: ProductPicture[], siteUrl?: string) {
   // Encodes spaces and Arabic file names, which would otherwise cut the link short.
@@ -37,10 +37,13 @@ function pictureOf(item: WhatsappOrder["order_items"][number], pictures: Product
   };
   const ofProduct = pictures.filter((picture) => picture.product_id === item.product_id);
   const chosen = ofProduct.find((picture) => picture.colour_code === item.colour_code) ?? ofProduct.find((picture) => !picture.colour_code);
-  if (chosen) return full(chosen.storage_path);
-  // Only other colours are left among the product's pictures: the order's own may be one of them.
   const own = full(item.image_url);
-  return ofProduct.some((picture) => full(picture.storage_path) === own) ? null : own;
+  // With no picture of this colour, show the order's own one if the product still has it,
+  // else the product's first. One the product no longer has is not trusted over those.
+  const design = ofProduct.find((picture) => full(picture.storage_path) === own) ?? ofProduct[0];
+  const url = full((chosen ?? design)?.storage_path) ?? own;
+  if (!url) return null;
+  return { url, designOnly: !chosen && ofProduct.length > 0 };
 }
 
 /** Customers often type the word themselves ("عمارة 5"), so it is not written twice. */
@@ -88,7 +91,8 @@ export function orderMessage(order: WhatsappOrder, pictures: ProductPicture[] = 
       `${index + 1}) *${item.title_ar}*`,
       [item.colour_ar && `اللون: ${item.colour_ar}`, item.size && `المقاس: ${item.size}`, sleeve && `الكم: ${sleeve}`].filter(Boolean).join(" | "),
       `العدد: ${item.quantity} | سعر القطعة: ${money(item.unit_price_minor)}`,
-      picture && `الصورة: ${picture}`,
+      picture && !picture.designOnly && `الصورة: ${picture.url}`,
+      picture?.designOnly && `*تنبيه:* الصورة دي للتصميم بس، ولونها مش لون أوردرك${item.colour_ar ? ` (${item.colour_ar})` : ""}.\nصورة التصميم: ${picture.url}`,
     ].filter(Boolean).join("\n");
   });
 

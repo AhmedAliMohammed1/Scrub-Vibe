@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The WhatsApp order message now includes the design's picture for a colour that has no picture, with a line saying the picture is of another colour.
 - Each order on the admin Orders screen has a WhatsApp button. It opens a chat with the number on the order, with an Arabic message already typed: the order number, every piece with its colour, size, sleeve, price and a link to its picture, the totals, deposit, balance and address. Staff press send themselves. The picture is a link (WhatsApp links cannot attach files).
 - A kind of work that was never used can now be deleted from the workshop prices screen (new migration).
 - Workshop workers: record who cut, sewed and finished each order, set prices per piece (with special prices per worker or product), pay workers and see what is owed. Workers' pay is taken off profit, each order shows its full calculation, and the work log downloads to Excel (new migration).

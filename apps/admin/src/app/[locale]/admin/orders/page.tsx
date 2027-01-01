@@ -146,7 +146,8 @@ export default async function AdminOrdersPage({
     payment_proofs(id, storage_path, amount_minor, status, review_note, created_at)
   `,
     )
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .order("id", { referencedTable: "order_items" });
   if (selectedStatuses) request = request.in("status", selectedStatuses);
   if (selectedView?.toMake === true) request = request.gt("pieces_to_make", 0);
   if (selectedView?.toMake === false) request = request.eq("pieces_to_make", 0);
