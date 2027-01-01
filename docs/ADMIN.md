@@ -35,7 +35,7 @@ Categories (`/en/admin/categories`) are available to product managers, admins an
 
 ## Workshop workers and piece pay
 
-Needs the `20270101180000_workshop_workers` migration.
+Needs the `20270101190000_workshop_workers` migration.
 
 - **Who made it:** "Made" in the queue can name one worker for each kind of work (cutting, sewing, finishing and any added later). The pieces are split over the waiting orders, oldest first. A worker can also be added later from the order's **Workers** page, reached from the queue, the orders screen and the money book's sales.
 - **Staff and admins:** support and warehouse staff choose workers and may remove what they added the same day. Only admins see prices and pay, manage workers and prices, pay, and correct entries. `/admin/workshop/team`, `/log` and `/prices` are for admins.

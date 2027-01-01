@@ -15,6 +15,7 @@ export function ProductInteractiveSection({
   footerContent,
   initialColourCode,
   initialSize,
+  initialSleeve,
 }: {
   product: Product;
   locale: Locale;
@@ -23,6 +24,7 @@ export function ProductInteractiveSection({
   footerContent?: ReactNode;
   initialColourCode?: string;
   initialSize?: string;
+  initialSleeve?: string;
 }) {
   const initialColour =
     product.colors.find((colour) => colour.code === initialColourCode) ?? product.colors.find((colour) => colour.inStock) ?? product.colors[0];
@@ -49,6 +51,7 @@ export function ProductInteractiveSection({
           product={product}
           locale={locale}
           initialSize={initialSize}
+          initialSleeve={initialSleeve}
           sizeChart={sizeChart}
           selectedColourCode={selectedColourCode}
           onSelectColourCode={setSelectedColourCode}

@@ -338,8 +338,8 @@ begin
   if v_order_id is not null then
     select coalesce(jsonb_agg(to_jsonb(l) order by l."labelAr"), '[]'::jsonb) into v_lines from (
       select i.variant_id as "variantId",
-        min(concat_ws(' · ', i.title_ar, i.colour_ar, i.size)) as "labelAr",
-        min(concat_ws(' · ', i.title_en, i.colour_en, i.size)) as "labelEn",
+        min(concat_ws(' · ', i.title_ar, i.colour_ar, i.size, private.sleeve_name(i.sleeve, 'ar'))) as "labelAr",
+        min(concat_ws(' · ', i.title_en, i.colour_en, i.size, private.sleeve_name(i.sleeve, 'en'))) as "labelEn",
         sum(i.quantity)::integer as quantity,
         case when v_admin then round(sum(i.quantity * i.unit_price_minor)::numeric / sum(i.quantity)) end as "unitPrice",
         case when v_admin and count(*) filter (where coalesce(s.unit_cost_minor, c.cost_minor) is null) = 0

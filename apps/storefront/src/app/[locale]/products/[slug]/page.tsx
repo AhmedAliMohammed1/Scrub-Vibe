@@ -13,6 +13,7 @@ import { ProductInteractiveSection } from "@/components/store/product-interactiv
 import { ProductCard } from "@/components/store/product-card";
 import { BundleCard } from "@/features/commercial/bundle-card";
 import { StockNotifyForm } from "@/features/commercial/stock-notify-form";
+import { variantRows } from "@/features/catalog/sleeves";
 import { getProductMerchandising } from "@/features/commercial/repository";
 import { catalog } from "@/lib/catalog";
 import { discountPercent, formatMoney } from "@/lib/money";
@@ -26,7 +27,7 @@ import { getSiteOrigin } from "@/features/auth/site-url";
 
 type Props = {
   params: Promise<{ locale: string; slug: string }>;
-  searchParams?: Promise<{ reviewPage?: string; colour?: string; size?: string }>;
+  searchParams?: Promise<{ reviewPage?: string; colour?: string; size?: string; sleeve?: string }>;
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -46,7 +47,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProductPage({ params, searchParams }: Props) {
   const [{ locale, slug }, query] = await Promise.all([
     params,
-    searchParams ?? Promise.resolve({ reviewPage: undefined, colour: undefined, size: undefined }),
+    searchParams ?? Promise.resolve({ reviewPage: undefined, colour: undefined, size: undefined, sleeve: undefined }),
   ]);
   if (!isLocale(locale)) notFound();
   const ar = locale === "ar";
@@ -141,6 +142,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
         locale={locale}
         initialColourCode={query.colour}
         initialSize={query.size}
+        initialSleeve={query.sleeve}
         sizeChart={sizeChartResult}
         headerContent={
           <>
@@ -199,11 +201,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
         footerContent={
           <>
             {(!p.availabilityPending && !p.madeToOrder && (!p.inStock ||
-              p.colors.some((colour) =>
-                Object.values(colour.stockBySize).some(
-                  (quantity) => quantity <= 0,
-                ),
-              ))) && <StockNotifyForm product={p} locale={locale} />}
+              variantRows(p).some((row) => row.quantity <= 0))) && <StockNotifyForm product={p} locale={locale} />}
 
             {/* Trust Assurances */}
             <div className="mt-10 divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-strong)]">

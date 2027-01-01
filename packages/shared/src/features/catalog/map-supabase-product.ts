@@ -1,6 +1,7 @@
 import type { Locale } from "../../lib/i18n";
 import type { Database } from "@/types/database";
-import type { Product, ProductColour } from "./types";
+import type { ColourStock, Product, ProductColour } from "./types";
+import { defaultSleeve, isSleeve, withSleeve, type Sleeve } from "./sleeves";
 
 type ProductTranslation = Pick<
   Database["public"]["Tables"]["product_translations"]["Row"],
@@ -112,58 +113,52 @@ export function mapCatalogProduct(
     );
     return valueIds.every((id) => variantValueIds.has(id));
   };
+  // The sleeve lengths on sale, half sleeve first.
+  const sleeveValues = (row.product_options.find((option) => option.code === "sleeve")?.product_option_values ?? [])
+    .filter((value) => isSleeve(value.code) && activeVariants.some((variant) => variantHasValues(variant, value.id)))
+    .toSorted((a, b) => a.position - b.position);
+  const stockFor = (colourId: number, sleeveId?: number): ColourStock => {
+    const ids = sleeveId === undefined ? [colourId] : [colourId, sleeveId];
+    const find = (list: ProductVariant[], sizeId: number) =>
+      list.find((variant) => variantHasValues(variant, sizeId, ...ids));
+    const byId = (list: ProductVariant[]) =>
+      Object.fromEntries(
+        sizeValues.flatMap((size) => {
+          const variant = find(list, size.id);
+          return variant ? [[size.label_en, String(variant.id)]] : [];
+        }),
+      );
+    const availableSizes = sizeValues
+      .filter((size) => find(orderableVariants, size.id))
+      .map((size) => size.label_en);
+    return {
+      sizes: availableSizes,
+      variants: byId(orderableVariants),
+      allVariants: byId(activeVariants),
+      stockBySize: Object.fromEntries(
+        sizeValues.map((size) => {
+          const inventory = find(activeVariants, size.id)?.inventory;
+          return [size.label_en, Math.max(0, (inventory?.on_hand ?? 0) - (inventory?.reserved ?? 0))];
+        }),
+      ),
+      inStock: availableSizes.length > 0,
+    };
+  };
   const colors: ProductColour[] = (colorOption?.product_option_values ?? [])
     .toSorted((a, b) => a.position - b.position)
     .map((color) => {
-      const availableSizes = sizeValues
-        .filter((size) =>
-          orderableVariants.some((variant) =>
-            variantHasValues(variant, color.id, size.id),
-          ),
-        )
-        .map((size) => size.label_en);
-      const variants = Object.fromEntries(
-        sizeValues.flatMap((size) => {
-          const variant = orderableVariants.find((item) =>
-            variantHasValues(item, color.id, size.id),
-          );
-          return variant ? [[size.label_en, String(variant.id)]] : [];
-        }),
-      );
-      const allVariants = Object.fromEntries(
-        sizeValues.flatMap((size) => {
-          const variant = activeVariants.find((item) =>
-            variantHasValues(item, color.id, size.id),
-          );
-          return variant ? [[size.label_en, String(variant.id)]] : [];
-        }),
-      );
-      const stockBySize = Object.fromEntries(
-        sizeValues.map((size) => {
-          const variant = activeVariants.find((item) =>
-            variantHasValues(item, color.id, size.id),
-          );
-          return [
-            size.label_en,
-            Math.max(
-              0,
-              (variant?.inventory?.on_hand ?? 0) -
-                (variant?.inventory?.reserved ?? 0),
-            ),
-          ];
-        }),
-      );
-
+      const bySleeve = sleeveValues.length
+        ? (Object.fromEntries(
+            sleeveValues.map((sleeve) => [sleeve.code, stockFor(color.id, sleeve.id)]),
+          ) as Partial<Record<Sleeve, ColourStock>>)
+        : undefined;
       return {
         id: String(color.id),
         code: color.code,
         swatch: color.swatch_hex ?? "#c8b298",
         name: { en: color.label_en, ar: color.label_ar },
-        sizes: availableSizes,
-        variants,
-        allVariants,
-        stockBySize,
-        inStock: availableSizes.length > 0,
+        ...(bySleeve ? bySleeve[sleeveValues[0].code as Sleeve]! : stockFor(color.id)),
+        bySleeve,
       };
     });
   const fallbackColour: ProductColour = {
@@ -179,7 +174,9 @@ export function mapCatalogProduct(
   };
   const primaryColour =
     colors.find((colour) => colour.inStock) ?? colors[0] ?? fallbackColour;
-  const sizes = [...new Set(colors.flatMap((colour) => colour.sizes))].toSorted(
+  const sizes = [...new Set(colors.flatMap((colour) =>
+    colour.bySleeve ? Object.values(colour.bySleeve).flatMap((stock) => stock.sizes) : colour.sizes,
+  ))].toSorted(
     (a, b) =>
       sizeValues.findIndex((value) => value.label_en === a) -
       sizeValues.findIndex((value) => value.label_en === b),
@@ -210,7 +207,7 @@ export function mapCatalogProduct(
     }));
   const primaryImage = mappedImages[0];
 
-  return {
+  const product: Product = {
     id: String(row.id),
     slug: row.slug,
     title: {
@@ -236,6 +233,7 @@ export function mapCatalogProduct(
     colorName: primaryColour.name,
     colors: colors.length ? colors : [fallbackColour],
     sizes,
+    sleeves: sleeveValues.length ? sleeveValues.map((value) => value.code as Sleeve) : undefined,
     inStock: orderableVariants.length > 0,
     madeToOrder,
     availabilityPending: row.product_variants.length === 0,
@@ -262,4 +260,6 @@ export function mapCatalogProduct(
       },
     },
   };
+  // Colours start on the length the shopper sees first.
+  return withSleeve(product, defaultSleeve(product));
 }

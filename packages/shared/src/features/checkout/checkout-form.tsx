@@ -23,6 +23,7 @@ import { useShop } from "@/components/store/cart-provider";
 import type { CartLine } from "@/features/cart/types";
 import type { Locale } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
+import { sleeveName } from "@/features/catalog/sleeves";
 import {
   calculateShippingQuote,
   type ShippingGovernorateOption,
@@ -1614,7 +1615,7 @@ export function CheckoutForm({
                     {line.title[locale]}
                   </strong>
                   <p className="text-xs text-[var(--text-muted)]">
-                    {line.colourName[locale]} · {line.size} · ×{line.quantity}
+                    {line.colourName[locale]} · {line.size}{line.sleeve && ` · ${sleeveName(line.sleeve, locale)}`} · ×{line.quantity}
                   </p>
                 </div>
                 <strong className="text-xs font-bold text-[var(--text-strong)]">

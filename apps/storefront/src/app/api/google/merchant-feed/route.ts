@@ -1,5 +1,6 @@
 import { getSiteOrigin } from "@/features/auth/site-url";
 import { catalog } from "@/lib/catalog";
+import { sleeveName, variantRows } from "@/features/catalog/sleeves";
 
 export const dynamic = "force-dynamic";
 
@@ -16,16 +17,13 @@ export async function GET() {
   const origin = getSiteOrigin();
   const products = await catalog.featured();
   const items = products.flatMap((product) =>
-    product.colors.flatMap((colour) =>
-      Object.entries(colour.allVariants).map(([size, variantId]) => {
-        const available = product.madeToOrder
-          ? colour.sizes.includes(size)
-          : (colour.stockBySize[size] ?? 0) > 0;
+    variantRows(product).map(({ colour, sleeve, size, variantId, quantity, orderable }) => {
+        const available = product.madeToOrder ? orderable : quantity > 0;
         const regularPrice = product.compareAt ?? product.price;
         const salePrice = product.compareAt
           ? `<g:sale_price>${(product.price / 100).toFixed(2)} EGP</g:sale_price>`
           : "";
-        const link = `${origin}/en/products/${product.slug}?colour=${encodeURIComponent(colour.code)}&size=${encodeURIComponent(size)}`;
+        const link = `${origin}/en/products/${product.slug}?colour=${encodeURIComponent(colour.code)}&size=${encodeURIComponent(size)}${sleeve ? `&sleeve=${sleeve}` : ""}`;
         const image = new URL(product.image.src, origin).toString();
         const gender =
           product.category === "women"
@@ -37,7 +35,7 @@ export async function GET() {
           "<item>",
           `<g:id>${xml(variantId)}</g:id>`,
           `<g:item_group_id>${xml(product.id)}</g:item_group_id>`,
-          `<title>${xml(`${product.title.en} - ${colour.name.en} ${size}`)}</title>`,
+          `<title>${xml([`${product.title.en} - ${colour.name.en} ${size}`, sleeveName(sleeve, "en")].filter(Boolean).join(" "))}</title>`,
           `<description>${xml(product.description.en)}</description>`,
           `<link>${xml(link)}</link>`,
           `<g:image_link>${xml(image)}</g:image_link>`,
@@ -53,8 +51,7 @@ export async function GET() {
           "<g:identifier_exists>false</g:identifier_exists>",
           "</item>",
         ].join("");
-      }),
-    ),
+    }),
   );
   const body = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>Scrub Vibe Egypt</title><link>${xml(origin)}</link><description>Premium medical scrubs and lab coats in Egypt</description>${items.join("")}</channel></rss>`;
   return new Response(body, {

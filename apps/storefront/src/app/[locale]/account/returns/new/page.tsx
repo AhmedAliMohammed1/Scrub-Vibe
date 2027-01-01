@@ -23,7 +23,7 @@ export default async function NewReturnPage({
   const { data: order } = await supabase
     .from("orders")
     .select(
-      "id, order_number, status, delivered_at, order_items(id, title_en, title_ar, colour_en, colour_ar, size, quantity)",
+      "id, order_number, status, delivered_at, order_items(id, title_en, title_ar, colour_en, colour_ar, size, sleeve, quantity)",
     )
     .eq("id", query.order)
     .eq("user_id", userId)

@@ -1,4 +1,5 @@
 import type { Product } from "@/features/catalog/types";
+import type { Sleeve } from "@/features/catalog/sleeves";
 
 export type CartLine = {
   key: string;
@@ -13,6 +14,8 @@ export type CartLine = {
   colourName: Product["colorName"];
   swatch: string;
   size: string;
+  /** Half or full sleeve, when the product has the choice. */
+  sleeve?: Sleeve;
   quantity: number;
   availableStock?: number;
 };

@@ -249,7 +249,7 @@ describe("what is owed", () => {
 });
 
 describe("the database change", () => {
-  const sql = readFileSync(resolve(__dirname, "../../supabase/migrations/20270101180000_workshop_workers.sql"), "utf8");
+  const sql = readFileSync(resolve(__dirname, "../../supabase/migrations/20270101190000_workshop_workers.sql"), "utf8");
 
   it("locks every new table", () => {
     for (const table of ["workshop_workers", "workshop_jobs", "workshop_rates", "workshop_work"]) {

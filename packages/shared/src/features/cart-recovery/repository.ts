@@ -42,6 +42,7 @@ export async function findCandidates(
       colourEn: typeof item.colour_en === "string" ? item.colour_en : null,
       colourAr: typeof item.colour_ar === "string" ? item.colour_ar : null,
       size: typeof item.size === "string" ? item.size : null,
+      sleeve: typeof item.sleeve === "string" ? item.sleeve : null,
       imageUrl: typeof item.image_url === "string" ? item.image_url : null,
       quantity: Number(item.quantity ?? 1),
       priceMinor: Number(item.price_minor ?? 0),

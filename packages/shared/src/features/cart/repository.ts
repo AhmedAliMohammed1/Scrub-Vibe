@@ -1,5 +1,6 @@
 import type { CartLine, SyncResponse } from "./types";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { isSleeve } from "../catalog/sleeves";
 import type { Database } from "@/types/database";
 
 export function mapSyncCartLine(raw: Record<string, unknown>): CartLine {
@@ -7,6 +8,7 @@ export function mapSyncCartLine(raw: Record<string, unknown>): CartLine {
   const variantId = String(raw.variant_id ?? "");
   const colourCode = String(raw.colour_code ?? "default");
   const size = String(raw.size ?? "M");
+  const sleeve = isSleeve(raw.sleeve) ? raw.sleeve : undefined;
   const titleEn = String(raw.title_en ?? "Scrub Vibe");
   const titleAr = String(raw.title_ar ?? "سكراب فايب");
   const priceMinor = typeof raw.price_minor === "number" ? raw.price_minor : 0;
@@ -14,7 +16,7 @@ export function mapSyncCartLine(raw: Record<string, unknown>): CartLine {
     typeof raw.cod_deposit_minor === "number" ? raw.cod_deposit_minor : 0;
 
   return {
-    key: `${productId}:${colourCode}:${size}`,
+    key: [productId, colourCode, size, sleeve].filter(Boolean).join(":"),
     productId,
     variantId,
     slug: String(raw.slug ?? ""),
@@ -35,6 +37,7 @@ export function mapSyncCartLine(raw: Record<string, unknown>): CartLine {
     },
     swatch: String(raw.swatch ?? "#171717"),
     size,
+    sleeve,
     quantity: Math.max(1, Math.min(10, Number(raw.quantity) || 1)),
     availableStock:
       typeof raw.available_stock === "number" ? raw.available_stock : undefined,

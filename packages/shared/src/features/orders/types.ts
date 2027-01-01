@@ -82,6 +82,7 @@ export type TrackedOrder = {
     colour_en: string | null;
     colour_ar: string | null;
     size: string | null;
+    sleeve?: string | null;
     image_url: string | null;
     unit_price_minor: number;
     quantity: number;

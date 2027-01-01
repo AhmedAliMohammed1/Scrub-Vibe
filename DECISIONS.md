@@ -75,3 +75,7 @@
 ## ADR-019 — Buy Now Is Separate From the Bag
 
 **Status:** Accepted. **Reason:** A shopper who presses “Buy now” is asking to pay for that piece, not for whatever was left in the bag earlier, and should not lose the bag either. The choice is kept apart from the bag in the browser tab, the checkout marks the order `buyNow` so the bag is neither emptied nor counted as a recovered cart, and the shopper can move the piece into the bag and pay for everything from the checkout. If the choice is gone, `/checkout?buy=now` says so instead of falling back to the bag.
+
+## ADR-020 — Sleeve Length Is Part of the Variant
+
+**Status:** Accepted. **Reason:** Half and full sleeve are different garments to cut, stock, return and count, so each colour and size has one variant per length instead of a note on the order line. The price is the same for both. A product with one length or none keeps a single variant per colour and size. When an existing product first gets both lengths, its current pieces become half sleeve, so their stock, SKU and order history stay; the full-sleeve pieces get SKUs ending in `-LONG`. Removing a length switches its variants off rather than deleting them.

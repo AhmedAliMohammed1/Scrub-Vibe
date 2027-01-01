@@ -33,7 +33,7 @@ export async function GET(
       shipping_minor, discount_minor, total_minor, currency, shipment_number,
       discount_code, discount_campaign_name_en, discount_campaign_name_ar,
       courier, tracking_url, created_at, paid_at, shipped_at, delivered_at,
-      order_items(id, sku, title_en, title_ar, colour_en, colour_ar, size, image_url, unit_price_minor, quantity, line_total_minor, cod_deposit_unit_minor, cod_deposit_line_minor),
+      order_items(id, sku, title_en, title_ar, colour_en, colour_ar, size, sleeve, image_url, unit_price_minor, quantity, line_total_minor, cod_deposit_unit_minor, cod_deposit_line_minor),
       order_status_history(id, status, payment_status, note, created_at),
       payment_proofs(id, status, review_note, created_at)
     `,
