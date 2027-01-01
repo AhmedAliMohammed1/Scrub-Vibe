@@ -21,14 +21,16 @@ export const QUALITY_DEFAULTS = {
 /** A close-up of the shop's own fabric, shown when the block has no photo. */
 export const QUALITY_PHOTO = "/images/scrub-vibe/fabric-detail.webp";
 
-/** Splits what staff typed: lines starting with a dash or tick become the checklist. */
+/** Splits what staff typed, keeping its order: lines starting with a dash or tick form a checklist. */
 export function splitBody(body: string | null) {
-  const paragraphs: string[] = [];
-  const points: string[] = [];
+  const blocks: { ticked: boolean; lines: string[] }[] = [];
   for (const line of (body ?? "").split("\n").map((text) => text.trim()).filter(Boolean)) {
     const point = /^[-•*✓✔]\s*(.+)$/.exec(line);
-    if (point) points.push(point[1]);
-    else paragraphs.push(line);
+    const ticked = Boolean(point);
+    const text = point ? point[1] : line;
+    const last = blocks.at(-1);
+    if (last?.ticked === ticked) last.lines.push(text);
+    else blocks.push({ ticked, lines: [text] });
   }
-  return { paragraphs, points };
+  return blocks;
 }

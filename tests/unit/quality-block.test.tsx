@@ -4,9 +4,13 @@ import { PromoSection } from "@/features/cms/promo-section";
 import { splitBody } from "@/features/cms/quality";
 
 describe("quality and warranty block", () => {
-  it("turns dashed lines into points and keeps the rest as text", () => {
-    expect(splitBody("Hello\r\n\n- one\n✓ two\nbye")).toEqual({ paragraphs: ["Hello", "bye"], points: ["one", "two"] });
-    expect(splitBody(null)).toEqual({ paragraphs: [], points: [] });
+  it("turns dashed lines into points, in the order staff typed them", () => {
+    expect(splitBody("Hello\r\n\n- one\n✓ two\nbye")).toEqual([
+      { ticked: false, lines: ["Hello"] },
+      { ticked: true, lines: ["one", "two"] },
+      { ticked: false, lines: ["bye"] },
+    ]);
+    expect(splitBody(null)).toEqual([]);
   });
 
   it("shows the warranty wording and links when staff have written nothing", () => {

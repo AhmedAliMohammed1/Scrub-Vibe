@@ -36,6 +36,23 @@ describe("home page review strip", () => {
     expect(container.querySelector("video")).toHaveAttribute("poster", "/b.webp");
   });
 
+  it("waits while the keyboard is on an arrow", () => {
+    vi.useFakeTimers();
+    const move = vi.fn();
+    HTMLElement.prototype.scrollBy = move;
+    HTMLElement.prototype.scrollTo = move;
+    render(<ReviewWall locale="en" reviews={[review("a", { text: "one" }), review("b", { text: "two" })]} />);
+    const next = screen.getByRole("button", { name: "Next review" });
+    // jsdom does not tell keyboard focus from a mouse click.
+    next.matches = (selector: string) => selector === ":focus-visible";
+    fireEvent.focus(next);
+    vi.advanceTimersByTime(20000);
+    expect(move).not.toHaveBeenCalled();
+    fireEvent.blur(next);
+    vi.advanceTimersByTime(4600);
+    expect(move).toHaveBeenCalledTimes(1);
+  });
+
   it("moves by itself until stopped", () => {
     vi.useFakeTimers();
     const move = vi.fn();

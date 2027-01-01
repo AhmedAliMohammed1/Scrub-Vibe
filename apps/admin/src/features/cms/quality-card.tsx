@@ -90,7 +90,9 @@ export function QualityCard({ locale, banner }: { locale: Locale; banner: CmsBan
               text:
                 result.error === "title_required"
                   ? ar ? "اكتب العنوان بالعربي وبالإنجليزي." : "Write the headline in Arabic and in English."
-                  : ar ? "تعذر الحفظ. حاول مرة أخرى." : "Could not save. Please try again.",
+                  : result.error === "invalid_image"
+                    ? ar ? "الملف ده مش صورة. اختار صورة JPG أو PNG أو WebP." : "That file is not a photo. Choose a JPG, PNG or WebP."
+                    : ar ? "تعذر الحفظ. حاول مرة أخرى." : "Could not save. Please try again.",
             },
       );
     });

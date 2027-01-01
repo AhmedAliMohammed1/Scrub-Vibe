@@ -30,6 +30,12 @@ export function ReviewWall({ reviews, locale }: { reviews: WallReview[]; locale:
     else list.scrollBy({ left: (card.offsetWidth + 16) * direction * rtl, behavior: "smooth" });
   }
 
+  // The strip waits while the keyboard is on an arrow. A mouse click on one does not stop it.
+  const arrow = {
+    onFocus: (event: React.FocusEvent<HTMLButtonElement>) => (held.current.focus = event.target.matches(":focus-visible")),
+    onBlur: () => (held.current.focus = false),
+  };
+
   useEffect(() => {
     if (stopped || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     const watcher =
@@ -59,7 +65,7 @@ export function ReviewWall({ reviews, locale }: { reviews: WallReview[]; locale:
         </h2>
         {reviews.length > 1 && (
           <div className="flex gap-2">
-            <button type="button" className={control} onClick={() => step(-1)} aria-label={ar ? "الرأي السابق" : "Previous review"}>
+            <button type="button" {...arrow} className={control} onClick={() => step(-1)} aria-label={ar ? "الرأي السابق" : "Previous review"}>
               <ChevronLeft size={20} className="rtl:-scale-x-100" aria-hidden="true" />
             </button>
             <button
@@ -70,7 +76,7 @@ export function ReviewWall({ reviews, locale }: { reviews: WallReview[]; locale:
             >
               {stopped ? <Play size={18} aria-hidden="true" /> : <Pause size={18} aria-hidden="true" />}
             </button>
-            <button type="button" className={control} onClick={() => step(1)} aria-label={ar ? "الرأي التالي" : "Next review"}>
+            <button type="button" {...arrow} className={control} onClick={() => step(1)} aria-label={ar ? "الرأي التالي" : "Next review"}>
               <ChevronRight size={20} className="rtl:-scale-x-100" aria-hidden="true" />
             </button>
           </div>
