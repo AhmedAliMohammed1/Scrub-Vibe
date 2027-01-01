@@ -25,12 +25,14 @@ type Props = {
   currentSize: string;
   savedFit: SavedFit;
   onSelectSize?: (size: string) => void;
+  /** The shopper changed their details and they now point to a size this product has. */
+  onMeasured?: () => void;
 };
 
 const fields: FitField[] = ["heightCm", "weightKg", "chest", "shoulder", "waist", "hips", "thigh"];
 type Tab = "finder" | "chart" | "help";
 
-export function SizeGuideDialog({ isOpen, onClose, chart, category, productTitle, sizes, locale, currentSize, savedFit, onSelectSize }: Props) {
+export function SizeGuideDialog({ isOpen, onClose, chart, category, productTitle, sizes, locale, currentSize, savedFit, onSelectSize, onMeasured }: Props) {
   const ar = locale === "ar";
   const [tab, setTab] = useState<Tab>("finder");
   const [unit, setUnit] = useState<MeasurementUnit>("cm");
@@ -72,6 +74,8 @@ export function SizeGuideDialog({ isOpen, onClose, chart, category, productTitle
     const saved: SavedFit = { preference: nextPreference, audience: nextAudience };
     for (const field of fields) saved[field] = readInput(field, next[field]).value;
     saveFit(saved);
+    const found = recommendSize(rowsForProduct(chartFor(chart, nextAudience), sizes), saved, nextAudience);
+    if (found && !found.beyondChart && sizeLabelFor(found.size, sizes, currentSize)) onMeasured?.();
   }
 
   function changeField(field: FitField, text: string) {
@@ -200,14 +204,15 @@ export function SizeGuideDialog({ isOpen, onClose, chart, category, productTitle
                   <span className="text-[var(--text-muted)]">
                     {result.beyondChart || !label
                       ? ar ? say(audience, "مش في المقاسات الجاهزة — كلمينا واتساب", "مش في المقاسات الجاهزة — كلمنا واتساب") : "Not a ready size — ask on WhatsApp"
-                      : result.basis === "measurements"
-                        ? ar ? "حسب قياساتك" : "From your measurements"
-                        : ar ? "حسب وزنك" : "From your weight"}
+                      : `${label === currentSize && onSelectSize ? (ar ? "متحدد · " : "Selected · ") : ""}${
+                        result.basis === "measurements"
+                          ? ar ? "حسب قياساتك" : "From your measurements"
+                          : ar ? "حسب وزنك" : "From your weight"}`}
                   </span>
                 </p>
                 {label && onSelectSize && (
-                  <button type="button" onClick={() => pick(result.size)} className="min-h-12 shrink-0 rounded-lg bg-[var(--brand-700)] px-4 text-sm font-bold text-white hover:bg-[var(--brand-950)]">
-                    {ar ? say(audience, "اختاري المقاس", "اختار المقاس") : "Use this size"}
+                  <button type="button" onClick={() => (label === currentSize ? onClose() : pick(result.size))} className="min-h-12 shrink-0 rounded-lg bg-[var(--brand-700)] px-4 text-sm font-bold text-white hover:bg-[var(--brand-950)]">
+                    {label === currentSize ? (ar ? "تمام" : "Done") : ar ? say(audience, "اختاري المقاس", "اختار المقاس") : "Use this size"}
                   </button>
                 )}
               </>

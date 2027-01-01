@@ -63,21 +63,24 @@ export function AddProduct({
     return product.sizes;
   }, [selectedColour, product.sizes]);
 
-  const [selectedSize, setSelectedSize] = useState(() => {
-    if (initialSize && initialColour && Object.hasOwn(initialColour.allVariants, initialSize)) return initialSize;
-    return (
+  // What the shopper chose themselves, by tapping or through a link.
+  // Until then the size follows their measurements.
+  const [pickedSize, setPickedSize] = useState<string | null>(() =>
+    initialSize && initialColour && Object.hasOwn(initialColour.allVariants, initialSize) ? initialSize : null,
+  );
+  const [defaultSize] = useState(
+    () =>
       // A size that is ready to send first, when there is one.
       initialColour?.sizes.find((item) => (initialColour.stockBySize[item] ?? 0) > 0) ??
       initialColour?.sizes[0] ??
       (initialColour ? Object.keys(initialColour.allVariants)[0] : "") ??
       product.sizes[0] ??
-      ""
-    );
-  });
-
-  const size = allSizes.includes(selectedSize)
-    ? selectedSize
-    : (allSizes[0] ?? "");
+      "",
+  );
+  const ownSize = pickedSize && allSizes.includes(pickedSize) ? pickedSize : null;
+  const plainSize = ownSize ?? (allSizes.includes(defaultSize) ? defaultSize : (allSizes[0] ?? ""));
+  // Measurements typed in the size guide since it opened, not yet written to the link.
+  const measured = useRef(false);
 
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
   // Load the guide on first use, then keep it so typed measurements survive.
@@ -120,7 +123,8 @@ export function AddProduct({
   const category: SizeCategory = product.category === "women" || product.category === "men" ? product.category : "unisex";
   const fitAudience = category === "unisex" ? (savedFit.audience ?? "women") : category;
   const fit = product.availabilityPending ? null : recommendSize(rowsForProduct(chartFor(sizeChart, fitAudience), allSizes), savedFit, fitAudience);
-  const fitSize = fit && !fit.beyondChart ? sizeLabelFor(fit.size, allSizes, size) : null;
+  const fitSize = fit && !fit.beyondChart ? sizeLabelFor(fit.size, allSizes, plainSize) : null;
+  const size = ownSize ?? fitSize ?? plainSize;
   const openSizeGuide = () => {
     setIsSizeGuideOpen(true);
     trackProductInteraction("view_size_guide", product.id);
@@ -152,10 +156,11 @@ export function AddProduct({
     </button>
   );
 
-  function persistSelection(colour: string, nextSize: string) {
+  function persistSelection(colour: string, nextSize: string, chosen = true) {
     const url = new URL(window.location.href);
     url.searchParams.set("colour", colour);
-    if (nextSize) url.searchParams.set("size", nextSize);
+    if (chosen && nextSize) url.searchParams.set("size", nextSize);
+    else url.searchParams.delete("size");
     window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
     trackProductInteraction("select_item", product.id, colour, nextSize);
   }
@@ -247,10 +252,9 @@ export function AddProduct({
                       : colour.sizes.length > 0
                         ? colour.sizes
                         : product.sizes;
-                  if (!newSizes.includes(selectedSize)) {
-                    setSelectedSize(newSizes[0] ?? "");
-                  }
-                  persistSelection(colour.code, newSizes.includes(selectedSize) ? selectedSize : newSizes[0] ?? "");
+                  const keep = pickedSize && newSizes.includes(pickedSize) ? pickedSize : null;
+                  setPickedSize(keep);
+                  persistSelection(colour.code, keep ?? (newSizes.includes(size) ? size : newSizes[0] ?? ""), Boolean(keep));
                 }}
                 className={`relative size-11 rounded-full border-2 border-white shadow-xs transition hover:scale-105 ${
                   isSelected
@@ -287,6 +291,11 @@ export function AddProduct({
           <strong className="font-bold text-[var(--text-strong)]">
             {ar ? "المقاس" : "Size"}:{" "}
             <span className="font-normal text-[#0e7468]">{size}</span>
+            {size === fitSize && (
+              <span className="ms-2 font-normal text-[var(--text-muted)]">
+                {ar ? "· حسب قياساتك" : "· from your measurements"}
+              </span>
+            )}
             {!isCurrentSelectionInStock && size && (
               <span className="ms-2 rounded-xs border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-xs font-bold text-amber-800">
                 {ar ? "غير متوفر" : "Sold out"}
@@ -303,7 +312,7 @@ export function AddProduct({
               <button
                 key={s}
                 type="button"
-                onClick={() => { setSelectedSize(s); persistSelection(colourCode, s); }}
+                onClick={() => { setPickedSize(s); persistSelection(colourCode, s); }}
                 aria-pressed={isSelected}
                 aria-label={
                   inStock
@@ -335,7 +344,7 @@ export function AddProduct({
                 )}
                 <span className="relative z-10">{s}</span>
                 {s === fitSize && (
-                  <span className="absolute inset-x-0 bottom-0 bg-emerald-600 text-[10px] leading-4 text-white">
+                  <span className="absolute inset-x-0 bottom-0 bg-emerald-700 text-[10px] leading-4 text-white">
                     {ar ? "مقاسك" : "yours"}
                   </span>
                 )}
@@ -472,7 +481,11 @@ export function AddProduct({
       {/* Size Guide Modal */}
       {guideUsed && <SizeGuideDialog
         isOpen={isSizeGuideOpen}
-        onClose={() => setIsSizeGuideOpen(false)}
+        onClose={() => {
+          setIsSizeGuideOpen(false);
+          if (measured.current && fitSize) persistSelection(colourCode, fitSize);
+          measured.current = false;
+        }}
         chart={sizeChart}
         category={category}
         productTitle={product.title[locale]}
@@ -480,7 +493,9 @@ export function AddProduct({
         locale={locale}
         currentSize={size}
         savedFit={savedFit}
-        onSelectSize={product.availabilityPending ? undefined : (newSize) => { setSelectedSize(newSize); persistSelection(colourCode, newSize); }}
+        onSelectSize={product.availabilityPending ? undefined : (newSize) => { measured.current = false; setPickedSize(newSize); persistSelection(colourCode, newSize); }}
+        // New measurements with a size we sell replace an earlier choice.
+        onMeasured={() => { measured.current = true; setPickedSize(null); }}
       />}
 
       {/* Stock Notification Modal */}
