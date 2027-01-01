@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
 import { Check, LoaderCircle } from "lucide-react";
 import { moderateReviewAction } from "@/features/reviews/admin-actions";
 import type { ProductReview, ReviewActionState } from "@/features/reviews/types";
+import { useKeptForm } from "@/lib/use-kept-form";
 
 const initialState: ReviewActionState = { status: "idle" };
 
@@ -15,13 +15,14 @@ export function ReviewModerationForm({
   locale: "en" | "ar";
 }) {
   const ar = locale === "ar";
-  const [state, action, pending] = useActionState(
+  const [state, action, pending, keepTyped] = useKeptForm(
     moderateReviewAction,
     initialState,
   );
 
   return (
     <form
+      ref={keepTyped}
       action={action}
       className="mt-5 rounded-xs border border-[#d9e2dd] bg-[#f6f9f7] p-4 sm:p-5"
     >
@@ -63,8 +64,8 @@ export function ReviewModerationForm({
             defaultValue={review.admin_response ?? ""}
             placeholder={
               ar
-                ? "يظهر أسفل التقييم المنشور..."
-                : "Shown below the published review..."
+                ? "يظهر أسفل التقييم المنشور…"
+                : "Shown below the published review…"
             }
             className="mt-2 min-h-24 w-full rounded-xs border border-neutral-300 bg-white px-3 py-2.5 text-sm font-normal leading-6 normal-case outline-none focus:border-[#0e7468] focus:ring-2 focus:ring-[#0e7468]/15"
           />
@@ -76,8 +77,8 @@ export function ReviewModerationForm({
             maxLength={1000}
             placeholder={
               ar
-                ? "للفريق فقط، لا تظهر للعميل..."
-                : "Staff only, never shown to customers..."
+                ? "للفريق فقط، لا تظهر للعميل…"
+                : "Staff only, never shown to customers…"
             }
             className="mt-2 min-h-24 w-full rounded-xs border border-neutral-300 bg-white px-3 py-2.5 text-sm font-normal leading-6 normal-case outline-none focus:border-[#0e7468] focus:ring-2 focus:ring-[#0e7468]/15"
           />
@@ -111,8 +112,8 @@ export function ReviewModerationForm({
           )}
           {pending
             ? ar
-              ? "جارٍ الحفظ..."
-              : "Saving..."
+              ? "جارٍ الحفظ…"
+              : "Saving…"
             : ar
               ? "حفظ القرار"
               : "Save decision"}

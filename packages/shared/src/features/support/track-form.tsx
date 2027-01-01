@@ -22,7 +22,7 @@ export function TrackForm({ locale }: { locale: Locale }) {
           required
           autoComplete="off"
           maxLength={80}
-          pattern="[A-Za-z0-9-]+"
+          pattern="[A-Za-z0-9\-]+"
           className="border border-[var(--border-subtle)] bg-white px-4 py-3"
           placeholder="SV-…"
           aria-describedby="tracking-help"

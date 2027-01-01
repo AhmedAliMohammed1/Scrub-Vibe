@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -14,6 +14,7 @@ import {
   TriangleAlert,
   X,
 } from "lucide-react";
+import { useDialogFocus } from "@/components/ui/use-dialog-focus";
 import { storefrontUrl } from "@/lib/application-urls";
 import type { Locale } from "@/lib/i18n";
 import { deleteProductAction, setProductStatusAction } from "./actions";
@@ -42,6 +43,10 @@ export function ProductTableActions({
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const [isPendingStatus, startStatusTransition] = useTransition();
+  const deleteDialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(deleteDialogRef, showDeleteModal, () => {
+    if (!isDeleting) setShowDeleteModal(false);
+  });
 
   const handleStatusChange = (nextStatus: "draft" | "active" | "archived") => {
     startStatusTransition(async () => {
@@ -165,6 +170,7 @@ export function ProductTableActions({
       {/* Delete Confirmation Modal */}
       {showDeleteModal && (
         <div
+          ref={deleteDialogRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-dialog-title"
@@ -202,7 +208,7 @@ export function ProductTableActions({
                 }}
                 disabled={isDeleting}
                 aria-label={ar ? "إغلاق" : "Close"}
-                className="grid size-8 place-items-center border border-black/10 text-neutral-500 hover:bg-neutral-100 hover:text-black transition"
+                className="grid size-11 shrink-0 place-items-center border border-black/10 text-neutral-500 hover:bg-neutral-100 hover:text-black transition"
               >
                 <X size={16} />
               </button>
@@ -249,7 +255,7 @@ export function ProductTableActions({
                 type="button"
                 disabled={isDeleting}
                 onClick={() => setShowDeleteModal(false)}
-                className="h-10 border border-black/20 bg-white px-4 text-xs font-bold tracking-wider text-neutral-700 hover:bg-neutral-50 transition disabled:opacity-50"
+                className="h-11 border border-black/20 bg-white px-4 text-xs font-bold tracking-wider text-neutral-700 hover:bg-neutral-50 transition disabled:opacity-50"
               >
                 {ar ? "إلغاء" : "Cancel"}
               </button>
@@ -257,7 +263,7 @@ export function ProductTableActions({
                 type="button"
                 disabled={isDeleting}
                 onClick={handleDelete}
-                className="flex h-10 min-w-32 items-center justify-center gap-2 bg-red-700 px-5 text-xs font-bold tracking-wider text-white hover:bg-red-800 transition disabled:opacity-50"
+                className="flex h-11 min-w-32 items-center justify-center gap-2 bg-red-700 px-5 text-xs font-bold tracking-wider text-white hover:bg-red-800 transition disabled:opacity-50"
               >
                 {isDeleting ? (
                   <Loader2 size={15} className="animate-spin" />

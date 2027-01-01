@@ -247,7 +247,7 @@ export function mapCatalogProduct(
     art: artFor(primaryColour.swatch),
     images: mappedImages,
     image: {
-      src: primaryImage?.src ?? "/images/scrub-vibe/female-collection.webp",
+      src: primaryImage?.src ?? "/images/scrub-vibe/no-photo.webp",
       alt: {
         en:
           primaryImage?.alt.en ??

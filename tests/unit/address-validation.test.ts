@@ -159,3 +159,21 @@ describe("Customer Address Validation & Formatting", () => {
     expect(arDisplay).toContain("علامة مميزة");
   });
 });
+
+describe("recipient name", () => {
+  const address = {
+    recipientName: "أحمد علي",
+    phone: "01012345678",
+    governorateCode: "cairo",
+    cityCode: "nasr_city",
+    city: "Nasr City",
+    streetAddress: "12 Test Street",
+  };
+
+  it("follows the same rule as checkout, which fills its name box from it", () => {
+    expect(addressInputSchema.safeParse(address).success).toBe(true);
+    for (const recipientName of ["أحمد", "عنوان تجربة 5"]) {
+      expect(addressInputSchema.safeParse({ ...address, recipientName }).success).toBe(false);
+    }
+  });
+});

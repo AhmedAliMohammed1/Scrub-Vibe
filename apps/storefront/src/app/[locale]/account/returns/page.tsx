@@ -12,6 +12,7 @@ import { requireUser } from "@/server/auth/roles";
 import {
   returnRefundMethodLabel,
   returnResolutionLabel,
+  returnReasonLabel,
   returnStatusLabel,
 } from "@/features/commercial/return-workflow";
 import { PaginationNav } from "@/components/ui/pagination-nav";
@@ -223,7 +224,7 @@ export default async function ReturnsPage({
                           {ar ? "سبب الطلب" : "Request reason"}
                         </p>
                         <p className="mt-2 text-sm font-semibold">
-                          {row.reason_code.replaceAll("_", " ")}
+                          {returnReasonLabel(row.reason_code, locale)}
                         </p>
                         {row.customer_note && (
                           <p className="mt-2 text-xs leading-5 text-neutral-600">

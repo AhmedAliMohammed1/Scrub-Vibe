@@ -161,7 +161,8 @@ export function trackStoreEvent(
   }
 
   trackMarketing(eventName, options.productId, options.metadata ?? {});
-  if (!hasSupabaseEnvironment()) return;
+  // The database has no "purchase" event: sending one only returns an error.
+  if (eventName === "purchase" || !hasSupabaseEnvironment()) return;
 
   try {
     // Query strings can contain private tracking tokens, phone numbers or auth codes.

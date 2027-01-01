@@ -209,9 +209,9 @@ export function ProductForm({
       <input type="hidden" name="imageUrl" value="" />
       <div className="flex items-start justify-between gap-4 border-b border-black/10 pb-6">
         <div>
-          <h2 className="mt-2 font-serif text-3xl">
+          <h1 className="mt-2 font-serif text-3xl">
             {ar ? "أضف منتجاً" : "Add a product"}
-          </h2>
+          </h1>
           <p className="mt-2 max-w-lg text-xs leading-5 text-neutral-500">
             {ar
               ? "أضف الصور والاسم والقسم والسعر ومقدم الدفع والألوان. الباقي اختياري."
@@ -293,7 +293,7 @@ export function ProductForm({
                         className="object-cover object-top"
                       />
                       {assignedColour ? (
-                        <div className="absolute top-2 left-2 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-neutral-800 shadow-xs">
+                        <div className="absolute top-2 start-2 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-neutral-800 shadow-xs">
                           <span
                             className="size-2.5 rounded-full border border-black/20"
                             style={{ backgroundColor: assignedColour.hex }}
@@ -303,7 +303,7 @@ export function ProductForm({
                           </span>
                         </div>
                       ) : (
-                        <div className="absolute top-2 left-2 rounded-full bg-neutral-900/80 px-2.5 py-1 text-xs font-bold tracking-wider text-white shadow-xs">
+                        <div className="absolute top-2 start-2 rounded-full bg-neutral-900/80 px-2.5 py-1 text-xs font-bold tracking-wider text-white shadow-xs">
                           {ar ? "كافة الألوان" : "All Colours"}
                         </div>
                       )}
@@ -314,7 +314,7 @@ export function ProductForm({
                             prev.filter((item) => item.id !== nf.id),
                           )
                         }
-                        className="absolute top-2 right-2 grid size-7 place-items-center rounded-full bg-white/90 text-neutral-600 hover:bg-red-50 hover:text-red-700 transition"
+                        className="absolute top-1 end-1 grid size-11 place-items-center rounded-full bg-white/90 text-neutral-600 hover:bg-red-50 hover:text-red-700 transition"
                         title={ar ? "إلغاء" : "Remove"}
                       >
                         <Trash2 size={13} />
@@ -336,7 +336,7 @@ export function ProductForm({
                             ),
                           )
                         }
-                        className="h-8 w-full border border-black/15 bg-white px-2 text-xs font-medium text-neutral-800 outline-hidden"
+                        className="h-11 w-full border border-black/15 bg-white px-2 text-xs font-medium text-neutral-800 focus-visible:outline-2 focus-visible:outline-[#0e7468]"
                       >
                         <option value="">
                           {ar
@@ -374,7 +374,7 @@ export function ProductForm({
                           prev.filter((item) => item.id !== nu.id),
                         )
                       }
-                      className="absolute top-2 right-2 grid size-7 place-items-center rounded-full bg-white/90 text-neutral-600 hover:bg-red-50 hover:text-red-700 transition"
+                      className="absolute top-1 end-1 grid size-11 place-items-center rounded-full bg-white/90 text-neutral-600 hover:bg-red-50 hover:text-red-700 transition"
                       title={ar ? "إلغاء" : "Remove"}
                     >
                       <Trash2 size={13} />
@@ -396,7 +396,7 @@ export function ProductForm({
                           ),
                         )
                       }
-                      className="h-8 w-full border border-black/15 bg-white px-2 text-xs font-medium text-neutral-800 outline-hidden"
+                      className="h-11 w-full border border-black/15 bg-white px-2 text-xs font-medium text-neutral-800 focus-visible:outline-2 focus-visible:outline-[#0e7468]"
                     >
                       <option value="">
                         {ar

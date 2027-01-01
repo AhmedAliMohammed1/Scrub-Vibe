@@ -97,6 +97,22 @@ export function AddProduct({
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
+  // A set further down has its own button, so this bar steps aside while it is on screen.
+  const [setInView, setSetInView] = useState(false);
+  useEffect(() => {
+    const sets = document.querySelectorAll("[data-buy-set]");
+    if (!sets.length || typeof IntersectionObserver === "undefined") return;
+    const shown = new Set<Element>();
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) shown.add(entry.target);
+        else shown.delete(entry.target);
+      }
+      setSetInView(shown.size > 0);
+    });
+    sets.forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, []);
 
   // The size the shopper's saved measurements point to, on any product.
   const savedFit = useSavedFit();
@@ -410,7 +426,7 @@ export function AddProduct({
         </button>
       </div>
 
-      {!actionsVisible && !product.availabilityPending && (
+      {!actionsVisible && !setInView && !product.availabilityPending && (
         <div className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-subtle)] bg-white px-4 pt-3 shadow-[var(--shadow-float)] lg:hidden">
           <div className="mx-auto flex max-w-xl items-center gap-3">
             <p className="min-w-0 flex-1 leading-tight">

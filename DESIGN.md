@@ -18,40 +18,40 @@ colors:
   status-danger: "#b42318"
 typography:
   display:
-    fontFamily: "Iowan Old Style, Baskerville, Georgia, Noto Naskh Arabic, serif"
-    fontSize: "clamp(2.5rem, 5vw, 4.5rem)"
-    fontWeight: 400
+    fontFamily: "Alexandria, system-ui, -apple-system, Segoe UI, Roboto, Noto Sans Arabic, Arial, sans-serif"
+    fontSize: "clamp(2.25rem, 5.2vw, 4.25rem)"
+    fontWeight: 800
     lineHeight: 1.05
-    letterSpacing: "-0.04em"
+    letterSpacing: "-0.035em"
   headline:
-    fontFamily: "Iowan Old Style, Baskerville, Georgia, Noto Naskh Arabic, serif"
-    fontSize: "clamp(1.75rem, 3vw, 2.75rem)"
-    fontWeight: 400
-    lineHeight: 1.15
-    letterSpacing: "-0.02em"
+    fontFamily: "Alexandria, system-ui, -apple-system, Segoe UI, Roboto, Noto Sans Arabic, Arial, sans-serif"
+    fontSize: "clamp(1.5rem, 3vw, 2.25rem)"
+    fontWeight: 750
+    lineHeight: 1.2
+    letterSpacing: "-0.022em"
   title:
-    fontFamily: "Inter, Aptos, Segoe UI, Noto Sans Arabic, sans-serif"
+    fontFamily: "Alexandria, system-ui, -apple-system, Segoe UI, Roboto, Noto Sans Arabic, Arial, sans-serif"
     fontSize: "1.125rem"
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 1.35
-    letterSpacing: "-0.01em"
+    letterSpacing: "normal"
   body:
-    fontFamily: "Inter, Aptos, Segoe UI, Noto Sans Arabic, sans-serif"
-    fontSize: "0.9375rem"
+    fontFamily: "Alexandria, system-ui, -apple-system, Segoe UI, Roboto, Noto Sans Arabic, Arial, sans-serif"
+    fontSize: "1rem"
     fontWeight: 400
-    lineHeight: 1.6
+    lineHeight: 1.5
     letterSpacing: "normal"
   label:
-    fontFamily: "Inter, Aptos, Segoe UI, Noto Sans Arabic, sans-serif"
-    fontSize: "0.6875rem"
+    fontFamily: "Alexandria, system-ui, -apple-system, Segoe UI, Roboto, Noto Sans Arabic, Arial, sans-serif"
+    fontSize: "0.8125rem"
     fontWeight: 700
-    lineHeight: 1.2
-    letterSpacing: "0.14em"
+    lineHeight: 1.4
+    letterSpacing: "normal"
 rounded:
   none: "0px"
-  xs: "2px"
-  sm: "4px"
-  md: "8px"
+  xs: "10px"
+  sm: "12px"
+  md: "14px"
   full: "9999px"
 spacing:
   xs: "4px"
@@ -64,7 +64,7 @@ components:
   button-primary:
     backgroundColor: "{colors.teal-deep}"
     textColor: "{colors.surface-card}"
-    rounded: "{rounded.xs}"
+    rounded: "{rounded.full}"
     padding: "14px 28px"
   button-primary-hover:
     backgroundColor: "{colors.teal-primary}"
@@ -89,7 +89,7 @@ The aesthetic rejects both the hyper-commercialized neon tech-gimmickry of gener
 
 **Key Characteristics:**
 - Disciplined chromatic hierarchy: 80% calm neutral paper/canvas, 15% surgical deep teal anchors, 5% warm terracotta/sage functional accents.
-- Dual-culture typographic mastery: balanced bilingual serif editorial display paired with ultra-legible grotesque interface typography in both Arabic (RTL) and English (LTR).
+- Dual-culture typographic mastery: one family, Alexandria, for headings and interface text in both Arabic (RTL) and English (LTR).
 - Uncompromising tactile utility: clear 44px+ minimum touch surfaces, high-contrast states, and immediate scanability under shift fatigue.
 - Authentic institutional trust: clear local payment identities (Vodafone Cash, InstaPay, COD with deposit), transparent delivery timetables, and exact size calculators.
 
@@ -123,21 +123,17 @@ The palette draws directly from the Egyptian surgical and clinical theatre: deep
 
 ## Typography
 
-**Display Font:** Iowan Old Style, Baskerville, Georgia (Latin); Noto Naskh Arabic (Arabic).
-**Body & UI Font:** Inter, Aptos, Segoe UI (Latin); Noto Sans Arabic (Arabic).
-**Label Font:** Inter, Aptos (Latin); Noto Sans Arabic (Arabic).
-
-**Character:** The serif display pairing delivers tailored bespoke dignity and editorial authority, while the clean geometric sans provides crisp, error-free legibility on mobile viewports under hospital lighting.
+**One family:** Alexandria, self-hosted, for Arabic and Latin, headings and interface text. The fallbacks are the system UI fonts. The class `.font-serif` is a historical name: it now means "display heading" (weight 750), not a serif face.
 
 ### Hierarchy
-- **Display** (Regular 400, `clamp(2.5rem, 5vw, 4.5rem)`, line-height `1.05`, letter-spacing `-0.04em`): Editorial hero titles, page introductions.
-- **Headline** (Regular 400, `clamp(1.75rem, 3vw, 2.75rem)`, line-height `1.15`, letter-spacing `-0.02em`): Section titles, product modal titles, order completion headers.
-- **Title** (SemiBold 600, `1.125rem` / 18px, line-height `1.35`, letter-spacing `-0.01em`): Product titles on catalog, card headers, drawer group titles.
-- **Body** (Regular 400, `0.9375rem` / 15px, line-height `1.6`): Product descriptions, informational summaries, policy copy (max line length 65–72ch).
-- **Label** (Bold 700, `0.6875rem` / 11px, letter-spacing `0.14em`, uppercase): Eyebrows, category markers, badge text, table headers.
+- **Hero** (`.hero-title`, 800, `clamp(2.25rem, 5.2vw, 4.25rem)`, line-height `1.05`, `1.28` in Arabic): home banner headline.
+- **Headline** (`.font-serif`, 750, `text-2xl` on phones up to `md:text-4xl`): page and section titles.
+- **Title** (700, `1.125rem`): card headers and step titles.
+- **Body** (400, `16px` base, line-height `1.5`; supporting text `0.875rem`).
+- **Label** (`.eyebrow`, 700, `0.8125rem`). Nothing a shopper must read goes below `0.75rem`.
 
 ### Named Rules
-**The Arabic Diacritical Clearance Rule.** In Arabic (`locale === "ar"`), all serif display and headline titles must maintain `line-height >= 1.2` and omit tight negative leading (`leading-none` or `leading-[.94]`) to prevent clipping of high ascenders and lower loops.
+**The Arabic Clearance Rule.** Arabic headings keep `line-height >= 1.28`, and Arabic text is never letter-spaced: spacing breaks the joins between letters.
 
 ## Layout
 
@@ -151,23 +147,24 @@ The palette draws directly from the Egyptian surgical and clinical theatre: deep
 Scrub Vibe utilizes a tonal and hairline-structure model rather than artificial drop shadows. Surfaces communicate hierarchy through border contrast, background layering (`var(--paper-canvas)` vs `var(--surface-card)`), and razor-sharp hairlines.
 
 ### Shadow Vocabulary
-- **Subtle Elevation** (`box-shadow: 0 4px 20px -2px rgba(7, 59, 54, 0.06)`): Used exclusively for sticky headers on scroll, floating cart summary panels, and elevated modal dialogs.
-- **Focus Glow** (`box-shadow: 0 0 0 3px rgba(14, 116, 104, 0.25)`): Accessible focus ring for inputs and interactive buttons.
+- **Card** (`--shadow-card`): summary and dashboard cards.
+- **Floating** (`--shadow-float`): fixed bottom action bars, quick add, and pop-ups.
+- **Focus:** a 2px `--brand-700` outline on anything focused from the keyboard. A field that hides it shows a ring on itself or its wrapper.
 
 ### Named Rules
 **The Flat-By-Default Rule.** Content cards, catalog tiles, and table rows rest completely flat on the canvas. Shadows are never used for static cards; depth is achieved by the white card resting on the paper canvas enclosed by a subtle 1px border.
 
 ## Shapes
 
-- **Corners:** Razor 2px radius (`rounded-xs`) for structural buttons, input fields, cards, and modal windows, reflecting surgical equipment precision.
-- **Full Radius (`rounded-full`):** Reserved exclusively for circular color swatches, icon action buttons (wishlist heart, close buttons), and pill-shaped quantity counters.
-- **Borders:** Consistent 1px solid hairline (`border border-[var(--border-subtle)]`).
+- **Corners:** one rounded scale for both apps: `rounded-xs` 10px for fields and cards, `rounded-2xl`/`rounded-3xl` for large panels, product photos and banners.
+- **Full Radius (`rounded-full`):** primary buttons, filter pills, colour swatches, and icon buttons.
+- **Borders:** 1px hairline (`--border-subtle`); form controls that need to stand out use `--border-control`.
 
 ## Components
 
 ### Buttons
-- **Shape:** 2px subtle radius (`rounded-xs`), minimum 48px height on primary actions (`min-h-[48px]`).
-- **Primary:** Deep surgical teal background (`#073b36`), white text, bold uppercase tracked lettering (`text-xs tracking-[.14em]`). Hover shifts to `#0e7468`.
+- **Shape:** pill (`rounded-full`) or `rounded-xs`, minimum 48px height on primary actions (`min-h-12`).
+- **Primary:** Deep surgical teal background (`#073b36`), white bold text in sentence case. Hover shifts to `#0e7468`.
 - **Secondary:** Surface card background (`#ffffff`), 1px subtle border, deep teal text. Hover shifts to soft sage (`#dce9e5`).
 - **Ghost:** Transparent background, underlined or subtle hover fill.
 
@@ -176,7 +173,7 @@ Scrub Vibe utilizes a tonal and hairline-structure model rather than artificial 
 - **Summary & Metric Cards:** 1px subtle border, white surface, generous 24px internal padding, clear key-value typography.
 
 ### Form Inputs & Selects
-- **Style:** 48px height, 1px subtle border (`#d8deda`), white background, 15px font size to prevent mobile iOS auto-zoom, clear floating or top-aligned labels.
+- **Style:** 44–48px height, 1px border, white background, 16px text on phones so iOS does not zoom, visible labels above the field.
 - **Focus:** 2px solid teal outline (`#0e7468`) with 2px offset.
 - **Error:** 1px terracotta border (`#a5472f`) with inline validation icon and descriptive helper copy.
 
@@ -194,7 +191,7 @@ Scrub Vibe utilizes a tonal and hairline-structure model rather than artificial 
 - **Do** preserve every existing server action, data fetch, Supabase RLS policy, and cart/wishlist sync state.
 
 ### Don't:
-- **Don't** use decorative gradients over text or artificial glassmorphism backdrops.
+- **Don't** add decorative gradients or glass effects. The exceptions are the shade that keeps text readable on a banner photo and the blurred header and tab bar.
 - **Don't** use raw pure black (`#000000`) for text; use Ink Primary (`#10201e`).
 - **Don't** hide essential information or purchasing actions behind desktop-only hover states.
 - **Don't** alter cart calculation keys, variant IDs, or checkout validation contracts.

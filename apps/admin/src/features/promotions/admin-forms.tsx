@@ -1,13 +1,13 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import { useActionState } from "react";
 import type { Locale } from "@/lib/i18n";
 import {
   saveCampaignAction,
   saveDiscountCodeAction,
   type PromotionActionState,
 } from "@/features/promotions/admin-actions";
+import { useKeptForm } from "@/lib/use-kept-form";
 
 export type AdminCampaign = {
   id: number;
@@ -54,7 +54,7 @@ export function CampaignForm({
   today: string;
 }) {
   const ar = locale === "ar";
-  const [state, action, pending] = useActionState(
+  const [state, action, pending, keepTyped] = useKeptForm(
     saveCampaignAction,
     initialState,
   );
@@ -62,6 +62,7 @@ export function CampaignForm({
   nextMonth.setUTCDate(nextMonth.getUTCDate() + 30);
   return (
     <form
+      ref={keepTyped}
       action={action}
       className="border border-black/10 bg-white p-5 md:p-6"
     >
@@ -153,7 +154,7 @@ export function CampaignForm({
           <input
             name="utmCampaign"
             maxLength={150}
-            pattern="[A-Za-z0-9._-]+"
+            pattern="[A-Za-z0-9._\-]+"
             defaultValue={campaign?.utm_campaign ?? ""}
             placeholder="summer_scrubs_2026"
             className={inputClass}
@@ -220,12 +221,13 @@ export function DiscountCodeForm({
   discountCode?: AdminDiscountCode;
 }) {
   const ar = locale === "ar";
-  const [state, action, pending] = useActionState(
+  const [state, action, pending, keepTyped] = useKeptForm(
     saveDiscountCodeAction,
     initialState,
   );
   return (
     <form
+      ref={keepTyped}
       action={action}
       className="border border-black/10 bg-white p-5 md:p-6"
     >
@@ -265,7 +267,7 @@ export function DiscountCodeForm({
             required
             minLength={3}
             maxLength={32}
-            pattern="[A-Za-z0-9][A-Za-z0-9_-]*"
+            pattern="[A-Za-z0-9][A-Za-z0-9_\-]*"
             defaultValue={discountCode?.code ?? ""}
             className={`${inputClass} font-mono uppercase`}
           />

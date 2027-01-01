@@ -266,7 +266,7 @@ export function BannerForm({
                   name="bodyEn"
                   rows={3}
                   defaultValue={banner?.bodyEn ?? ""}
-                  placeholder="Premium scrubs made in our own factory..."
+                  placeholder="Premium scrubs made in our own factory…"
                   className="mt-1.5 w-full rounded-md border border-neutral-300 p-2.5 text-sm focus:border-[#073b36] focus:outline-hidden"
                 />
               </div>
@@ -279,7 +279,7 @@ export function BannerForm({
                   rows={3}
                   dir="rtl"
                   defaultValue={banner?.bodyAr ?? ""}
-                  placeholder="سكراب عالي الجودة من مصنعنا..."
+                  placeholder="سكراب عالي الجودة من مصنعنا…"
                   className="mt-1.5 w-full rounded-md border border-neutral-300 p-2.5 text-sm focus:border-[#073b36] focus:outline-hidden"
                 />
               </div>
@@ -544,8 +544,8 @@ export function BannerForm({
             >
               {isPending
                 ? ar
-                  ? "جاري الحفظ..."
-                  : "Saving..."
+                  ? "جاري الحفظ…"
+                  : "Saving…"
                 : isEditing
                   ? ar
                     ? "تحديث البانر"

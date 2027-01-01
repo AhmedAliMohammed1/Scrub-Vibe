@@ -65,7 +65,7 @@ export function AddressCard({
       : governorate.nameEn
     : address.governorateCode;
 
-  const formattedAddress = formatAddressDisplay(address, governorateName, locale);
+  const formattedAddress = formatAddressDisplay(address, governorateName, locale, governorate?.cities);
 
   const handleDelete = async () => {
     if (!confirmDelete) {
@@ -139,8 +139,8 @@ export function AddressCard({
           <h3 className="font-semibold text-sm text-[var(--text-primary)]">
             {address.recipientName}
           </h3>
-          <p className="mt-0.5 text-xs text-[var(--text-secondary)] dir-ltr text-start font-mono">
-            {address.phone}
+          <p className="mt-0.5 text-xs text-[var(--text-secondary)] font-mono">
+            <bdi dir="ltr">{address.phone}</bdi>
           </p>
         </div>
 
@@ -161,7 +161,7 @@ export function AddressCard({
               type="button"
               onClick={handleDelete}
               disabled={busy === "delete"}
-              className="rounded-xs bg-[var(--color-accent)] px-2.5 py-1 text-xs font-bold text-white transition hover:bg-[var(--color-accent-hover)] active:scale-[0.99]"
+              className="min-h-11 rounded-xs bg-[var(--color-accent)] px-2.5 py-1 text-xs font-bold text-white transition hover:bg-[var(--color-accent-hover)] active:scale-[0.99]"
             >
               {busy === "delete" ? (
                 <Loader2 size={12} className="animate-spin" />
@@ -173,7 +173,7 @@ export function AddressCard({
               type="button"
               onClick={() => setConfirmDelete(false)}
               disabled={busy === "delete"}
-              className="rounded-xs border border-[var(--border-subtle)] px-2 py-1 text-xs text-[var(--text-secondary)] transition hover:bg-[var(--surface-sunken)]"
+              className="min-h-11 rounded-xs border border-[var(--border-subtle)] px-2 py-1 text-xs text-[var(--text-secondary)] transition hover:bg-[var(--surface-sunken)]"
             >
               {isAr ? "إلغاء" : "Cancel"}
             </button>
@@ -184,7 +184,7 @@ export function AddressCard({
               type="button"
               onClick={() => onEdit(address)}
               disabled={Boolean(busy)}
-              className="flex items-center gap-1.5 rounded-xs border border-[var(--border-subtle)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--border-strong)] hover:bg-[var(--surface-sunken)] active:scale-[0.99]"
+              className="min-h-11 flex items-center gap-1.5 rounded-xs border border-[var(--border-subtle)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--border-strong)] hover:bg-[var(--surface-sunken)] active:scale-[0.99]"
             >
               <Pencil size={13} />
               <span>{isAr ? "تعديل" : "Edit"}</span>
@@ -193,7 +193,7 @@ export function AddressCard({
               type="button"
               onClick={handleDelete}
               disabled={Boolean(busy)}
-              className="flex items-center gap-1.5 rounded-xs border border-[var(--border-subtle)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[var(--color-accent)] hover:text-[var(--color-accent)] active:scale-[0.99]"
+              className="min-h-11 flex items-center gap-1.5 rounded-xs border border-[var(--border-subtle)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[var(--color-accent)] hover:text-[var(--color-accent)] active:scale-[0.99]"
             >
               <Trash2 size={13} />
               <span>{isAr ? "حذف" : "Delete"}</span>

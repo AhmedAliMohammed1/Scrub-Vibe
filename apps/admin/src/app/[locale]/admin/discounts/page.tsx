@@ -196,7 +196,7 @@ export default async function AdminDiscountsPage({
                       : ""}
                   </p>
                   <details className="mt-4 border-t border-black/10 pt-4">
-                    <summary className="cursor-pointer text-xs font-bold">
+                    <summary className="flex min-h-11 cursor-pointer items-center text-xs font-bold">
                       {ar ? "تعديل الكود" : "Edit code"}
                     </summary>
                     <div className="mt-4">
@@ -361,7 +361,7 @@ export default async function AdminDiscountsPage({
                     </div>
                   )}
                   <details className="mt-5 border-t border-black/10 pt-4">
-                    <summary className="cursor-pointer text-xs font-bold">
+                    <summary className="flex min-h-11 cursor-pointer items-center text-xs font-bold">
                       {ar ? "تعديل الحملة" : "Edit campaign"}
                     </summary>
                     <div className="mt-4">

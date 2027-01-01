@@ -155,7 +155,7 @@ export function HeroCarousel({ banners, locale }: HeroCarouselProps) {
                 aria-pressed={i === current}
                 className="grid h-11 min-w-6 place-items-center px-1"
               >
-                <span aria-hidden="true" className={`h-2 rounded-full transition-all ${i === current ? "w-6 bg-white" : "w-2 bg-white/50"}`} />
+                <span aria-hidden="true" className={`h-2 rounded-full transition-[width,background-color] ${i === current ? "w-6 bg-white" : "w-2 bg-white/50"}`} />
               </button>
             ))}
           </div>

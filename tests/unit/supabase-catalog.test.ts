@@ -259,7 +259,7 @@ describe("Supabase catalogue mapping", () => {
       badge: "new",
       art: "sand",
       image: {
-        src: "/images/scrub-vibe/female-collection.webp",
+        src: "/images/scrub-vibe/no-photo.webp",
         alt: {
           en: "Women's Design 2 Scrub Set",
           ar: "Women's Design 2 Scrub Set",

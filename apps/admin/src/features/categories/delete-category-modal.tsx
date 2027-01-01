@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { AlertTriangle, Loader2, X } from "lucide-react";
+import { useDialogFocus } from "@/components/ui/use-dialog-focus";
 import type { Locale } from "@/lib/i18n";
 import type { CategoryWithTranslations } from "./types";
 import { deleteCategoryAction, type CategoryActionState } from "./actions";
@@ -31,15 +32,10 @@ export function DeleteCategoryModal({
     initialState,
   );
 
-  useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape" && isOpen && !isPending) {
-        onClose();
-      }
-    }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, isPending, onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, isOpen && Boolean(category), () => {
+    if (!isPending) onClose();
+  });
 
   useEffect(() => {
     if (state.status === "success") {
@@ -64,6 +60,7 @@ export function DeleteCategoryModal({
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="delete-category-title"

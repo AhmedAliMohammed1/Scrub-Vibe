@@ -106,7 +106,7 @@ export function StockNotifyForm({
         >
           {status === "sending"
             ? ar
-              ? "جارٍ الحفظ..."
+              ? "جارٍ الحفظ…"
               : "Saving…"
             : ar
               ? "أرسل التنبيه"

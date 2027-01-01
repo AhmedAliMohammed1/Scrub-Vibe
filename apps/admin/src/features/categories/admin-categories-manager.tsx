@@ -156,12 +156,13 @@ export function AdminCategoriesManager({
             />
             <input
               type="search"
+              aria-label={ar ? "بحث بالاسم" : "Search by name"}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={
-                ar ? "بحث بالاسم..." : "Search by name..."
+                ar ? "بحث بالاسم…" : "Search by name…"
               }
-              className="h-10 w-full rounded-xs border border-[var(--border-control)] bg-white pe-3.5 ps-9 text-xs text-[var(--text-strong)] outline-hidden transition focus:border-[var(--brand-700)] focus:ring-2 focus:ring-[var(--brand-700)]/20"
+              className="h-11 w-full rounded-xs border border-[var(--border-control)] bg-white pe-3.5 ps-9 text-xs text-[var(--text-strong)] outline-hidden transition focus:border-[var(--brand-700)] focus:ring-2 focus:ring-[var(--brand-700)]/20"
             />
           </div>
 
@@ -172,7 +173,8 @@ export function AdminCategoriesManager({
                 key={filter}
                 type="button"
                 onClick={() => setStatusFilter(filter)}
-                className={`rounded-xs px-3 py-1.5 transition ${
+                aria-pressed={statusFilter === filter}
+                className={`min-h-11 rounded-xs px-4 transition ${
                   statusFilter === filter
                     ? "bg-[var(--brand-950)] text-white shadow-xs"
                     : "text-[var(--text-muted)] hover:text-[var(--text-strong)]"

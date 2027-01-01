@@ -1,5 +1,6 @@
 import "server-only";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabaseEnvironment } from "@/lib/supabase/config";
@@ -52,12 +53,18 @@ export async function getViewerAccess(): Promise<ViewerAccess> {
   }
 }
 
+// The proxy records which language the visitor is browsing in.
+async function signInPath() {
+  const locale = (await headers()).get("x-scrub-vibe-locale");
+  return locale === "ar" ? "/ar/account" : "/en/account";
+}
+
 export async function requireUser() {
-  if (!hasSupabaseEnvironment()) redirect("/en/account");
+  if (!hasSupabaseEnvironment()) redirect(await signInPath());
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;
-  if (error || !userId) redirect("/en/account");
+  if (error || !userId) redirect(await signInPath());
   return { supabase, userId };
 }
 
@@ -70,6 +77,6 @@ export async function requireRoles(required: readonly AppRole[]) {
 
   if (error) throw new Error("Unable to verify authorization.");
   const actual = data.map(({ role }) => role as AppRole);
-  if (!hasRequiredRole(actual, required)) redirect("/en/account?error=access");
+  if (!hasRequiredRole(actual, required)) redirect(`${await signInPath()}?error=access`);
   return { supabase, userId, roles: actual };
 }

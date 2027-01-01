@@ -172,7 +172,7 @@ export function AuthForm({ mode, locale, staff = false }: { mode: Mode; locale: 
       <button
         type="submit"
         disabled={pending || !available}
-        className="h-12 w-full rounded-xs bg-[var(--color-primary)] text-xs font-bold text-white transition-all hover:bg-[var(--color-primary-hover)] active:scale-[0.99] disabled:cursor-wait disabled:opacity-55"
+        className="h-12 w-full rounded-xs bg-[var(--color-primary)] text-xs font-bold text-white transition hover:bg-[var(--color-primary-hover)] active:scale-[0.99] disabled:cursor-wait disabled:opacity-55"
       >
         {pending ? t.pending : submitLabel}
       </button>

@@ -15,6 +15,7 @@ import { getShippingLocations } from "@/features/shipping/repository";
 import { canAccessAdminDashboard, type AppRole } from "@/server/auth/policy";
 import { PaginationNav } from "@/components/ui/pagination-nav";
 import { getPagination, parsePage } from "@/lib/pagination";
+import { orderStatusWords, paymentWords } from "@/features/orders/status-words";
 
 const ORDERS_PER_PAGE = 10;
 
@@ -158,8 +159,8 @@ export default async function AccountPage({ params, searchParams }: Props) {
                           <strong className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--color-primary)] transition-colors">
                             {order.order_number}
                           </strong>
-                          <span className="rounded-xs bg-[var(--color-secondary)] px-2 py-0.5 text-xs font-bold tracking-wider text-[var(--color-primary-dark)]">
-                            {order.status.replaceAll("_", " ")}
+                          <span className="rounded-xs bg-[var(--color-secondary)] px-2 py-0.5 text-xs font-bold text-[var(--color-primary-dark)]">
+                            {orderStatusWords(order.status, locale === "ar")}
                           </span>
                         </div>
                         {order.payment_status === "rejected" ? (
@@ -182,7 +183,7 @@ export default async function AccountPage({ params, searchParams }: Props) {
                           </div>
                         ) : (
                           <small className="mt-1.5 block text-xs text-[var(--text-muted)]">
-                            {order.payment_status.replaceAll("_", " ")}
+                            {paymentWords(order.payment_status, locale === "ar")}
                           </small>
                         )}
                         <span className="mt-2 flex flex-wrap gap-x-4 text-sm font-bold text-[var(--color-primary)] [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center">
@@ -313,14 +314,14 @@ export default async function AccountPage({ params, searchParams }: Props) {
           {canAdmin && (
             <a
               href={adminUrl(locale)}
-              className="mt-4 block rounded-xs bg-[var(--color-primary)] px-5 py-3.5 text-center text-xs font-bold text-white shadow-subtle transition-all hover:bg-[var(--color-primary-hover)] active:scale-[0.99]"
+              className="mt-4 block rounded-xs bg-[var(--color-primary)] px-5 py-3.5 text-center text-xs font-bold text-white shadow-subtle transition hover:bg-[var(--color-primary-hover)] active:scale-[0.99]"
             >
               {locale === "ar" ? "لوحة الإدارة والتحكم" : "Admin Dashboard"}
             </a>
           )}
           <form action={signOutAction} className="mt-6">
             <input type="hidden" name="locale" value={locale} />
-            <button className="h-12 w-full rounded-xs border border-[var(--border-subtle)] bg-white text-xs font-bold text-[var(--text-primary)] transition-all hover:border-[var(--border-strong)] hover:bg-[var(--surface-sunken)] active:scale-[0.99]">
+            <button className="h-12 w-full rounded-xs border border-[var(--border-subtle)] bg-white text-xs font-bold text-[var(--text-primary)] transition hover:border-[var(--border-strong)] hover:bg-[var(--surface-sunken)] active:scale-[0.99]">
               {locale === "ar" ? "تسجيل الخروج" : "Sign out"}
             </button>
           </form>

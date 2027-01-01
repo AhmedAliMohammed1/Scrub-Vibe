@@ -93,6 +93,7 @@ export function formatAddressDisplay(
   address: Pick<CustomerAddress, "streetAddress" | "building" | "floor" | "apartment" | "city" | "landmark">,
   governorateName?: string,
   locale: Locale = "en",
+  cities?: readonly { nameEn: string; nameAr: string }[],
 ): string {
   const isAr = locale === "ar";
   const parts: string[] = [];
@@ -108,7 +109,9 @@ export function formatAddressDisplay(
   }
 
   parts.push(address.streetAddress);
-  parts.push(address.city);
+  // The city is saved by its English name; show it in the reader's language.
+  const listed = isAr ? cities?.find((city) => city.nameEn === address.city) : undefined;
+  parts.push(listed?.nameAr ?? address.city);
 
   if (governorateName) {
     parts.push(governorateName);

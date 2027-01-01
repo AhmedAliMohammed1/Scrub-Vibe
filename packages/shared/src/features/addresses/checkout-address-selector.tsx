@@ -73,7 +73,7 @@ export function CheckoutAddressSelector({
                     key={lbl}
                     type="button"
                     onClick={() => onSelectNewAddressLabel(lbl)}
-                    className={`flex items-center gap-1.5 rounded-xs border px-2.5 py-1.5 text-xs font-medium transition-all ${
+                    className={`flex items-center gap-1.5 rounded-xs border px-2.5 py-1.5 text-xs font-medium transition ${
                       active
                         ? "border-[var(--color-primary)] bg-white text-[var(--color-primary)] shadow-xs"
                         : "border-[var(--border-subtle)] bg-white/60 text-[var(--text-secondary)] hover:bg-white"
@@ -117,14 +117,14 @@ export function CheckoutAddressSelector({
           const displayLabel = addr.customLabel || labelInfo[locale];
           const gov = shippingLocations.find((g) => g.code === addr.governorateCode);
           const govName = gov ? (isAr ? gov.nameAr : gov.nameEn) : addr.governorateCode;
-          const formatted = formatAddressDisplay(addr, govName, locale);
+          const formatted = formatAddressDisplay(addr, govName, locale, gov?.cities);
 
           return (
             <button
               key={addr.id}
               type="button"
               onClick={() => onSelectAddress(addr)}
-              className={`flex flex-col justify-between rounded-xs border p-3.5 text-start transition-all shadow-subtle ${
+              className={`flex flex-col justify-between rounded-xs border p-3.5 text-start transition shadow-subtle ${
                 isSelected
                   ? "border-[var(--color-primary)] bg-[var(--color-secondary)]/25 ring-1 ring-[var(--color-primary)]"
                   : "border-[var(--border-subtle)] bg-[var(--surface-raised)] hover:border-[var(--border-strong)]"
@@ -150,7 +150,7 @@ export function CheckoutAddressSelector({
                 </p>
               </div>
               <div className="mt-2 flex items-center justify-between border-t border-[var(--border-subtle)] pt-1.5 text-xs text-[var(--text-muted)] font-mono">
-                <span className="dir-ltr text-start">{addr.phone}</span>
+                <bdi dir="ltr">{addr.phone}</bdi>
                 {isSelected && (
                   <span className="flex items-center gap-1 font-bold text-[var(--color-primary)]">
                     <CheckCircle2 size={12} />
@@ -165,7 +165,7 @@ export function CheckoutAddressSelector({
         <button
           type="button"
           onClick={() => onSelectAddress("new")}
-          className={`flex min-h-24 flex-col items-center justify-center rounded-xs border border-dashed p-3.5 text-center transition-all ${
+          className={`flex min-h-24 flex-col items-center justify-center rounded-xs border border-dashed p-3.5 text-center transition ${
             selectedAddressId === "new"
               ? "border-[var(--color-primary)] bg-[var(--color-secondary)]/25 ring-1 ring-[var(--color-primary)]"
               : "border-[var(--border-subtle)] bg-[var(--surface-canvas)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-raised)]"
@@ -206,7 +206,7 @@ export function CheckoutAddressSelector({
                     key={lbl}
                     type="button"
                     onClick={() => onSelectNewAddressLabel(lbl)}
-                    className={`flex items-center gap-1 rounded-xs border px-2 py-1 text-xs font-medium transition-all ${
+                    className={`flex items-center gap-1 rounded-xs border px-2 py-1 text-xs font-medium transition ${
                       active
                         ? "border-[var(--color-primary)] bg-white text-[var(--color-primary)] shadow-xs"
                         : "border-[var(--border-subtle)] bg-white/60 text-[var(--text-secondary)] hover:bg-white"

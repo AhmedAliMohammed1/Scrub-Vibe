@@ -261,7 +261,7 @@ export function ProductCard({
                   : `${colour.name[locale]} (${ar ? "نفد المخزون" : "Out of stock"})`
               }
               title={colour.name[locale]}
-              className="grid size-8 place-items-center rounded-full first:-ms-1.5"
+              className="grid h-11 w-8 place-items-center rounded-full first:-ms-1.5"
             >
               <span
                 aria-hidden="true"

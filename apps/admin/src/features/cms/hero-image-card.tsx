@@ -244,7 +244,7 @@ export function HeroImageCard({ locale, banner }: { locale: Locale; banner: CmsB
             disabled={pending || (!file && !banner?.imagePath)}
             className="min-h-11 rounded-full bg-[var(--brand-950)] px-6 text-sm font-bold text-white hover:bg-[var(--brand-700)] disabled:opacity-50"
           >
-            {pending ? (ar ? "جاري الحفظ..." : "Saving...") : ar ? "نشر على الصفحة الرئيسية" : "Publish to home page"}
+            {pending ? (ar ? "جاري الحفظ…" : "Saving…") : ar ? "نشر على الصفحة الرئيسية" : "Publish to home page"}
           </button>
           {live && (
             <button type="button" onClick={hide} disabled={pending} className="min-h-11 rounded-full border border-[var(--border-control)] px-5 text-sm font-bold disabled:opacity-50">

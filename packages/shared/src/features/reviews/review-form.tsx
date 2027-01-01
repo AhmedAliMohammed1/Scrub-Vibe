@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { Check, LoaderCircle, Star, Trash2 } from "lucide-react";
 import { deleteReviewAction, saveReviewAction } from "./actions";
 import type { ProductReview, ReviewActionState } from "./types";
+import { useKeptForm } from "@/lib/use-kept-form";
 
 const initialState: ReviewActionState = { status: "idle" };
 
@@ -30,7 +31,7 @@ export function ReviewForm({
   review?: ProductReview | null;
 }) {
   const ar = locale === "ar";
-  const [state, action, pending] = useActionState(
+  const [state, action, pending, keepTyped] = useKeptForm(
     saveReviewAction,
     initialState,
   );
@@ -104,7 +105,7 @@ export function ReviewForm({
         </div>
       )}
 
-      <form action={action} className="mt-6 space-y-5">
+      <form ref={keepTyped} action={action} className="mt-6 space-y-5">
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="productId" value={productId} />
         <input type="hidden" name="productSlug" value={productSlug} />
@@ -209,8 +210,8 @@ export function ReviewForm({
             onChange={(event) => setBodyLength(event.target.value.length)}
             placeholder={
               ar
-                ? "اخبرنا عن الخامة والراحة والمقاس بعد الاستخدام..."
-                : "Tell us about the fabric, comfort and fit after wearing it..."
+                ? "اخبرنا عن الخامة والراحة والمقاس بعد الاستخدام…"
+                : "Tell us about the fabric, comfort and fit after wearing it…"
             }
             className="mt-2 min-h-32 w-full resize-y rounded-xs border border-[var(--border-subtle)] bg-white px-4 py-3 text-sm font-normal leading-6 normal-case outline-none placeholder:text-black/35 focus:border-[#0e7468] focus:ring-2 focus:ring-[#0e7468]/15"
           />
@@ -257,8 +258,8 @@ export function ReviewForm({
             )}
             {pending
               ? ar
-                ? "جارٍ الحفظ..."
-                : "Saving..."
+                ? "جارٍ الحفظ…"
+                : "Saving…"
               : review
                 ? ar
                   ? "حفظ التعديلات"
@@ -297,8 +298,8 @@ export function ReviewForm({
             <Trash2 size={15} aria-hidden="true" />
             {deleting
               ? ar
-                ? "جارٍ الحذف..."
-                : "Deleting..."
+                ? "جارٍ الحذف…"
+                : "Deleting…"
               : ar
                 ? "حذف تقييمي"
                 : "Delete my review"}

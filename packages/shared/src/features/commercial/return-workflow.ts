@@ -177,3 +177,17 @@ export function formatReturnErrorMessage(raw: string, locale: "en" | "ar") {
   const match = messages.find(([key]) => code.includes(key));
   return match ? (ar ? match[2] : match[1]) : raw;
 }
+
+const reasonLabels: Record<string, [string, string]> = {
+  size: ["Size", "المقاس"],
+  colour: ["Colour", "اللون"],
+  damaged: ["Damaged", "تالف"],
+  incorrect: ["Incorrect item", "منتج غير صحيح"],
+  quality: ["Quality", "الجودة"],
+  changed_mind: ["Changed mind", "تغيير الرأي"],
+  other: ["Other", "سبب آخر"],
+};
+
+export function returnReasonLabel(code: string, locale: "en" | "ar") {
+  return reasonLabels[code]?.[locale === "ar" ? 1 : 0] ?? code.replaceAll("_", " ");
+}

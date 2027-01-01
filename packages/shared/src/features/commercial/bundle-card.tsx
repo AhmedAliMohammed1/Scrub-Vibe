@@ -82,7 +82,7 @@ export function BundleCard({
   }
 
   return (
-    <section className="mt-14 border border-[#0e7468]/20 bg-[#f0f5f3] p-4 sm:p-7">
+    <section data-buy-set className="mt-14 border border-[#0e7468]/20 bg-[#f0f5f3] p-4 sm:p-7">
       <div className="flex items-start gap-3">
         <Layers3 className="mt-1 shrink-0 text-[#0e7468]" size={22} />
         <div>

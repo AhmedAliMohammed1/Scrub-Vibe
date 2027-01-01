@@ -23,7 +23,7 @@ export function Newsletter({ locale }: { locale: Locale }) {
           : "Sign up for new scrub designs, colours and private offers."}
       </p>
       <form
-        className="mx-auto mt-8 flex max-w-md border-b border-white/50"
+        className="mx-auto mt-8 flex max-w-md border-b border-white/50 focus-within:border-white focus-within:ring-2 focus-within:ring-white/60"
         onSubmit={async (event) => {
           event.preventDefault();
           setPending(true);
@@ -59,7 +59,7 @@ export function Newsletter({ locale }: { locale: Locale }) {
           placeholder={
             locale === "ar" ? "بريدك الإلكتروني" : "Your email address"
           }
-          className="h-12 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-white/45"
+          className="h-12 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-white/65"
         />
         <button
           aria-label={locale === "ar" ? "اشترك" : "Subscribe"}
