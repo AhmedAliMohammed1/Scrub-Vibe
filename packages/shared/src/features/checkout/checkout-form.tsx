@@ -29,6 +29,8 @@ import {
   type ShippingGovernorateOption,
 } from "@/features/shipping/types";
 import { ReceiptUpload } from "@/features/checkout/receipt-upload";
+import { PayFullBanner } from "@/features/checkout/pay-full-banner";
+import { payFullDiscountMinor, payFullLabel, type PayFullOffer } from "@/features/promotions/pay-full";
 import { toLocalPhone } from "@/features/checkout/validation";
 import {
   normalizeDiscountCode,
@@ -64,6 +66,8 @@ type Props = {
   madeToOrder?: { minDays: number; maxDays: number } | null;
   /** Came from "Buy now": pay for that pick only and leave the bag alone. */
   express?: boolean;
+  /** Set while the shop takes money off for paying the whole order up front. */
+  payFull?: PayFullOffer | null;
   payments: {
     paymob: boolean;
     vodafoneNumber: string | null;
@@ -133,6 +137,7 @@ export function CheckoutForm({
   initialDiscountCode,
   madeToOrder,
   express = false,
+  payFull,
 }: Props) {
   const ar = locale === "ar";
   const router = useRouter();
@@ -551,6 +556,10 @@ export function CheckoutForm({
       "The receipt could not be uploaded. Please try again.",
       "تعذر رفع الإيصال. حاول مرة أخرى.",
     ],
+    pay_full_changed: [
+      "The pay-in-full offer has changed and the total is updated. Check it and send again. If you already transferred, message us on WhatsApp.",
+      "عرض الدفع الكامل اتغير وحدّثنا الإجمالي. راجعه وابعت الطلب تاني. لو كنت حوّلت خلاص، كلّمنا على واتساب.",
+    ],
     order_failed: [
       "We could not place the order. Please try again or contact us on WhatsApp.",
       "تعذر إنشاء الطلب. حاول مرة أخرى أو تواصل معنا عبر واتساب.",
@@ -571,6 +580,8 @@ export function CheckoutForm({
       showError(firstField ? `invalid_${firstField}` : "invalid_order");
       return;
     }
+    // The offer on screen is out of date: fetch the current one.
+    if (result.error === "pay_full_changed") router.refresh();
     showError(result.error ?? "order_failed");
   };
 
@@ -796,6 +807,7 @@ export function CheckoutForm({
       paymentMethod,
       codDepositMethod: paymentMethod === "cod" ? codDepositMethod : "",
       discountCode: appliedDiscount?.code ?? "",
+      payFullDiscountMinor: appliedPayFull,
       buyNow: express,
       items: cartItems.map((line) => ({
         variantId: line.variantId,
@@ -1024,7 +1036,15 @@ export function CheckoutForm({
         : null;
   const transferDestination =
     configuredDestination && toLocalPhone(configuredDestination);
-  const totalMinor = shippingQuote?.totalMinor ?? pricingSubtotal;
+  // What paying everything now saves, and what this order gets with the method chosen.
+  const payFullSaving = payFull ? payFullDiscountMinor(pricingSubtotal, payFull.percentBp) : 0;
+  const appliedPayFull = paymentMethod === "cod" ? 0 : payFullSaving;
+  const totalMinor = (shippingQuote?.totalMinor ?? pricingSubtotal) - appliedPayFull;
+  const choosePayment = (id: PaymentMethod) => {
+    // A deposit and a full payment are different amounts, so an added receipt no longer matches.
+    if ((id === "cod") !== (paymentMethod === "cod")) setReceipt(null);
+    setPaymentMethod(id);
+  };
   const balanceMinor = Math.max(0, totalMinor - codDeposit);
   // Until an area is chosen the total has no shipping in it, so no amount is asked for yet.
   const transferAmount =
@@ -1086,6 +1106,15 @@ export function CheckoutForm({
             {ar ? "أضفه للحقيبة وادفع الكل" : "Add it to my bag and pay for everything"}
           </Link>
         </div>
+      )}
+      {payFull && payFullSaving > 0 && (
+        <PayFullBanner
+          locale={locale}
+          offer={payFull}
+          savingMinor={payFullSaving}
+          applied={appliedPayFull > 0}
+          onPayInFull={() => choosePayment(codDepositMethod)}
+        />
       )}
       <form
         onSubmit={placeOrder}
@@ -1496,13 +1525,20 @@ export function CheckoutForm({
                     value={id}
                     checked={paymentMethod === id}
                     disabled={disabled}
-                    onChange={() => setPaymentMethod(id)}
+                    onChange={() => choosePayment(id)}
                     className="sr-only"
                   />
                   <Icon size={22} className="shrink-0" />
-                  <strong className="min-w-0 text-xs font-bold leading-tight text-[var(--text-strong)]">
-                    {title}
-                  </strong>
+                  <span className="min-w-0">
+                    <strong className="block text-xs font-bold leading-tight text-[var(--text-strong)]">
+                      {title}
+                    </strong>
+                    {payFullSaving > 0 && id !== "cod" && (
+                      <span className="mt-1 inline-block rounded-full bg-[#0e7468] px-2 py-0.5 text-xs font-bold leading-tight text-white">
+                        {ar ? `وفّر ${formatMoney(payFullSaving, locale)}` : `Save ${formatMoney(payFullSaving, locale)}`}
+                      </span>
+                    )}
+                  </span>
                 </label>
               ))}
             </div>
@@ -1538,6 +1574,17 @@ export function CheckoutForm({
                       icon={InstaPayIcon}
                     />
                   </div>
+                  {payFullSaving > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => choosePayment(codDepositMethod)}
+                      className="min-h-11 rounded-xs border border-dashed border-[#0e7468] bg-white px-3 py-2 text-start text-xs font-bold text-[#073b36] transition-colors hover:bg-[#f0f5f3] focus-visible:ring-2 focus-visible:ring-[#0e7468]"
+                    >
+                      {ar
+                        ? `حوّل المبلغ كله دلوقتي ووفّر ${formatMoney(payFullSaving, locale)} بدل العربون`
+                        : `Transfer the whole amount now and save ${formatMoney(payFullSaving, locale)}`}
+                    </button>
+                  )}
                 </>
               )}
               {proofRequired &&
@@ -1697,6 +1744,12 @@ export function CheckoutForm({
                 <dd>−{formatMoney(appliedDiscount.discountMinor, locale)}</dd>
               </div>
             )}
+            {appliedPayFull > 0 && (
+              <div className="flex justify-between font-bold text-[#0e7468]">
+                <dt>{payFullLabel[locale]}</dt>
+                <dd>−{formatMoney(appliedPayFull, locale)}</dd>
+              </div>
+            )}
             <div className="flex justify-between text-[var(--text-muted)]">
               <dt>{ar ? "الشحن الأساسي" : "Base shipping"}</dt>
               <dd className="font-semibold text-[var(--text-strong)]">
@@ -1815,7 +1868,7 @@ function DepositMethodButton({
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`flex items-center gap-2 rounded-xs border px-3 py-2.5 text-start text-xs font-bold transition ${
+      className={`flex min-h-11 items-center gap-2 rounded-xs border px-3 py-2.5 text-start text-xs font-bold transition ${
         selected
           ? "border-[#0e7468] bg-[#f0f5f3] text-[#073b36]"
           : "border-[var(--border-subtle)] bg-white text-[var(--text-muted)] hover:border-[#0e7468]"

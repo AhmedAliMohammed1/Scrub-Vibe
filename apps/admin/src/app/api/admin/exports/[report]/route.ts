@@ -71,7 +71,7 @@ export async function GET(
       supabase
         .from("orders")
         .select(
-          "order_number, created_at, status, payment_status, payment_method, customer_name, email, phone, governorate, city, subtotal_minor, discount_minor, shipping_minor, total_minor, discount_code, courier, shipment_number",
+          "order_number, created_at, status, payment_status, payment_method, customer_name, email, phone, governorate, city, subtotal_minor, discount_minor, pay_full_discount_minor, shipping_minor, total_minor, discount_code, courier, shipment_number",
         )
         .order("created_at", { ascending: false })
         .order("id")

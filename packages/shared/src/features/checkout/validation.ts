@@ -133,6 +133,8 @@ export const checkoutOrderSchema = z
       z.literal(""),
       z.enum(["vodafone_cash", "instapay"]),
     ]),
+    // What the checkout took off for paying in full; the database checks it against the offer.
+    payFullDiscountMinor: z.number().int().min(0).max(100_000_000).default(0),
     discountCode: z
       .union([
         z.literal(""),

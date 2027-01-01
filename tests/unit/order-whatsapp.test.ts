@@ -40,6 +40,12 @@ const pictures: ProductPicture[] = [
 const egp = (pounds: number) => new Intl.NumberFormat("ar-EG", { style: "currency", currency: "EGP", maximumFractionDigits: 0 }).format(pounds);
 
 describe("order confirmation on WhatsApp", () => {
+  it("names the pay-in-full discount apart from a code", () => {
+    const message = orderMessage(order({ payment_method: "instapay", discount_code: "SAVE10", discount_minor: 27000, pay_full_discount_minor: 9000, total_minor: 159000 }), pictures);
+    expect(message).toContain(`الخصم (SAVE10): ${egp(180)}`);
+    expect(message).toContain(`خصم الدفع الكامل: ${egp(90)}`);
+  });
+
   it("opens a chat with the number on the order, the message already typed", () => {
     const url = new URL(orderWhatsappUrl(order(), pictures));
     expect(url.origin + url.pathname).toBe("https://wa.me/201000000000");

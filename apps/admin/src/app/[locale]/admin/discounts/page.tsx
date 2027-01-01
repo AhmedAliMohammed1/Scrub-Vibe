@@ -1,3 +1,5 @@
+import { PayFullForm } from "@/features/promotions/pay-full-form";
+import { PAY_FULL_COLUMNS, payFullSettings } from "@/features/promotions/pay-full";
 import { Fold, PageHeader } from "@/components/admin/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -49,7 +51,7 @@ export default async function AdminDiscountsPage({
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
   const { supabase } = await requireRoles(["admin", "super_admin"]);
-  const [campaignsResult, codesResult] = await Promise.all([
+  const [campaignsResult, codesResult, shopResult, payFullResult] = await Promise.all([
     supabase
       .from("discount_campaigns")
       .select("*")
@@ -63,8 +65,15 @@ export default async function AdminDiscountsPage({
     `,
       )
       .order("created_at", { ascending: false }),
+    supabase.from("shop_settings").select(PAY_FULL_COLUMNS).single(),
+    // Cancelled orders gave nothing away.
+    supabase
+      .from("orders")
+      .select("pay_full_discount_minor")
+      .gt("pay_full_discount_minor", 0)
+      .neq("status", "cancelled"),
   ]);
-  if (campaignsResult.error || codesResult.error)
+  if (campaignsResult.error || codesResult.error || shopResult.error || payFullResult.error)
     throw new Error("Discount campaigns could not be loaded.");
 
   const campaigns = campaignsResult.data as AdminCampaign[];
@@ -106,10 +115,17 @@ export default async function AdminDiscountsPage({
   return (
     <main className="min-w-0">
       <div className="mx-auto max-w-5xl px-4 pt-5 md:px-8">
-        <PageHeader title={ar ? "أكواد الخصم" : "Discounts"} hint={ar ? "الكود الذي يكتبه العميل عند الدفع ليحصل على خصم." : "A code the customer types at checkout to pay less."} />
+        <PageHeader title={ar ? "الخصومات" : "Discounts"} hint={ar ? "خصم الدفع الكامل، والأكواد اللي العميل بيكتبها وهو بيدفع." : "The pay-in-full discount, and codes a customer types at checkout."} />
       </div>
 
       <div className="mx-auto grid max-w-5xl gap-4 px-4 py-5 md:px-8">
+        <PayFullForm
+          locale={locale}
+          settings={payFullSettings(shopResult.data)}
+          orders={payFullResult.data.length}
+          givenMinor={payFullResult.data.reduce((sum, order) => sum + order.pay_full_discount_minor, 0)}
+        />
+
         <Fold title={ar ? "أضف كود خصم" : "New discount code"} hint={ar ? "اختر الكود والخصم ثم احفظ." : "Choose the word and how much it takes off."}>
           <DiscountCodeForm locale={locale} campaigns={campaigns} />
         </Fold>

@@ -26,6 +26,13 @@ export const campaignFormSchema = z.object({
   endsOn: z.iso.date(),
 }).refine((value) => value.endsOn >= value.startsOn, { path: ["endsOn"] });
 
+// The two times are what staff read on a Cairo clock, as the date-and-time field gives them.
+const cairoTime = z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/)]);
+
+export const payFullFormSchema = z
+  .object({ percent: z.coerce.number().min(0.5).max(50), startsAt: cairoTime, endsAt: cairoTime })
+  .refine((value) => !value.startsAt || !value.endsAt || value.endsAt > value.startsAt, { path: ["endsAt"] });
+
 export const discountCodeFormSchema = z.object({
   discountCodeId: z.union([z.literal(""), z.coerce.number().int().positive()]).optional(),
   campaignId: z.union([z.literal(""), z.coerce.number().int().positive()]),

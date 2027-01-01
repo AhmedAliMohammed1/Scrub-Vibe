@@ -46,7 +46,7 @@ export default async function AdminLayout({
     [ImageIcon, ar ? "الواجهة" : "Shop page", "/banners", false, []],
     [MessageSquareText, ar ? "التقييمات" : "Reviews", "/reviews", false, ["content_editor", "product_manager"]],
     [TrendingUp, ar ? "المرتجعات والعروض" : "Returns & offers", "/commercial", false, "all"],
-    [BadgePercent, ar ? "أكواد الخصم" : "Discounts", "/discounts", false, []],
+    [BadgePercent, ar ? "الخصومات" : "Discounts", "/discounts", false, []],
     [Truck, ar ? "أسعار التوصيل" : "Delivery prices", "/shipping", false, []],
     [FolderTree, ar ? "الأقسام" : "Categories", "/categories", false, ["product_manager"]],
     [Ruler, ar ? "جدول المقاسات" : "Size guide", "/sizes", false, []],

@@ -3,7 +3,7 @@
 import { revalidatePath } from "@/lib/revalidate-storefront";
 import type { Locale } from "@/lib/i18n";
 import { requireRoles } from "@/server/auth/roles";
-import { campaignFormSchema, discountCodeFormSchema } from "@/features/promotions/validation";
+import { campaignFormSchema, discountCodeFormSchema, payFullFormSchema } from "@/features/promotions/validation";
 
 export type PromotionActionState = {
   status: "idle" | "success" | "error";
@@ -152,5 +152,44 @@ export async function saveDiscountCodeAction(
   return {
     status: "success",
     message: message(locale, "Discount code saved.", "تم حفظ كود الخصم."),
+  };
+}
+
+export async function savePayFullDiscountAction(
+  _previous: PromotionActionState,
+  formData: FormData,
+): Promise<PromotionActionState> {
+  const locale: Locale = formData.get("locale") === "ar" ? "ar" : "en";
+  const parsed = payFullFormSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: parsed.error.flatten().fieldErrors.endsAt
+        ? message(locale, "The end must be after the start.", "معاد الانتهاء لازم يكون بعد معاد البداية.")
+        : message(locale, "The discount must be between 0.5% and 50%.", "نسبة الخصم لازم تكون من 0.5% لحد 50%."),
+    };
+  }
+
+  const { supabase } = await requireRoles(["admin", "super_admin"]);
+  const enabled = formData.get("isActive") === "on";
+  const value = parsed.data;
+  const { error } = await supabase.rpc("save_pay_full_discount", {
+    p_enabled: enabled,
+    p_percent_bp: Math.round(value.percent * 100),
+    p_starts_local: value.startsAt || undefined,
+    p_ends_local: value.endsAt || undefined,
+  });
+  if (error) {
+    return {
+      status: "error",
+      message: message(locale, "The discount could not be saved.", "تعذر حفظ الخصم."),
+    };
+  }
+  refreshPromotionPages();
+  return {
+    status: "success",
+    message: enabled
+      ? message(locale, "Saved. It shows at checkout during these times.", "اتحفظ. هيظهر في صفحة الدفع في المواعيد دي.")
+      : message(locale, "Saved. The discount is off.", "اتحفظ. الخصم متوقف."),
   };
 }
