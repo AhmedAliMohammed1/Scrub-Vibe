@@ -19,6 +19,7 @@ export interface CartItemSnapshot {
   colourEn: string | null;
   colourAr: string | null;
   size: string | null;
+  sleeve?: string | null;
   imageUrl: string | null;
   quantity: number;
   priceMinor: number;

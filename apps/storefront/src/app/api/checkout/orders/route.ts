@@ -286,7 +286,7 @@ export async function POST(request: Request) {
   // ── Transactional emails (non-blocking — never fail the order response) ──
   const { data: savedItems } = await admin
     .from("order_items")
-    .select("title_en, title_ar, colour_en, colour_ar, size, quantity, line_total_minor")
+    .select("title_en, title_ar, colour_en, colour_ar, size, sleeve, quantity, line_total_minor")
     .eq("order_id", order.id);
   const emailOrder: OrderEmailData = {
     order_number: order.order_number,

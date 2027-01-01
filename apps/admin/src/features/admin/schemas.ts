@@ -47,6 +47,7 @@ export const productSchema = z
     material: z.string().trim().max(120),
     fit: z.string().trim().max(120),
     colours: z.string().max(4000),
+    sleeves: z.enum(["both", "short", "long", "none"]).optional(),
     sizes: z.string().trim().min(1).max(200),
     stock: z.coerce.number().int().nonnegative().max(1_000_000),
     lowStockThreshold: z.coerce.number().int().nonnegative().max(100_000),
@@ -93,6 +94,7 @@ export const updateProductSchema = z
     material: z.string().trim().max(120),
     fit: z.string().trim().max(120),
     colours: z.string().max(4000),
+    sleeves: z.enum(["both", "short", "long", "none"]).optional(),
     sizes: z.string().trim().min(1).max(200),
     imageUrl: z.string().max(1000).optional().default(""),
   })

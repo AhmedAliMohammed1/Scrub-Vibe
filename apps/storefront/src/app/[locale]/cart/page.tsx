@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useShop } from "@/components/store/cart-provider";
 import { isLocale } from "@/lib/i18n";
+import { sleeveName } from "@/features/catalog/sleeves";
 import { formatMoney } from "@/lib/money";
 import { trackStoreEvent } from "@/lib/analytics";
 
@@ -33,7 +34,7 @@ export default function CartPage({
 
   const orderLines = cartItems.map(
     (line) =>
-      `• ${line.title[locale]} — ${ar ? "اللون" : "Colour"}: ${line.colourName[locale]}, ${ar ? "المقاس" : "Size"}: ${line.size}, ${ar ? "الكمية" : "Qty"}: ${line.quantity}`,
+      `• ${line.title[locale]} — ${ar ? "اللون" : "Colour"}: ${line.colourName[locale]}, ${ar ? "المقاس" : "Size"}: ${line.size}, ${line.sleeve ? `${sleeveName(line.sleeve, locale)}, ` : ""}${ar ? "الكمية" : "Qty"}: ${line.quantity}`,
   );
   const message = ar
     ? `مرحباً سكراب فايب، أريد إتمام الطلب التالي:\n${orderLines.join("\n")}`
@@ -124,6 +125,7 @@ export default function CartPage({
                       <strong className="font-bold text-[var(--text-strong)]">
                         {line.size}
                       </strong>
+                      {line.sleeve && <> · <strong className="font-bold text-[var(--text-strong)]">{sleeveName(line.sleeve, locale)}</strong></>}
                     </span>
                   </p>
 

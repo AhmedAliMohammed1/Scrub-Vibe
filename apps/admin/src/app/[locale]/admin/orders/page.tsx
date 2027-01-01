@@ -1,3 +1,4 @@
+import { sleeveName } from "@/features/catalog/sleeves";
 import type { Metadata, Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -255,7 +256,7 @@ export default async function AdminOrdersPage({
                   {order.order_items.map((item) => (
                     <li key={item.id}>
                       <strong>{item.quantity} × {ar ? item.title_ar : item.title_en}</strong>
-                      <span className="text-neutral-600"> — {ar ? item.colour_ar : item.colour_en}، {item.size}</span>
+                      <span className="text-neutral-600"> — {ar ? item.colour_ar : item.colour_en}، {item.size}{item.sleeve && <>، <strong>{sleeveName(item.sleeve, locale)}</strong></>}</span>
                       {["payment_review", "confirmed", "processing", "ready_to_ship"].includes(order.status) && (item.quantity > (item.allocated ?? item.quantity)) && (
                         <span className="ms-2 inline-block rounded-full bg-amber-100 px-2 text-xs font-bold text-amber-900">
                           {ar ? `يتصنع ${item.quantity - (item.allocated ?? 0)}` : `${item.quantity - (item.allocated ?? 0)} to make`}

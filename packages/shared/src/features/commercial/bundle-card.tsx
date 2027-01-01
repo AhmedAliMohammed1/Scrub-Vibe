@@ -10,9 +10,11 @@ import { BuyNowLink } from "@/components/store/buy-now-link";
 import { formatMoney } from "@/lib/money";
 import type { Locale } from "@/lib/i18n";
 import type { Product, ProductColour } from "@/features/catalog/types";
+import { sleeveName, withSleeve } from "@/features/catalog/sleeves";
+import { SleevePicker } from "@/components/store/sleeve-picker";
 import type { ProductBundle } from "./types";
 
-type Choice = { colourCode?: string; size?: string };
+type Choice = { colourCode?: string; size?: string; sleeve?: string };
 
 function sizesFor(product: Product, colour: ProductColour) {
   const listed = Object.keys(colour.allVariants);
@@ -32,14 +34,19 @@ function canBuy(colour?: ProductColour, size?: string) {
 }
 
 // Nothing is chosen for the shopper unless a piece only comes one way.
-function resolvePiece(product: Product, choice: Choice = {}) {
+function resolvePiece(item: Product, choice: Choice = {}) {
+  const sleeve =
+    item.sleeves?.length === 1 ? item.sleeves[0] : item.sleeves?.find((length) => length === choice.sleeve);
+  // Until a length is picked the sizes stay hidden, so the default view is never sold.
+  const product = withSleeve(item, sleeve);
+  const needsSleeve = Boolean(item.sleeves) && !sleeve;
   const colour =
     product.colors.length === 1
       ? product.colors[0]
       : product.colors.find((item) => item.code === choice.colourCode);
   const sizes = colour ? sizesFor(product, colour) : [];
   const size = sizes.length === 1 ? sizes[0] : choice.size;
-  return { product, colour, sizes, size, ready: canBuy(colour, size) };
+  return { product, colour, sizes, size, sleeve, needsSleeve, ready: !needsSleeve && canBuy(colour, size) };
 }
 
 export function BundleCard({
@@ -76,8 +83,8 @@ export function BundleCard({
 
   function addSet() {
     if (!ready) return;
-    pieces.forEach(({ product, colour, size }) =>
-      addToCart(product, { colourCode: colour?.code, size }),
+    pieces.forEach(({ product, colour, size, sleeve }) =>
+      addToCart(product, { colourCode: colour?.code, size, sleeve }),
     );
     setAdded(true);
     window.setTimeout(() => setAdded(false), 1800);
@@ -86,7 +93,7 @@ export function BundleCard({
   const buySet = () =>
     ready &&
     startBuyNow(
-      pieces.map(({ product, colour, size }) => ({ product, selection: { colourCode: colour?.code, size } })),
+      pieces.map(({ product, colour, size, sleeve }) => ({ product, selection: { colourCode: colour?.code, size, sleeve } })),
     );
   const buySetLabel = ar ? "اشتري المجموعة الآن" : "Buy the set now";
 
@@ -121,9 +128,13 @@ export function BundleCard({
           </strong>
           {available && unfinished > 0 && (
             <p id={hintId} className="mt-1 text-sm text-[var(--text-muted)]">
-              {ar
-                ? `اختر اللون والمقاس لكل قطعة (المتبقي: ${unfinished})`
-                : `Choose a colour and size for every piece (${unfinished} left)`}
+              {pieces.some((piece) => piece.product.sleeves)
+                ? ar
+                  ? `اختر اللون وطول الكم والمقاس لكل قطعة (المتبقي: ${unfinished})`
+                  : `Choose a colour, sleeve length and size for every piece (${unfinished} left)`
+                : ar
+                  ? `اختر اللون والمقاس لكل قطعة (المتبقي: ${unfinished})`
+                  : `Choose a colour and size for every piece (${unfinished} left)`}
             </p>
           )}
         </div>
@@ -178,6 +189,8 @@ function BundlePiece({
   colour,
   sizes,
   size,
+  sleeve,
+  needsSleeve,
   ready,
   locale,
   onChoose,
@@ -199,6 +212,7 @@ function BundlePiece({
     // Keep the size only if the new colour has it. Never swap in another one.
     onChoose({
       colourCode: next.code,
+      sleeve,
       size: canBuy(next, size) ? size : undefined,
     });
   }
@@ -210,8 +224,12 @@ function BundlePiece({
         ? "اختر اللون"
         : "Choose a colour"
       : ready
-        ? `${colour.name[locale]} · ${size}`
-        : size
+        ? [colour.name[locale], size, sleeveName(sleeve, locale)].filter(Boolean).join(" · ")
+        : needsSleeve
+          ? ar
+            ? "اختر طول الكم"
+            : "Choose a sleeve length"
+          : size
           ? soldOut
           : ar
             ? "اختر المقاس"
@@ -298,7 +316,19 @@ function BundlePiece({
             </div>
           </fieldset>
 
-          {colour && (
+          {colour && product.sleeves && product.sleeves.length > 1 && (
+            <div className="mt-3">
+              <SleevePicker
+                compact
+                sleeves={product.sleeves}
+                value={sleeve}
+                locale={locale}
+                onChange={(next) => onChoose({ colourCode: colour.code, sleeve: next, size })}
+              />
+            </div>
+          )}
+
+          {colour && !needsSleeve && (
             <fieldset className="mt-3 min-w-0">
               <legend className="text-xs font-bold">
                 {ar ? "المقاس" : "Size"}
@@ -319,7 +349,7 @@ function BundlePiece({
                         checked={size === item}
                         disabled={!buyable}
                         onChange={() =>
-                          onChoose({ colourCode: colour.code, size: item })
+                          onChoose({ colourCode: colour.code, sleeve, size: item })
                         }
                       />
                       <span

@@ -11,6 +11,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { Product } from "@/features/catalog/types";
+import { defaultSleeve, isSleeve, withSleeve } from "@/features/catalog/sleeves";
 import type { CartLine } from "@/features/cart/types";
 import {
   clearCartAction,
@@ -25,7 +26,7 @@ import { hasSupabaseEnvironment } from "@/lib/supabase/config";
 
 export type { CartLine };
 
-type ProductSelection = { colourCode?: string; size?: string };
+type ProductSelection = { colourCode?: string; size?: string; sleeve?: string };
 export type BuyPick = { product: Product; selection?: ProductSelection };
 const BUY_NOW_KEY = "scrub-vibe-buy-now";
 type CartMutationResult = { success: boolean; error?: string };
@@ -70,7 +71,11 @@ function storedShop(): { cartItems: CartLine[]; wishlist: string[] } {
 }
 
 /** One piece as a bag line, or null when that choice cannot be bought. */
-function lineFor(product: Product, selection: ProductSelection = {}): CartLine | null {
+function lineFor(item: Product, selection: ProductSelection = {}): CartLine | null {
+  // A length that was asked for and is not sold stops the line; nothing asked takes the default.
+  if (selection.sleeve && item.sleeves && !item.sleeves.includes(selection.sleeve as never)) return null;
+  const sleeve = item.sleeves ? (isSleeve(selection.sleeve) ? selection.sleeve : defaultSleeve(item)) : undefined;
+  const product = withSleeve(item, sleeve);
   const colour =
     product.colors.find(
       (item) => item.code === selection.colourCode && item.inStock,
@@ -82,7 +87,7 @@ function lineFor(product: Product, selection: ProductSelection = {}): CartLine |
   const variantId = colour.variants[size];
   if (!variantId) return null;
   return {
-    key: `${product.id}:${colour.code}:${size}`,
+    key: [product.id, colour.code, size, sleeve].filter(Boolean).join(":"),
     productId: product.id,
     variantId,
     slug: product.slug,
@@ -94,6 +99,7 @@ function lineFor(product: Product, selection: ProductSelection = {}): CartLine |
     colourName: colour.name,
     swatch: colour.swatch,
     size,
+    sleeve,
     quantity: 1,
   };
 }
@@ -284,13 +290,13 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     (line: CartLine) => {
       let nextQuantity = 1;
       const currentLines = cartItemsRef.current;
-      const existing = currentLines.find((item) => item.key === line.key);
+      const existing = currentLines.find((item) => item.variantId === line.variantId);
       let nextLines: CartLine[];
 
       if (existing) {
         nextQuantity = Math.min(10, existing.quantity + 1);
         nextLines = currentLines.map((item) =>
-          item.key === line.key
+          item.key === existing.key
             ? {
                 ...item,
                 quantity: nextQuantity,

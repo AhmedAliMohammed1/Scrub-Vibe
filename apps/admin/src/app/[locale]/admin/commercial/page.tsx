@@ -1,3 +1,4 @@
+import { sleeveName } from "@/features/catalog/sleeves";
 import { Fold, PageHeader } from "@/components/admin/ui";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n";
@@ -95,7 +96,7 @@ export default async function CommercialPage({
     supabase
       .from("return_requests")
       .select(
-        "id, return_number, request_type, status, resolution, reason_code, customer_note, staff_note, evidence_paths, requested_at, refund_amount_minor, refund_method, refund_reference, orders(order_number, customer_name, email, status, payment_status, total_minor), return_request_items(id, quantity, received_quantity, restocked_quantity, requested_colour, requested_size, condition_note, order_items(title_en, title_ar, colour_en, colour_ar, size, unit_price_minor)), return_internal_notes(note, created_at)",
+        "id, return_number, request_type, status, resolution, reason_code, customer_note, staff_note, evidence_paths, requested_at, refund_amount_minor, refund_method, refund_reference, orders(order_number, customer_name, email, status, payment_status, total_minor), return_request_items(id, quantity, received_quantity, restocked_quantity, requested_colour, requested_size, condition_note, order_items(title_en, title_ar, colour_en, colour_ar, size, sleeve, unit_price_minor)), return_internal_notes(note, created_at)",
       )
       .order("requested_at", { ascending: false })
       .range(returnPagination.from, returnPagination.to),
@@ -175,6 +176,7 @@ export default async function CommercialPage({
                       ? line.order_items?.colour_ar
                       : line.order_items?.colour_en,
                     line.order_items?.size,
+                    sleeveName(line.order_items?.sleeve, locale),
                   ]
                     .filter(Boolean)
                     .join(" · "),

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Shoppers can choose half sleeve or full sleeve on the product page, quick add and sets; the length shows in the bag, checkout, orders, invoices, returns, emails and the workshop list. Staff set which lengths a product comes in with one tap when adding or editing it, and each length has its own stock. The scrub sets start with both (new migration).
 - On product pages, the size suggested from the shopper’s measurements is now selected for them. A size they tap afterwards, or one named in the link, is kept.
 - The store and the staff app now open in Arabic when the address does not name a language. Links to English pages stay English, and the language button works as before.
 - A “Buy now” button above “Add to bag” (and “Buy the set now” on sets) opens checkout for that choice alone; the bag is left as it was.

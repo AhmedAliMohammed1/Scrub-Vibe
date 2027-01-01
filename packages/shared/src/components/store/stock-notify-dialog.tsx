@@ -5,6 +5,7 @@ import { useDialogFocus } from "@/components/ui/use-dialog-focus";
 import Image from "next/image";
 import { X, BellRing, CheckCircle2, AlertCircle, LoaderCircle } from "lucide-react";
 import type { Product } from "@/features/catalog/types";
+import { sleeveName, variantRows } from "@/features/catalog/sleeves";
 import type { Locale } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/client";
 
@@ -15,6 +16,7 @@ type Props = {
   locale: Locale;
   initialColourCode?: string;
   initialSize?: string;
+  initialSleeve?: string;
 };
 
 export function StockNotifyDialog({
@@ -24,6 +26,7 @@ export function StockNotifyDialog({
   locale,
   initialColourCode,
   initialSize,
+  initialSleeve,
 }: Props) {
   const ar = locale === "ar";
   const [email, setEmail] = useState("");
@@ -33,28 +36,26 @@ export function StockNotifyDialog({
 
   // All out-of-stock variants
   const outOfStockOptions = useMemo(() => {
-    return product.colors.flatMap((colour) => {
-      const allVariantEntries = Object.entries(colour.allVariants);
-      return allVariantEntries
-        .filter(([size]) => (colour.stockBySize[size] ?? 0) <= 0)
-        .map(([size, variantId]) => ({
-          variantId,
-          colourCode: colour.code,
-          colourName: colour.name[locale],
-          swatch: colour.swatch,
-          size,
-          label: `${colour.name[locale]} · ${size}`,
-        }));
-    });
-  }, [product.colors, locale]);
+    return variantRows(product)
+      .filter((row) => row.quantity <= 0)
+      .map(({ colour, sleeve, size, variantId }) => ({
+        variantId,
+        colourCode: colour.code,
+        colourName: colour.name[locale],
+        swatch: colour.swatch,
+        size,
+        sleeve,
+        label: [colour.name[locale], size, sleeveName(sleeve, locale)].filter(Boolean).join(" · "),
+      }));
+  }, [product, locale]);
 
   const defaultVariantId = useMemo(() => {
     const match = outOfStockOptions.find(
       (opt) =>
-        opt.colourCode === initialColourCode && opt.size === initialSize,
+        opt.colourCode === initialColourCode && opt.size === initialSize && opt.sleeve === initialSleeve,
     );
     return match?.variantId ?? outOfStockOptions[0]?.variantId ?? "";
-  }, [outOfStockOptions, initialColourCode, initialSize]);
+  }, [outOfStockOptions, initialColourCode, initialSize, initialSleeve]);
 
   const [selectedVariantOverride, setSelectedVariantOverride] = useState<string | null>(null);
   const selectedVariantId = selectedVariantOverride ?? defaultVariantId;
@@ -258,6 +259,7 @@ export function StockNotifyDialog({
                       <span className="rounded-xs border border-black/15 bg-white px-1.5 py-0.5 font-mono text-xs font-bold">
                         {activeOption.size}
                       </span>
+                      {activeOption.sleeve && <span>· {sleeveName(activeOption.sleeve, locale)}</span>}
                     </div>
                   )}
                 </div>

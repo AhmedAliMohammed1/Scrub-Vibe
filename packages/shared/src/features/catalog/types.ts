@@ -1,3 +1,8 @@
+import type { Sleeve } from "./sleeves";
+
+/** What a colour offers in one sleeve length. */
+export type ColourStock = Pick<ProductColour, "sizes" | "variants" | "allVariants" | "stockBySize" | "inStock">;
+
 export type ProductColour = {
   id: string;
   code: string;
@@ -8,6 +13,8 @@ export type ProductColour = {
   allVariants: Record<string, string>;
   stockBySize: Record<string, number>;
   inStock: boolean;
+  /** Set when the product is sold by sleeve length; the fields above are the default length. */
+  bySleeve?: Partial<Record<Sleeve, ColourStock>>;
 };
 
 export type ProductImage = {
@@ -32,6 +39,8 @@ export type Product = {
   colorName: { en: string; ar: string };
   colors: ProductColour[];
   sizes: string[];
+  /** Sleeve lengths on sale. Absent when the product has no sleeve choice. */
+  sleeves?: Sleeve[];
   /** Can be ordered: in stock, or the shop makes it to order. */
   inStock: boolean;
   /** Set while the shop takes orders without stock; how long making one takes. */

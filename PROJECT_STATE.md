@@ -10,6 +10,7 @@
 ## Implemented
 
 - “Buy now” on product pages, the phone buy bar and sets: checkout for that choice alone (`/checkout?buy=now`), leaving the bag unchanged.
+- Sleeve length (half/full): a third variant option beside colour and size, chosen by staff per product and by the shopper; `order_items.sleeve` keeps it on the order.
 - Home page ordered by pieces sold (migration `20270101120000_best_sellers.sql`): website orders from confirmation onwards less completed returns, plus money-book sales not cancelled or returned.
 - Separate storefront and admin apps in one pnpm workspace, with shared code in `packages/shared` (ported from the KOVA codebase; not yet deployed as two projects).
 - Admin category management and super-admin role management.

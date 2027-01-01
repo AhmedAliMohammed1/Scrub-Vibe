@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Locale } from "@/lib/i18n";
+import { sleeveName } from "@/features/catalog/sleeves";
 
 type OrderItem = {
   id: number;
@@ -11,6 +12,7 @@ type OrderItem = {
   colour_en: string | null;
   colour_ar: string | null;
   size: string | null;
+  sleeve?: string | null;
   quantity: number;
 };
 
@@ -86,7 +88,7 @@ export function ReturnRequestForm({
                 </strong>
                 <small className="text-neutral-500">
                   {ar ? item.colour_ar : item.colour_en}
-                  {item.size ? ` · ${item.size}` : ""} ·{" "}
+                  {item.size ? ` · ${item.size}` : ""}{item.sleeve ? ` · ${sleeveName(item.sleeve, locale)}` : ""} ·{" "}
                   {ar
                     ? `تم شراء ${item.quantity}`
                     : `${item.quantity} purchased`}

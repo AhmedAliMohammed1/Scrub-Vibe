@@ -59,6 +59,12 @@ async function uploadProductFile(
   return { path: uploadedPath, url };
 }
 
+/** The form's one answer as the lengths to sell; undefined when the form did not ask. */
+function sleeveList(choice?: "both" | "short" | "long" | "none") {
+  if (!choice) return undefined;
+  return choice === "both" ? ["short", "long"] : choice === "none" ? [] : [choice];
+}
+
 export async function createProductAction(
   _state: AdminActionState,
   formData: FormData,
@@ -232,6 +238,7 @@ export async function createProductAction(
     p_fit: data.fit,
     p_colours: parsedColours.data,
     p_sizes: sizes,
+    p_sleeves: sleeveList(data.sleeves) ?? [],
     p_stock: data.stock,
     p_low_stock_threshold: data.lowStockThreshold,
     p_image_url: imageUrl || (pImages?.[0]?.storage_path ?? ""),
@@ -580,6 +587,8 @@ export async function updateProductAction(
     p_fit: data.fit,
     p_colours: parsedColours.data,
     p_sizes: sizes,
+    // Left out, the lengths on sale stay as they are.
+    p_sleeves: sleeveList(data.sleeves),
     p_image_url: imageUrl || (pImages?.[0]?.storage_path ?? undefined),
     p_images: pImages,
   });
