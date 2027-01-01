@@ -74,9 +74,22 @@ describe("order confirmation on WhatsApp", () => {
   it("never shows another colour's picture as the ordered one", () => {
     const first = { ...item, image_url: "https://shop.example/navy.jpg" };
     const onlyNavy = pictures.slice(0, 1);
-    expect(orderMessage(order({ order_items: [first] }), onlyNavy)).not.toContain("الصورة:");
+    const marked = orderMessage(order({ order_items: [first] }), onlyNavy);
+    expect(marked).not.toContain("الصورة:");
+    expect(marked).toContain("*تنبيه:* الصورة دي للتصميم بس، ولونها مش لون أوردرك (نبيتي).\nصورة التصميم: https://shop.example/navy.jpg");
+    // An order that kept no picture still gets the design's first one.
+    expect(orderMessage(order({ order_items: [{ ...item, image_url: "" }] }), onlyNavy)).toContain("صورة التصميم: https://shop.example/navy.jpg");
     const general = { product_id: 7, colour_code: null, storage_path: "https://shop.example/group.jpg" };
     expect(orderMessage(order({ order_items: [first] }), [...onlyNavy, general])).toContain("الصورة: https://shop.example/group.jpg");
+  });
+
+  it("does not take a saved picture the product no longer has as the ordered colour", () => {
+    const stale = { ...item, image_url: "https://shop.example/removed.jpg" };
+    const message = orderMessage(order({ order_items: [stale] }), pictures.slice(0, 1));
+    expect(message).toContain("صورة التصميم: https://shop.example/navy.jpg");
+    expect(message).not.toContain("removed.jpg");
+    // A product with no pictures left: the order's own is all there is.
+    expect(orderMessage(order({ order_items: [stale] }), [])).toContain("الصورة: https://shop.example/removed.jpg");
   });
 
   it("does not repeat the words a customer already typed in the address", () => {
@@ -95,7 +108,9 @@ describe("order confirmation on WhatsApp", () => {
   it("knows one picture written as a path and as a full link", () => {
     const first = { ...item, image_url: "https://shop.example/images/navy.jpg" };
     const onlyNavy = [{ product_id: 7, colour_code: "navy", storage_path: "/images/navy.jpg" }];
-    expect(orderMessage(order({ order_items: [first] }), onlyNavy, "https://shop.example")).not.toContain("الصورة:");
+    const message = orderMessage(order({ order_items: [first] }), onlyNavy, "https://shop.example");
+    expect(message).not.toContain("الصورة:");
+    expect(message).toContain("صورة التصميم: https://shop.example/images/navy.jpg");
   });
 
   it("leaves out what the order does not have", () => {
