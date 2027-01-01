@@ -6,6 +6,7 @@ import { requireRoles } from "@/server/auth/roles";
 import { AdminBannersManager } from "@/features/cms/admin-banners-manager";
 import { getAllBanners } from "@/features/cms/admin-repository";
 import { HeroImageCard } from "@/features/cms/hero-image-card";
+import { QualityCard } from "@/features/cms/quality-card";
 import { getBannerStatus } from "@/features/cms/types";
 
 export const metadata: Metadata = {
@@ -27,6 +28,10 @@ export default async function AdminBannersPage({
   const heroes = banners.filter((banner) => banner.type === "hero").sort((a, b) => a.position - b.position);
   const hero = heroes.find((banner) => getBannerStatus(banner) === "live") ?? heroes[0] ?? null;
 
+  // The home page puts the first live promo banner in the quality block.
+  const promos = banners.filter((banner) => banner.type === "promo").sort((a, b) => a.position - b.position);
+  const quality = promos.find((banner) => getBannerStatus(banner) === "live") ?? promos[0] ?? null;
+
   return (
     <main className="min-w-0">
       <div className="mx-auto grid max-w-5xl gap-4 px-4 py-5 md:px-8">
@@ -35,6 +40,7 @@ export default async function AdminBannersPage({
           hint={ar ? "الصورة والرسائل التي يراها العملاء أولاً." : "The picture and messages customers see first."}
         />
         <HeroImageCard locale={locale} banner={hero} />
+        <QualityCard locale={locale} banner={quality} />
         <Fold
           title={ar ? "شريط الإعلان والنافذة المنبثقة وكل البانرات" : "Announcement bar, pop-up and all banners"}
           hint={ar ? "لإضافة إعلان أو عرض أو تعديله أو إيقافه." : "Add, change or switch off a message or offer."}
