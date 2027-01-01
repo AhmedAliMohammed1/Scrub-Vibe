@@ -40,6 +40,7 @@ export default async function MoneyPage({
     [ar ? "الشحن اللي العملاء دفعوه" : "Delivery paid by customers", line("delivery")],
     [ar ? "تكلفة القطع دي" : "What those pieces cost", line("goods_cost")],
     [ar ? "شركة الشحن" : "Courier", line("courier")],
+    [ar ? "أجرة العمال" : "Workers' pay", line("workers")],
     [ar ? "مرتجعات وإلغاءات" : "Returns and cancellations", line("returns")],
     [ar ? "قطع رجعت فيها مشكلة (تكلفتها)" : "Pieces that came back with a problem", line("damaged")],
     [ar ? "مصاريف رجوع الشحنات" : "Return delivery charges", line("return_fees")],

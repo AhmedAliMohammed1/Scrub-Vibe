@@ -54,6 +54,21 @@ const errors: Record<string, [string, string]> = {
     "The accounts have not started yet. Record the pieces without the amount.",
     "الحسابات لسه ما بدأتش. سجّل القطع من غير المبلغ.",
   ],
+  WORK_TOO_MANY: [
+    "That is more pieces than there are for this work. A worker may already be recorded for them.",
+    "ده أكتر من عدد القطع للشغلانة دي. ممكن يكون فيه عامل متسجل عليها خلاص.",
+  ],
+  WORKER_NOT_FOUND: ["Choose a worker who is still active.", "اختار عامل شغال."],
+  JOB_NOT_FOUND: ["Choose the kind of work.", "اختار الشغلانة."],
+  ALREADY_SAVED: [
+    "This was already saved. Check the list before sending it again.",
+    "ده اتسجل قبل كده. شوف القايمة قبل ما تبعته تاني.",
+  ],
+  NAME_TAKEN: ["That name is already used.", "الاسم ده موجود قبل كده."],
+  NAME_REQUIRED: ["Type the name.", "اكتب الاسم."],
+  RATE_TARGET_REQUIRED: ["Choose a worker or a product for this price.", "اختار عامل أو منتج للسعر ده."],
+  DATE_REQUIRED: ["Choose the date.", "اختار التاريخ."],
+  DATE_IN_FUTURE: ["The date cannot be after today.", "التاريخ مينفعش يكون بعد النهارده."],
   FORBIDDEN: ["Your account is not allowed to do this.", "حسابك مش مسموح له يعمل كده."],
 };
 

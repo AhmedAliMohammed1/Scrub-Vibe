@@ -19,7 +19,7 @@ export type Report = {
   startDate: string;
   net: number;
   lines: Partial<
-    Record<"sales" | "delivery" | "goods_cost" | "courier" | "returns" | "return_fees" | "damaged" | "expense" | "other_income" | "adjustment", number>
+    Record<"sales" | "delivery" | "goods_cost" | "courier" | "workers" | "returns" | "return_fees" | "damaged" | "expense" | "other_income" | "adjustment", number>
   >;
   expenses: { id: number; nameAr: string; nameEn: string; amount: number }[];
   cashIn: number;
@@ -90,6 +90,7 @@ export type LedgerRow = {
   categoryAr: string | null;
   categoryEn: string | null;
   partner: string | null;
+  worker: string | null;
   note: string | null;
   source: "manual" | "sale" | "order";
   ref: string | null;

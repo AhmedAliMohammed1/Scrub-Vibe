@@ -6,6 +6,7 @@ import type { Locale } from "@/lib/i18n";
 import { revalidatePath } from "@/lib/revalidate-storefront";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { accounts, toMinor } from "@/features/money/format";
+import { workFrom } from "@/features/workers/rates";
 import { requireRoles } from "@/server/auth/roles";
 import { pieceProblems, returnReasons, workshopError, type PieceProblem, type ReturnReason } from "./labels";
 
@@ -47,6 +48,8 @@ export async function madeAction(data: FormData) {
   const paid = parsed.success && parsed.data.paid.trim() ? toMinor(parsed.data.paid) : 0;
   if (!parsed.success || paid === null)
     finish(back, { error: workshopError(paid === null ? "INVALID_AMOUNT" : "INVALID_QUANTITY", locale) });
+  const work = workFrom(data);
+  if (!work) finish(back, { error: workshopError("INVALID_AMOUNT", locale) });
 
   const { supabase } = await staff();
   const { data: result, error } = await supabase.rpc("workshop_made", {
@@ -55,6 +58,7 @@ export async function madeAction(data: FormData) {
     p_paid_minor: paid,
     p_account: parsed.data.account,
     p_seen_needed: parsed.data.seen,
+    ...(work.length ? { p_work: work } : {}),
   });
   if (error) finish(back, { error: workshopError(error.message, locale) });
   refresh(locale);

@@ -18,6 +18,8 @@ import { isLocale } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireRoles } from "@/server/auth/roles";
+import { isolate } from "@/features/money/format";
+import type { Summary } from "@/features/workers/types";
 import { PaginationNav } from "@/components/ui/pagination-nav";
 import { Fold, PageHeader } from "@/components/admin/ui";
 import { orderLabel } from "@/features/orders/labels";
@@ -108,7 +110,7 @@ export default async function AdminOrdersPage({
 }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
-  await requireRoles(["support", "warehouse", "admin", "super_admin"]);
+  const { supabase } = await requireRoles(["support", "warehouse", "admin", "super_admin"]);
   const admin = createAdminClient();
   const selectedView = views.find((view) => view.key === query.status);
   // Old links that name a single status still work.
@@ -173,6 +175,9 @@ export default async function AdminOrdersPage({
   const { data, error } = ordersResult;
   if (error) throw new Error("Orders could not be loaded.");
   const orders = data as unknown as AdminOrder[];
+  // Names only are shown here; the pay behind them is on each order's own page.
+  const { data: summaries } = await supabase.rpc("workshop_summaries", { p_orders: orders.map((order) => order.id) });
+  const workedBy = new Map(((summaries ?? []) as unknown as Summary[]).map((item) => [item.ref, item.workers]));
   const webhookEvents = (webhookResult.data ?? []) as WebhookEvent[];
   const paymobStatus = getPaymobConfigurationStatus();
   const proofUrls = new Map<string, string>();
@@ -299,6 +304,18 @@ export default async function AdminOrdersPage({
                     ))}
                   </div>
                 )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-4 text-sm">
+                {workedBy.has(order.id) && (
+                  <p>
+                    <span className="text-neutral-600">{ar ? "اشتغل فيه: " : "Worked on by: "}</span>
+                    <strong>{isolate(workedBy.get(order.id)!)}</strong>
+                  </p>
+                )}
+                <Link href={`/${locale}/admin/workshop/job/order/${order.id}` as Route} className="inline-flex min-h-11 items-center font-bold underline">
+                  {ar ? "العمال" : "Workers on this order"}
+                </Link>
               </div>
 
               <NextStep order={order} locale={locale} filter={query.status ?? ""} page={pagination.currentPage} />

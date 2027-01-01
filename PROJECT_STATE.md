@@ -9,6 +9,7 @@
 
 ## Implemented
 
+- Workshop workers (migration `20270101180000_workshop_workers.sql`, **not yet applied to the hosted database**; apply it before publishing the app code): who worked on each order, piece prices, worker accounts and payments, pay taken off profit, per-order calculation and Excel export. See `docs/ADMIN.md`.
 - “Buy now” on product pages, the phone buy bar and sets: checkout for that choice alone (`/checkout?buy=now`), leaving the bag unchanged.
 - Home page ordered by pieces sold (migration `20270101120000_best_sellers.sql`): website orders from confirmation onwards less completed returns, plus money-book sales not cancelled or returned.
 - Separate storefront and admin apps in one pnpm workspace, with shared code in `packages/shared` (ported from the KOVA codebase; not yet deployed as two projects).

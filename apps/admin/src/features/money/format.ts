@@ -32,6 +32,7 @@ const kindNames: Record<string, [string, string]> = {
   other_income: ["Other income", "دخل تاني"],
   partner_withdrawal: ["Partner took money", "سحب شريك"],
   partner_deposit: ["Partner added money", "إضافة من شريك"],
+  worker_payment: ["Paid a worker", "دفع لعامل"],
   opening: ["Opening balance", "رصيد البداية"],
   adjustment: ["Count difference", "فرق الجرد"],
   transfer: ["Moved between places", "تحويل"],
