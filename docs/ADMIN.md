@@ -4,6 +4,8 @@ The dashboard is a separate app (`apps/admin`) with its own address and staff si
 
 The main dashboard at `/en/admin` covers catalogue, inventory and marketing analytics. Order operations are at `/en/admin/orders` and are available to support, warehouse, admin and super-admin roles according to their database policies.
 
+Home page reviews are added on the Reviews screen: words, a photo (5 MB) or a video (50 MB, the `review-media` bucket). Needs the `20270101220000_store_reviews` migration.
+
 Role-scoped workspaces also manage products, shipping zones, size charts, discount campaigns, CMS banners (including one photo for each “Shop by category” box on the home page, kept in the `banners` bucket under `categories/`), commercial merchandising/returns and review moderation. Long collections use server-driven pagination. Product managers can edit localized content, pricing, COD deposits, statuses, colour/size inventory and colour-specific image galleries; permanent deletion uses a guarded database operation.
 
 The order dashboard provides collected revenue, paid average-order value, proof-review queue and fulfilment queue. Staff can:

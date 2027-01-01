@@ -9,6 +9,7 @@ const publicTables = new Set([
   "size_chart_entries",
   "product_review_summaries",
   "product_reviews",
+  "store_reviews",
   "product_recommendations",
   "product_bundles",
   "product_bundle_items",

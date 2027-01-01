@@ -56,6 +56,8 @@ export async function moderateReviewAction(
     };
 
   revalidatePath(`/${parsed.data.locale}/admin/reviews`);
+  // The home page shows published reviews too.
+  revalidatePath("/[locale]", "page");
   revalidatePath(`/${parsed.data.locale}/products`, "layout");
   return {
     status: "success",

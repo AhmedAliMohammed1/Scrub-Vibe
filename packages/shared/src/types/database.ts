@@ -288,6 +288,39 @@ export type Database = {
         }
         Relationships: []
       }
+      store_reviews: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: number
+          image_path: string | null
+          is_active: boolean
+          rating: number | null
+          reviewer_name: string
+          video_path: string | null
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: never
+          image_path?: string | null
+          is_active?: boolean
+          rating?: number | null
+          reviewer_name?: string
+          video_path?: string | null
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: never
+          image_path?: string | null
+          is_active?: boolean
+          rating?: number | null
+          reviewer_name?: string
+          video_path?: string | null
+        }
+        Relationships: []
+      }
       cms_banners: {
         Row: {
           bg_color: string
