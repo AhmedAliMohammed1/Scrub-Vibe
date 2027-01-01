@@ -7,7 +7,7 @@ import {
   type BannerType,
   type CmsBanner,
 } from "@/features/cms/types";
-import { CATEGORY_FOLDER, type CategorySection } from "@/features/cms/category-photos";
+import { CATEGORY_FOLDER, photoFileName, type CategorySection } from "@/features/cms/category-photos";
 
 type Client = SupabaseClient<Database>;
 
@@ -178,8 +178,14 @@ export async function uploadCategoryPhoto(supabase: Client, section: CategorySec
   const extension = file.type.split("/")[1].replace("jpeg", "jpg");
   const { error } = await supabase.storage
     .from("banners")
-    .upload(`${CATEGORY_FOLDER}/${section}-${Date.now()}.${extension}`, file, { cacheControl: "3600", upsert: false });
+    .upload(`${CATEGORY_FOLDER}/${photoFileName(section, extension)}`, file, { cacheControl: "3600", upsert: false });
   if (error) throw new Error(`Failed to upload category photo: ${error.message}`);
+}
+
+/** Gives a photo a new name, which is how its new position is saved. */
+export async function copyCategoryPhoto(supabase: Client, from: string, to: string): Promise<void> {
+  const { error } = await supabase.storage.from("banners").copy(`${CATEGORY_FOLDER}/${from}`, `${CATEGORY_FOLDER}/${to}`);
+  if (error) throw new Error(`Failed to move category photo: ${error.message}`);
 }
 
 export async function removeCategoryFiles(supabase: Client, names: string[]): Promise<void> {

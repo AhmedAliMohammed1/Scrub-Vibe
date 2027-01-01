@@ -7,6 +7,7 @@ import { publicFetchOptions } from "@/lib/supabase/public-fetch";
 const storage = vi.hoisted(() => ({
   list: vi.fn(),
   upload: vi.fn(),
+  copy: vi.fn(),
   remove: vi.fn(),
   roles: vi.fn(),
 }));
@@ -14,12 +15,12 @@ const storage = vi.hoisted(() => ({
 vi.mock("@/server/auth/roles", () => ({
   requireRoles: async (roles: string[]) => {
     storage.roles(roles);
-    return { supabase: { storage: { from: () => ({ list: storage.list, upload: storage.upload, remove: storage.remove }) } } };
+    return { supabase: { storage: { from: () => ({ list: storage.list, upload: storage.upload, copy: storage.copy, remove: storage.remove }) } } };
   },
 }));
 vi.mock("@/lib/revalidate-storefront", () => ({ revalidatePath: vi.fn() }));
 
-import { removeCategoryPhotoAction, saveCategoryPhotoAction } from "../../apps/admin/src/features/cms/actions";
+import { positionCategoryPhotoAction, removeCategoryPhotoAction, saveCategoryPhotoAction } from "../../apps/admin/src/features/cms/actions";
 
 const WEBP = "RIFF0000WEBPVP8 ";
 const photo = (type = "image/webp", section = "men", content: string | Uint8Array<ArrayBuffer> = WEBP) => {
@@ -33,16 +34,41 @@ describe("shop by category photos", () => {
   beforeEach(() => {
     storage.list.mockReset().mockResolvedValue({ data: [{ name: "men-100.jpg" }, { name: "women-100.webp" }], error: null });
     storage.upload.mockReset().mockResolvedValue({ error: null });
+    storage.copy.mockReset().mockResolvedValue({ error: null });
     storage.remove.mockReset().mockResolvedValue({ error: null });
     storage.roles.mockReset();
   });
 
   it("takes the newest photo of each section and ignores other files", () => {
     expect(categoryPhotos(["men-100.jpg", "men-200.webp", "women-5.png", "unisex.txt", "other-1.jpg", ".emptyFolderPlaceholder"]))
-      .toEqual({ men: "categories/men-200.webp", women: "categories/women-5.png" });
+      .toEqual({ men: { path: "categories/men-200.webp", x: 50, y: 0 }, women: { path: "categories/women-5.png", x: 50, y: 0 } });
   });
 
-  it("uploads the new photo, then removes only that section's old one", async () => {
+  it("reads the position kept in the file's name", () => {
+    expect(categoryPhotos(["men-100.jpg", "men-200-30x75.jpg", "women-300-999x0.webp"])).toEqual({
+      men: { path: "categories/men-200-30x75.jpg", x: 30, y: 75 },
+      women: { path: "categories/women-300-999x0.webp", x: 100, y: 0 },
+    });
+  });
+
+  it("saves a new position as a copy under a new name, keeping the one shown until then", async () => {
+    storage.list.mockResolvedValue({ data: [{ name: "men-100.jpg" }, { name: "men-200-10x10.jpg" }], error: null });
+    expect(await positionCategoryPhotoAction("men", 40, 100)).toEqual({ success: true });
+    expect(storage.roles).toHaveBeenCalledWith(["admin", "super_admin"]);
+    expect(storage.copy.mock.calls[0][0]).toBe("categories/men-200-10x10.jpg");
+    expect(storage.copy.mock.calls[0][1]).toMatch(/^categories\/men-\d+-40x100\.jpg$/);
+    expect(storage.remove).toHaveBeenCalledWith(["categories/men-100.jpg"]);
+  });
+
+  it("refuses a position outside the photo, and a section without one", async () => {
+    for (const [x, y] of [[-1, 0], [0, 101], [1.5, 0], [Number.NaN, 0]])
+      expect((await positionCategoryPhotoAction("men", x, y)).error).toBe("invalid_position");
+    expect((await positionCategoryPhotoAction("unisex", 50, 50)).error).toBe("no_photo");
+    expect(storage.copy).not.toHaveBeenCalled();
+  });
+
+  it("uploads the new photo, then removes that section's older ones but the one just replaced", async () => {
+    storage.list.mockResolvedValue({ data: [{ name: "men-100.jpg" }, { name: "men-200.jpg" }, { name: "women-100.webp" }], error: null });
     expect(await saveCategoryPhotoAction(photo("image/jpeg"))).toEqual({ success: true });
     expect(storage.roles).toHaveBeenCalledWith(["admin", "super_admin"]);
     expect(storage.upload.mock.calls[0][0]).toMatch(/^categories\/men-\d+\.jpg$/);

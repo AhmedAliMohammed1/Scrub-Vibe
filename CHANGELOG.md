@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Staff can drag a category box photo to choose which part of it shows (admin, Shop page, “Choose what shows”). No database change.
 - Staff can upload a photo for each “Shop by category” box on the home page (admin, Shop page). A box without one shows a product picture, as before. No database change.
 - Picture links in the WhatsApp order message are now short addresses on the shop (`/p/<number>`), which show the picture without naming the storage service.
 - The WhatsApp order message now includes the design's picture for a colour that has no picture, with a line saying the picture is of another colour.
