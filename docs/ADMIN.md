@@ -43,6 +43,7 @@ Needs the `20270101190000_workshop_workers` migration.
 - **Profit:** pay for work on an order or outside sale is taken off on the day the customer receives it (or the sale closes). Other work, bonuses and deductions count on their own date.
 - **Paying:** a payment is money out and lowers what is owed. It is not a second cost. Do not also record it as a "Salaries" expense, and keep product costs to materials only, or pay is counted twice.
 - **Removing:** entries and payments are cancelled, never deleted.
+- **Deleting a kind of work:** on the prices screen, only a kind with no recorded work (cancelled work counts) can be deleted, with its special prices. Others are switched off with "In use". Needs the `20270101200000_workshop_delete_job` migration; without it no delete button appears.
 - **Sent twice:** the forms that add pay or record a payment are saved once, even if the request is repeated.
 
 ## Money book

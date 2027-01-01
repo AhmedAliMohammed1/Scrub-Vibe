@@ -79,6 +79,7 @@ export function AddEntry({
         <PendingButton className={`${primary} sm:col-span-2`}>{ar ? "ضيف" : "Add"}</PendingButton>
       </OnceForm>
 
+      {jobs.length > 0 && (
       <OnceForm action={addEntryAction} className="grid gap-3 border-t border-black/10 pt-4 sm:grid-cols-2">
         <h3 className="text-sm font-black sm:col-span-2">
           {ar ? "شغل من غير أوردر (قطع للمخزون، تصليح…)" : "Work without an order (pieces for stock, repairs…)"}
@@ -118,6 +119,7 @@ export function AddEntry({
         {note}
         <PendingButton className={`${primary} sm:col-span-2`}>{ar ? "سجّل الشغل" : "Record the work"}</PendingButton>
       </OnceForm>
+      )}
     </div>
   );
 }

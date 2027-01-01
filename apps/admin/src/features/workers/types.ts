@@ -52,7 +52,8 @@ export type WorkRow = {
 export type WorkLog = { total: number; sum: number; pieces: number; rows: WorkRow[] };
 
 export type Prices = {
-  jobs: (Job & { rate: number; active: boolean })[];
+  /** used is missing until the delete-work database change is applied; no delete button shows then. */
+  jobs: (Job & { rate: number; active: boolean; used?: boolean })[];
   workers: { id: number; name: string }[];
   products: { id: number; ar: string; en: string }[];
   rates: (Rate & { id: number; worker: string | null; productAr: string | null; productEn: string | null })[];

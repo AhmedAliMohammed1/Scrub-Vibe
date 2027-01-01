@@ -95,6 +95,17 @@ export async function saveJobAction(data: FormData) {
   );
 }
 
+export async function deleteJobAction(data: FormData) {
+  const { supabase } = await admin();
+  await save(
+    data,
+    z.object({ id }),
+    (v: { id: number }) => supabase.rpc("workshop_delete_job", { p_id: v.id }),
+    ["Deleted.", "اتمسحت."],
+    "JOB_NOT_FOUND",
+  );
+}
+
 export async function saveRateAction(data: FormData) {
   const { supabase } = await admin();
   await save(
