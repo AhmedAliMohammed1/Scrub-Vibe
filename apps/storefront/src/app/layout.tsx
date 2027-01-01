@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Alexandria } from "next/font/google";
 import { headers } from "next/headers";
 import { getSiteOrigin } from "@/features/auth/site-url";
-import { copy, isLocale } from "@/lib/i18n";
+import { copy, isLocale, defaultLocale } from "@/lib/i18n";
 import "@/styles/globals.css";
 import { MarketingScripts } from "@/components/analytics/marketing-scripts";
 
@@ -40,7 +40,7 @@ export default async function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   const requestedLocale = (await headers()).get("x-scrub-vibe-locale");
   const locale =
-    requestedLocale && isLocale(requestedLocale) ? requestedLocale : "en";
+    requestedLocale && isLocale(requestedLocale) ? requestedLocale : defaultLocale;
 
   return (
     <html className={alexandria.variable} lang={locale} dir={copy[locale].dir} data-scroll-behavior="smooth">

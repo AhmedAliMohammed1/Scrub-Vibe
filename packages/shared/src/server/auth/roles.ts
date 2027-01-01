@@ -2,6 +2,7 @@ import "server-only";
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { defaultLocale, isLocale } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabaseEnvironment } from "@/lib/supabase/config";
 import {
@@ -56,7 +57,7 @@ export async function getViewerAccess(): Promise<ViewerAccess> {
 // The proxy records which language the visitor is browsing in.
 async function signInPath() {
   const locale = (await headers()).get("x-scrub-vibe-locale");
-  return locale === "ar" ? "/ar/account" : "/en/account";
+  return `/${locale && isLocale(locale) ? locale : defaultLocale}/account`;
 }
 
 export async function requireUser() {

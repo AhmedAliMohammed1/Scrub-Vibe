@@ -33,7 +33,7 @@ describe("standalone admin authorization", () => {
   it("sends an authenticated unauthorized user to account access feedback, avoiding a root redirect loop", async () => {
     account.roles = ["customer"];
     await expect(requireRoles(["admin", "super_admin"])).rejects.toThrow(
-      "REDIRECT:/en/account?error=access",
+      "REDIRECT:/ar/account?error=access",
     );
   });
   it("enforces each operation's required staff role", async () => {

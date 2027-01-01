@@ -1,4 +1,6 @@
 export const locales = ["en", "ar"] as const;
+// The language a visitor gets when the address does not name one.
+export const defaultLocale = "ar" satisfies (typeof locales)[number];
 export type Locale = (typeof locales)[number];
 
 export function isLocale(value: string): value is Locale {

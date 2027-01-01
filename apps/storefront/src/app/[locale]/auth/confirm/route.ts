@@ -2,7 +2,7 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { safeAuthNext } from "@/features/auth/validation";
-import { isLocale } from "@/lib/i18n";
+import { defaultLocale, isLocale } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/server";
 
 const otpTypes: EmailOtpType[] = [
@@ -20,7 +20,7 @@ export async function GET(
 ) {
   const { locale } = await params;
   if (!isLocale(locale)) {
-    return NextResponse.redirect(new URL("/en/account", request.url));
+    return NextResponse.redirect(new URL(`/${defaultLocale}/account`, request.url));
   }
 
   const code = request.nextUrl.searchParams.get("code");
