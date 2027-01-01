@@ -64,9 +64,8 @@ export default async function HomePage({
 
   const heroBanners = banners.heroes;
   const promoBanners = banners.promos;
-  // The hero and quality block show what is actually on sale today.
+  // The hero shows what is actually on sale today.
   const heroProducts = products.slice(0, 2);
-  const qualityImage = (products[2] ?? products[0])?.image;
   // Never send shoppers to an empty category.
   const audiences = (
     [
@@ -232,33 +231,7 @@ export default async function HomePage({
         </div>
       </section>
 
-      {promoBanners.length > 0 ? (
-        <PromoSection banners={promoBanners} locale={locale} />
-      ) : (
-        <section id="quality" className="reveal mx-auto max-w-[1440px] px-3 pb-10 sm:px-6 md:pb-16 lg:px-8">
-          <div className="grid gap-6 rounded-3xl bg-[var(--brand-100)] p-5 sm:p-8 md:grid-cols-2 md:items-center md:gap-12 md:p-12">
-            {qualityImage && (
-              <div className="relative mx-auto aspect-[4/5] w-full max-w-sm overflow-hidden rounded-2xl bg-white">
-                <Image src={qualityImage.src} alt={qualityImage.alt[locale]} fill sizes="(min-width: 768px) 384px, 100vw" className="object-cover" />
-              </div>
-            )}
-            <div className="max-w-lg">
-              <p className="eyebrow text-[var(--brand-700)]">{t.curated}</p>
-              <h2 className="mt-2 font-serif text-3xl md:text-4xl">
-                {ar ? "صُنع للراحة. مصمم ليدوم." : "Made for comfort. Built to last."}
-              </h2>
-              <p className="mt-4 text-base leading-relaxed text-[var(--text-strong)]">
-                {ar
-                  ? "نصنع السكراب في مصنعنا بخامات عالية الجودة، وقصات مضبوطة، وجيوب عملية مصممة خصيصاً للتعامل مع ضغط الشيفتات وساعات العمل الطويلة."
-                  : "Manufactured in our own factory with premium breathable fabric, precision tailoring, and practical pockets engineered to endure your longest shifts."}
-              </p>
-              <Link href={`/${locale}/shop`} className={`mt-6 ${primaryButton}`}>
-                {t.viewAll}
-              </Link>
-            </div>
-          </div>
-        </section>
-      )}
+      <PromoSection banners={promoBanners} locale={locale} />
 
       <Newsletter locale={locale} />
     </main>
