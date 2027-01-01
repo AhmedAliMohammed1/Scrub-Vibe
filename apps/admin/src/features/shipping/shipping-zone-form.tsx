@@ -1,12 +1,12 @@
 "use client";
 
-import { useActionState } from "react";
 import { Loader2 } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
 import {
   updateShippingZoneAction,
   type ShippingZoneActionState,
 } from "@/features/shipping/admin-actions";
+import { useKeptForm } from "@/lib/use-kept-form";
 
 export type AdminShippingZone = {
   id: number;
@@ -35,13 +35,13 @@ export function ShippingZoneForm({
   locale: Locale;
 }) {
   const ar = locale === "ar";
-  const [state, action, pending] = useActionState(
+  const [state, action, pending, keepTyped] = useKeptForm(
     updateShippingZoneAction,
     initialState,
   );
 
   return (
-    <form action={action} className="border border-black/10 bg-white p-5 md:p-6">
+    <form ref={keepTyped} action={action} className="border border-black/10 bg-white p-5 md:p-6">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="zoneId" value={zone.id} />
       <div className="flex flex-wrap items-start justify-between gap-4">

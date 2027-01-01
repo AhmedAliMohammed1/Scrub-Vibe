@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { normalizeEgyptianPhone } from "@/features/checkout/validation";
+import { customerNameSchema, normalizeEgyptianPhone } from "@/features/checkout/validation";
 
 export const addressInputSchema = z.object({
   label: z.enum(["clinic", "home", "work", "other"]).default("clinic"),
@@ -10,11 +10,8 @@ export const addressInputSchema = z.object({
     .optional()
     .nullable()
     .transform((val) => (val && val.length > 0 ? val : null)),
-  recipientName: z
-    .string()
-    .trim()
-    .min(2, { message: "Recipient name must be at least 2 characters." })
-    .max(120, { message: "Recipient name must not exceed 120 characters." }),
+  // Checkout fills its name box from here, so the same rule applies.
+  recipientName: customerNameSchema,
   phone: z.string().transform((value, context) => {
     const normalized = normalizeEgyptianPhone(value);
     if (!normalized) {

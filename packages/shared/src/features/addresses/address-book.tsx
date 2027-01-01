@@ -95,7 +95,7 @@ export function AddressBook({
         <button
           type="button"
           onClick={handleOpenAdd}
-          className="flex items-center gap-2 rounded-xs bg-[var(--color-primary)] px-4 py-2.5 text-xs font-bold tracking-wider text-white shadow-subtle transition-all hover:bg-[var(--color-primary-hover)] active:scale-[0.99]"
+          className="flex items-center gap-2 rounded-xs bg-[var(--color-primary)] px-4 py-2.5 text-xs font-bold tracking-wider text-white shadow-subtle transition hover:bg-[var(--color-primary-hover)] active:scale-[0.99]"
         >
           <Plus size={15} />
           <span>{isAr ? "إضافة عنوان جديد" : "Add New Address"}</span>
@@ -116,7 +116,7 @@ export function AddressBook({
           <button
             type="button"
             onClick={handleOpenAdd}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-xs border border-[var(--border-subtle)] bg-white px-4 py-2 text-xs font-bold tracking-wider text-[var(--text-primary)] transition-all hover:border-[var(--border-strong)] hover:bg-[var(--surface-sunken)] active:scale-[0.99]"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-xs border border-[var(--border-subtle)] bg-white px-4 py-2 text-xs font-bold tracking-wider text-[var(--text-primary)] transition hover:border-[var(--border-strong)] hover:bg-[var(--surface-sunken)] active:scale-[0.99]"
           >
             <Plus size={14} />
             <span>{isAr ? "إضافة أول عنوان" : "Add Your First Address"}</span>

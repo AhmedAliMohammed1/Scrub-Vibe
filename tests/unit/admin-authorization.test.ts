@@ -6,6 +6,7 @@ const redirect = vi.hoisted(() =>
   }),
 );
 vi.mock("next/navigation", () => ({ redirect }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@/lib/supabase/config", () => ({
   hasSupabaseEnvironment: () => true,
 }));

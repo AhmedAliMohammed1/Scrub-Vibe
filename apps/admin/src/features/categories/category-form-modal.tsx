@@ -253,7 +253,7 @@ export function CategoryFormModal({
                 name="description_en"
                 rows={3}
                 defaultValue={enTranslation?.description ?? ""}
-                placeholder="Optional category summary..."
+                placeholder="Optional category summary…"
                 className="mt-2 block w-full rounded-xs border border-[var(--border-control)] bg-white px-3.5 py-2 text-xs text-[var(--text-strong)] outline-hidden transition focus:border-[var(--brand-700)] focus:ring-2 focus:ring-[var(--brand-700)]/20"
               />
             </div>
@@ -271,7 +271,7 @@ export function CategoryFormModal({
                 rows={3}
                 dir="rtl"
                 defaultValue={arTranslation?.description ?? ""}
-                placeholder="نبذة اختيارية عن القسم..."
+                placeholder="نبذة اختيارية عن القسم…"
                 className="mt-2 block w-full rounded-xs border border-[var(--border-control)] bg-white px-3.5 py-2 text-xs text-[var(--text-strong)] outline-hidden transition focus:border-[var(--brand-700)] focus:ring-2 focus:ring-[var(--brand-700)]/20"
               />
             </div>

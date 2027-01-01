@@ -184,7 +184,7 @@ export function ProductGallery({
                 aria-pressed={isSelected}
                 aria-label={`${locale === 'ar' ? 'صورة' : 'Image'} ${idx + 1}`}
                 onClick={() => setActiveIndex(idx)}
-                className={`relative h-20 w-16 shrink-0 overflow-hidden rounded-xs border transition-all ${
+                className={`relative h-20 w-16 shrink-0 overflow-hidden rounded-xs border transition ${
                   isSelected
                     ? 'border-[#0e7468] ring-2 ring-[#0e7468]/30 opacity-100'
                     : 'border-black/10 hover:border-black/30 opacity-70 hover:opacity-100'

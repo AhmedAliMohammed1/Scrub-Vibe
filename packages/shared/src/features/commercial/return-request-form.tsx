@@ -155,7 +155,7 @@ export function ReturnRequestForm({
           className="mt-2 w-full border border-black/15 bg-white p-3 font-normal"
           placeholder={
             ar
-              ? "اشرح ما الذي حدث وما الذي تفضله..."
+              ? "اشرح ما الذي حدث وما الذي تفضله…"
               : "Tell us what happened and your preferred outcome…"
           }
         />
@@ -189,7 +189,7 @@ export function ReturnRequestForm({
       >
         {status === "submitting"
           ? ar
-            ? "جارٍ الإرسال..."
+            ? "جارٍ الإرسال…"
             : "Submitting…"
           : ar
             ? "إرسال الطلب"

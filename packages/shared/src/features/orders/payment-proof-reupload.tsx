@@ -165,7 +165,7 @@ export function PaymentProofReupload({
   return (
     <section
       id="reupload-proof"
-      className="mt-6 rounded-xs border border-[#a5472f]/35 bg-white p-5 sm:p-7 shadow-xs transition-all"
+      className="mt-6 rounded-xs border border-[#a5472f]/35 bg-white p-5 sm:p-7 shadow-xs transition"
     >
       {/* Rejection Header */}
       <div className="flex items-start gap-3.5">

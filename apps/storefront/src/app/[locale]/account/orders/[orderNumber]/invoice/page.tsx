@@ -3,24 +3,9 @@ import { PrintInvoiceButton } from "@/features/commercial/print-invoice-button";
 import { isLocale } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
 import { requireUser } from "@/server/auth/roles";
+import { paymentWords } from "@/features/orders/status-words";
 
 // Database codes in everyday words for the printed invoice.
-const paymentText: Record<string, [string, string]> = {
-  cod: ["Cash on delivery", "الدفع عند الاستلام"],
-  vodafone_cash: ["Vodafone Cash", "فودافون كاش"],
-  instapay: ["InstaPay", "إنستاباي"],
-  paymob: ["Card", "بطاقة"],
-  pending: ["Not paid yet", "لم يتم الدفع بعد"],
-  proof_submitted: ["Receipt under review", "الإيصال قيد المراجعة"],
-  paid: ["Paid", "مدفوع"],
-  partially_refunded: ["Partly refunded", "مسترد جزئياً"],
-  rejected: ["Receipt rejected", "الإيصال مرفوض"],
-  failed: ["Payment failed", "فشل الدفع"],
-  cod_due: ["Balance due on delivery", "الباقي عند الاستلام"],
-  cod_collected: ["Cash collected", "تم تحصيل المبلغ"],
-  refunded: ["Refunded", "تم رد المبلغ"],
-};
-const paymentWords = (code: string, ar: boolean) => paymentText[code]?.[ar ? 1 : 0] ?? code.replaceAll("_", " ");
 
 export default async function InvoicePage({
   params,
@@ -33,7 +18,7 @@ export default async function InvoicePage({
   const { data: order } = await supabase
     .from("orders")
     .select(
-      "order_number, created_at, customer_name, email, phone, street_address, building, floor, apartment, city, governorate, payment_method, payment_status, subtotal_minor, discount_minor, shipping_minor, cod_surcharge_minor, total_minor, currency, order_items(sku, title_en, title_ar, colour_en, colour_ar, size, unit_price_minor, quantity, line_total_minor)",
+      "order_number, created_at, customer_name, email, phone, street_address, building, floor, apartment, city, governorate, shipping_city_name_en, shipping_city_name_ar, shipping_governorate_name_en, shipping_governorate_name_ar, payment_method, payment_status, subtotal_minor, discount_minor, shipping_minor, cod_surcharge_minor, total_minor, currency, order_items(sku, title_en, title_ar, colour_en, colour_ar, size, unit_price_minor, quantity, line_total_minor)",
     )
     .eq("order_number", orderNumber)
     .eq("user_id", userId)
@@ -45,11 +30,11 @@ export default async function InvoicePage({
     order.building,
     order.floor,
     order.apartment,
-    order.city,
-    order.governorate,
+    (ar ? order.shipping_city_name_ar : order.shipping_city_name_en) ?? order.city,
+    (ar ? order.shipping_governorate_name_ar : order.shipping_governorate_name_en) ?? order.governorate,
   ]
     .filter(Boolean)
-    .join(", ");
+    .join(ar ? "، " : ", ");
   return (
     <main className="mx-auto max-w-4xl bg-white px-5 py-12 text-[#17211f] print:max-w-none print:p-0 md:px-10">
       <header className="flex items-start justify-between gap-6 border-b-2 border-[#073b36] pb-7">
@@ -57,7 +42,7 @@ export default async function InvoicePage({
           <p className="text-xl font-black tracking-[-.04em]">
             SCRUB <span className="font-light text-[#0e7468]">VIBE</span>
           </p>
-          <p className="mt-2 text-xs text-neutral-500">Medical wear · Egypt</p>
+          <p className="mt-2 text-xs text-neutral-500">{ar ? "ملابس طبية · مصر" : "Medical wear · Egypt"}</p>
         </div>
         <div className="text-end">
           <h1 className="font-serif text-4xl">{ar ? "فاتورة" : "Invoice"}</h1>
@@ -79,7 +64,7 @@ export default async function InvoicePage({
             <br />
             {order.email}
             <br />
-            {order.phone}
+            <bdi dir="ltr">{order.phone}</bdi>
           </p>
         </div>
         <div>

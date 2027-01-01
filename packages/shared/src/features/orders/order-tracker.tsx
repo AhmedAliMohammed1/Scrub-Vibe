@@ -24,6 +24,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { TrackedOrder } from "./types";
 import { OrderAccountPrompt } from "./order-account-prompt";
 import { PaymentProofReupload } from "./payment-proof-reupload";
+import { orderStatusWords } from "./status-words";
 
 const progress = [
   "confirmed",
@@ -43,20 +44,6 @@ type FetchResult =
   | { state: "locked"; order: null; lockedInfo: LockedInfo }
   | { state: "error"; order: null; lockedInfo: null };
 
-const historyNames: Record<string, [string, string]> = {
-  awaiting_payment: ["Waiting for payment", "بانتظار الدفع"],
-  payment_review: ["Checking the payment", "جارٍ مراجعة الدفع"],
-  confirmed: ["Confirmed", "تم التأكيد"],
-  processing: ["Preparing", "قيد التجهيز"],
-  ready_to_ship: ["Ready", "جاهز للشحن"],
-  shipped: ["Shipped", "تم الشحن"],
-  out_for_delivery: ["Out for delivery", "خرج للتوصيل"],
-  delivered: ["Delivered", "تم التوصيل"],
-  cancelled: ["Cancelled", "ملغي"],
-  returned: ["Returned", "تم الإرجاع"],
-  partially_returned: ["Partly returned", "تم إرجاع جزء"],
-};
-
 // Notes the database writes itself. Anything staff typed is shown as written.
 const systemNotes: Record<string, [string, string]> = {
   "Order created after phone verification": ["Order received", "تم استلام الطلب"],
@@ -65,10 +52,6 @@ const systemNotes: Record<string, [string, string]> = {
   "Payment proof approved": ["Your payment was approved", "تم قبول إيصال الدفع"],
   "Payment proof rejected": ["The payment receipt was not accepted", "إيصال الدفع اترفض"],
 };
-
-function historyLabel(status: string, ar: boolean) {
-  return historyNames[status]?.[ar ? 1 : 0] ?? status.replaceAll("_", " ");
-}
 
 function systemNote(note: string, ar: boolean) {
   return systemNotes[note]?.[ar ? 1 : 0] ?? note;
@@ -366,7 +349,8 @@ export function OrderTracker({
                   setUnlockMethod("password");
                   setUnlockError("");
                 }}
-                className={`flex flex-1 items-center justify-center gap-1.5 rounded-xs py-2 font-bold transition ${
+                aria-pressed={unlockMethod === "password"}
+                className={`flex flex-1 items-center min-h-11 justify-center gap-1.5 rounded-xs py-2 font-bold transition ${
                   unlockMethod === "password"
                     ? "bg-white text-[#073b36] shadow-xs"
                     : "text-[var(--text-muted)] hover:text-[var(--text-strong)]"
@@ -382,7 +366,8 @@ export function OrderTracker({
                 setUnlockMethod("phone");
                 setUnlockError("");
               }}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-xs py-2 font-bold transition ${
+              aria-pressed={unlockMethod === "phone"}
+              className={`flex flex-1 items-center min-h-11 justify-center gap-1.5 rounded-xs py-2 font-bold transition ${
                 unlockMethod === "phone"
                   ? "bg-white text-[#073b36] shadow-xs"
                   : "text-[var(--text-muted)] hover:text-[var(--text-strong)]"
@@ -397,7 +382,8 @@ export function OrderTracker({
                 setUnlockMethod("token");
                 setUnlockError("");
               }}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-xs py-2 font-bold transition ${
+              aria-pressed={unlockMethod === "token"}
+              className={`flex flex-1 items-center min-h-11 justify-center gap-1.5 rounded-xs py-2 font-bold transition ${
                 unlockMethod === "token"
                   ? "bg-white text-[#073b36] shadow-xs"
                   : "text-[var(--text-muted)] hover:text-[var(--text-strong)]"
@@ -410,7 +396,7 @@ export function OrderTracker({
 
           {/* Error Banner */}
           {unlockError && (
-            <div className="mt-4 flex items-center gap-2 rounded-xs border border-[#a5472f]/30 bg-[#a5472f]/10 p-3 text-xs font-semibold text-[#a5472f]">
+            <div role="alert" className="mt-4 flex items-center gap-2 rounded-xs border border-[#a5472f]/30 bg-[#a5472f]/10 p-3 text-xs font-semibold text-[#a5472f]">
               <AlertCircle size={16} className="shrink-0" />
               <span>{unlockError}</span>
             </div>
@@ -431,6 +417,8 @@ export function OrderTracker({
                   type="email"
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
+                  autoComplete="email"
+                  spellCheck={false}
                   placeholder="doctor@example.com"
                   className="mt-1 h-11 w-full rounded-xs border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-3.5 text-xs text-[var(--text-strong)] outline-none focus:border-[#0e7468]"
                   required
@@ -449,15 +437,20 @@ export function OrderTracker({
                     type={showPassword ? "text" : "password"}
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
+                    autoComplete="current-password"
                     placeholder="••••••••"
-                    className="h-11 w-full rounded-xs border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-3.5 pr-10 text-xs text-[var(--text-strong)] outline-none focus:border-[#0e7468]"
+                    className="h-11 w-full rounded-xs border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-3.5 pe-12 text-xs text-[var(--text-strong)] outline-none focus:border-[#0e7468]"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 grid w-10 place-items-center text-neutral-400 hover:text-neutral-700"
-                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute inset-y-0 end-0 grid w-11 place-items-center text-[var(--text-muted)] hover:text-[var(--text-strong)]"
+                    aria-label={
+                      showPassword
+                        ? ar ? "إخفاء كلمة المرور" : "Hide password"
+                        : ar ? "إظهار كلمة المرور" : "Show password"
+                    }
                   >
                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
@@ -495,6 +488,7 @@ export function OrderTracker({
                   dir="ltr"
                   value={phoneInput}
                   onChange={(e) => setPhoneInput(e.target.value)}
+                  autoComplete="tel"
                   placeholder="01012345678"
                   className="mt-1 h-11 w-full rounded-xs border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-3.5 text-xs text-[var(--text-strong)] outline-none focus:border-[#0e7468]"
                   required
@@ -531,6 +525,8 @@ export function OrderTracker({
                   dir="ltr"
                   value={manualToken}
                   onChange={(e) => setManualToken(e.target.value)}
+                  autoComplete="off"
+                  spellCheck={false}
                   placeholder="••••••••••••••••••••••••••••••••"
                   className="mt-1 h-11 w-full rounded-xs border border-[var(--border-subtle)] bg-[var(--surface-canvas)] px-3.5 text-xs text-[var(--text-strong)] outline-none focus:border-[#0e7468]"
                   required
@@ -567,9 +563,9 @@ export function OrderTracker({
     return (
       <main className="mx-auto min-h-[55vh] max-w-lg px-5 py-24 text-center">
         <div className="rounded-xs border border-[var(--border-subtle)] bg-white p-8 shadow-xs">
-          <h2 className="font-serif text-2xl text-[var(--text-strong)]">
+          <h1 className="font-serif text-2xl text-[var(--text-strong)]">
             {ar ? "تعذر العثور على هذا الطلب" : "Order not found"}
-          </h2>
+          </h1>
           <p className="mt-2 text-xs text-[var(--text-muted)]">
             {ar
               ? "يرجى التحقق من صحة رقم الطلب والرابط المرسل إليك عبر البريد."
@@ -933,7 +929,7 @@ export function OrderTracker({
               className="border-s-2 border-[#0e7468] ps-4 text-xs"
             >
               <strong className="block font-bold text-[var(--text-strong)]">
-                {historyLabel(entry.status, ar)}
+                {orderStatusWords(entry.status, ar)}
               </strong>
               <p className="mt-1 text-xs text-[var(--text-muted)]">
                 {new Intl.DateTimeFormat(locale, {

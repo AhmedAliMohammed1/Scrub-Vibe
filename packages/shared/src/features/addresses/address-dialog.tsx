@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import {
   Building2,
   Home,
@@ -12,6 +12,7 @@ import {
   Check,
   Zap,
 } from "lucide-react";
+import { useDialogFocus } from "@/components/ui/use-dialog-focus";
 import type { Locale } from "@/lib/i18n";
 import type { ShippingGovernorateOption } from "@/features/shipping/types";
 import {
@@ -77,6 +78,16 @@ const labelIcons = {
   other: MapPin,
 };
 
+const arabicFieldErrors: Record<string, string> = {
+  customLabel: "اسم العنوان طويل جداً.",
+  recipientName: "أدخل الاسم الأول واسم العائلة باستخدام الحروف فقط.",
+  phone: "أدخل رقم موبايل مصري صحيح.",
+  governorateCode: "اختر المحافظة.",
+  cityCode: "اختر المدينة أو المنطقة.",
+  city: "أدخل المدينة أو المنطقة.",
+  streetAddress: "اكتب العنوان بالتفصيل، 5 حروف على الأقل.",
+};
+
 export function AddressDialog({
   isOpen,
   onClose,
@@ -87,20 +98,14 @@ export function AddressDialog({
 }: Props) {
   const isAr = locale === "ar";
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isOpen) {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, isOpen, onClose);
 
   if (!isOpen) return null;
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="address-dialog-title"
@@ -111,7 +116,7 @@ export function AddressDialog({
         onClick={onClose}
       />
 
-      <div className="relative z-10 max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-none border border-black/10 bg-white p-6 shadow-2xl md:p-8">
+      <div className="relative z-10 max-h-[92vh] w-full max-w-xl overflow-y-auto overscroll-contain rounded-none border border-black/10 bg-white p-6 shadow-2xl md:p-8">
         <div className="flex items-center justify-between border-b border-black/10 pb-4">
           <div>
             <span className="text-xs font-bold text-[#0e7468]">
@@ -297,8 +302,12 @@ function AddressForm({
 
       if (!res.success || !res.data) {
         if (res.fieldErrors) {
-          const firstErr = Object.values(res.fieldErrors)[0]?.[0];
-          setError(firstErr ?? (isAr ? "بيانات غير صالحة." : "Invalid details."));
+          const [field, messages] = Object.entries(res.fieldErrors)[0] ?? [];
+          setError(
+            isAr
+              ? (arabicFieldErrors[field ?? ""] ?? "بيانات غير صالحة.")
+              : (messages?.[0] ?? "Invalid details."),
+          );
         } else {
           setError(
             res.error === "unauthenticated"
@@ -471,7 +480,7 @@ function AddressForm({
             <button
               type="button"
               onClick={() => handleSwitchAddressMode("quick")}
-              className={`flex items-center justify-center gap-2 rounded-xs py-2 px-3 text-xs font-bold transition-all ${
+              className={`flex items-center justify-center gap-2 rounded-xs py-2 px-3 text-xs font-bold transition ${
                 addressMode === "quick"
                   ? "bg-[#073b36] text-white shadow-xs"
                   : "border border-black/10 bg-white text-neutral-600 hover:border-[#0e7468] hover:text-black"
@@ -494,7 +503,7 @@ function AddressForm({
             <button
               type="button"
               onClick={() => handleSwitchAddressMode("detailed")}
-              className={`flex items-center justify-center gap-2 rounded-xs py-2 px-3 text-xs font-bold transition-all ${
+              className={`flex items-center justify-center gap-2 rounded-xs py-2 px-3 text-xs font-bold transition ${
                 addressMode === "detailed"
                   ? "bg-[#073b36] text-white shadow-xs"
                   : "border border-black/10 bg-white text-neutral-600 hover:border-[#0e7468] hover:text-black"

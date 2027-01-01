@@ -75,10 +75,12 @@ const labelClass =
   "grid min-w-0 content-start gap-1.5 text-xs font-bold text-[var(--text-muted)]";
 const textButtonClass =
   "min-h-11 text-xs font-bold text-[#0e7468] underline-offset-2 hover:underline";
-const paymentHelpUrl =
+const paymentHelpUrl = (ar: boolean) =>
   "https://wa.me/201096733209?text=" +
   encodeURIComponent(
-    "Hello Scrub Vibe, I need the Vodafone Cash or InstaPay transfer details for my order.",
+    ar
+      ? "مرحباً سكراب فايب، أحتاج بيانات التحويل عبر فودافون كاش أو إنستاباي لطلبي."
+      : "Hello Scrub Vibe, I need the Vodafone Cash or InstaPay transfer details for my order.",
   );
 
 function synthesizePlainAddress({
@@ -534,8 +536,8 @@ export function CheckoutForm({
       "إعداد الاتصال الآمن للدفع غير مكتمل. تواصل معنا لحين إصلاحه.",
     ],
     invalid_order: [
-      "Review the highlighted checkout details.",
-      "راجع بيانات الطلب المحددة.",
+      "Check your details and try again.",
+      "راجع بياناتك وحاول مرة أخرى.",
     ],
     proof_upload_failed: [
       "The receipt could not be uploaded. Please try again.",
@@ -568,39 +570,49 @@ export function CheckoutForm({
     setBusy("otp");
     setError("");
     setVerificationToken("");
-    const response = await fetch("/api/checkout/otp/request", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone }),
-    });
-    const result = (await response.json()) as { error?: string };
-    setBusy(null);
-    if (!response.ok) {
-      showError(result.error ?? "otp_delivery_failed");
-      return;
+    try {
+      const response = await fetch("/api/checkout/otp/request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone }),
+      });
+      const result = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        showError(result.error ?? "otp_delivery_failed");
+        return;
+      }
+      setOtpSent(true);
+    } catch {
+      showError("otp_delivery_failed");
+    } finally {
+      setBusy(null);
     }
-    setOtpSent(true);
   }
 
   async function verifyOtp() {
     setBusy("verify");
     setError("");
-    const response = await fetch("/api/checkout/otp/verify", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone, code: otp }),
-    });
-    const result = (await response.json()) as {
-      error?: string;
-      token?: string;
-    };
-    setBusy(null);
-    if (!response.ok || !result.token) {
-      showError(result.error ?? "verification_failed");
-      return;
+    try {
+      const response = await fetch("/api/checkout/otp/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone, code: otp }),
+      });
+      const result = (await response.json()) as {
+        error?: string;
+        token?: string;
+      };
+      if (!response.ok || !result.token) {
+        showError(result.error ?? "verification_failed");
+        return;
+      }
+      setVerificationToken(result.token);
+      setOtp("");
+    } catch {
+      showError("verification_failed");
+    } finally {
+      setBusy(null);
     }
-    setVerificationToken(result.token);
-    setOtp("");
   }
 
   async function applyDiscount() {
@@ -899,12 +911,12 @@ export function CheckoutForm({
     return (
       <main className="mx-auto min-h-[65vh] max-w-2xl px-5 py-24 text-center">
         <Package className="mx-auto" size={36} strokeWidth={1.2} />
-        <h1 className="mt-5 font-serif text-5xl">
+        <h1 className="mt-5 text-balance font-serif text-3xl md:text-5xl">
           {ar ? "حقيبتك فارغة" : "Your bag is empty"}
         </h1>
         <Link
           href={`/${locale}/shop`}
-          className="mt-8 inline-block bg-[#073b36] px-7 py-4 text-xs font-bold text-white"
+          className="mt-8 inline-flex min-h-12 items-center rounded-xs bg-[#073b36] px-8 text-sm font-bold text-white hover:bg-[#0e7468]"
         >
           {ar ? "تسوق الآن" : "Shop now"}
         </Link>
@@ -1505,7 +1517,7 @@ export function CheckoutForm({
                     {ar
                       ? "قبل التحويل، يرجى طلب تفاصيل التحويل المحدثة من فريق العمل عبر واتساب."
                       : "Before transferring, please request updated transfer details on WhatsApp."}{" "}
-                    <a href={paymentHelpUrl} target="_blank" rel="noreferrer" className="font-bold text-[#0e7468] underline">
+                    <a href={paymentHelpUrl(ar)} target="_blank" rel="noreferrer" className="font-bold text-[#0e7468] underline">
                       {ar ? "فتح محادثة واتساب" : "Open WhatsApp"}
                     </a>
                   </p>

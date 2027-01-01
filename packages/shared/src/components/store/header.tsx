@@ -276,7 +276,9 @@ export function Header({
               ? "translate-x-full"
               : "-translate-x-full"
         }`}
-        aria-label="Mobile navigation"
+        role="dialog"
+        aria-modal="true"
+        aria-label={ar ? "القائمة" : "Mobile navigation"}
         aria-hidden={!mobileNavOpen}
         inert={!mobileNavOpen}
       >

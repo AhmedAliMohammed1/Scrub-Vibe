@@ -1,6 +1,7 @@
 "use client";
 
 import { Fold } from "@/components/admin/ui";
+import { useDialogFocus } from "@/components/ui/use-dialog-focus";
 import { storefrontUrl } from "@/lib/application-urls";
 import { useEffect, useRef, useState } from "react";
 import { useKeptForm } from "@/lib/use-kept-form";
@@ -303,6 +304,10 @@ export function ProductEditForm({
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  const deleteDialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(deleteDialogRef, showDeleteModal, () => {
+    if (!isDeleting) setShowDeleteModal(false);
+  });
 
   const [state, formAction, pending, keepTyped] = useKeptForm(
     async (previous: AdminActionState, data: FormData) => {
@@ -724,7 +729,7 @@ export function ProductEditForm({
                           className="object-cover object-top"
                         />
                         {assignedColour ? (
-                          <div className="absolute top-2 left-2 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-neutral-800 shadow-xs backdrop-blur-xs">
+                          <div className="absolute top-2 start-2 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-neutral-800 shadow-xs backdrop-blur-xs">
                             <span
                               className="size-2.5 rounded-full border border-black/20"
                               style={{ backgroundColor: assignedColour.hex }}
@@ -734,7 +739,7 @@ export function ProductEditForm({
                             </span>
                           </div>
                         ) : (
-                          <div className="absolute top-2 left-2 rounded-full bg-neutral-900/80 px-2.5 py-1 text-xs font-bold tracking-wider text-white shadow-xs backdrop-blur-xs">
+                          <div className="absolute top-2 start-2 rounded-full bg-neutral-900/80 px-2.5 py-1 text-xs font-bold tracking-wider text-white shadow-xs backdrop-blur-xs">
                             {ar ? "كافة الألوان" : "All Colours"}
                           </div>
                         )}
@@ -745,7 +750,7 @@ export function ProductEditForm({
                               prev.filter((item) => item.id !== img.id),
                             )
                           }
-                          className="absolute top-2 right-2 grid size-8 place-items-center rounded-full bg-white/90 text-neutral-600 shadow-xs hover:bg-red-50 hover:text-red-700 transition"
+                          className="absolute top-1 end-1 grid size-11 place-items-center rounded-full bg-white/90 text-neutral-600 shadow-xs hover:bg-red-50 hover:text-red-700 transition"
                           title={ar ? "حذف الصورة" : "Remove image"}
                         >
                           <Trash2 size={14} />
@@ -806,7 +811,7 @@ export function ProductEditForm({
                                 ),
                               )
                             }
-                            className="h-8 w-20 border border-black/15 bg-white px-2 text-center text-xs"
+                            className="h-11 w-20 border border-black/15 bg-white px-2 text-center text-xs"
                           />
                         </div>
                       </div>
@@ -833,7 +838,7 @@ export function ProductEditForm({
                           className="object-cover object-top"
                         />
                         {assignedColour ? (
-                          <div className="absolute top-2 left-2 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-neutral-800 shadow-xs backdrop-blur-xs">
+                          <div className="absolute top-2 start-2 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-neutral-800 shadow-xs backdrop-blur-xs">
                             <span
                               className="size-2.5 rounded-full border border-black/20"
                               style={{ backgroundColor: assignedColour.hex }}
@@ -841,7 +846,7 @@ export function ProductEditForm({
                             <span>{ar ? assignedColour.ar : assignedColour.en}</span>
                           </div>
                         ) : (
-                          <div className="absolute top-2 left-2 flex items-center gap-1 rounded-full bg-[#0e7468] px-2 py-0.5 text-xs font-bold tracking-wider text-white">
+                          <div className="absolute top-2 start-2 flex items-center gap-1 rounded-full bg-[#0e7468] px-2 py-0.5 text-xs font-bold tracking-wider text-white">
                             <span>{ar ? "جديد" : "New"}</span>
                           </div>
                         )}
@@ -852,7 +857,7 @@ export function ProductEditForm({
                               prev.filter((item) => item.id !== nf.id),
                             )
                           }
-                          className="absolute top-2 right-2 grid size-8 place-items-center rounded-full bg-white/90 text-neutral-600 shadow-xs hover:bg-red-50 hover:text-red-700 transition"
+                          className="absolute top-1 end-1 grid size-11 place-items-center rounded-full bg-white/90 text-neutral-600 shadow-xs hover:bg-red-50 hover:text-red-700 transition"
                           title={ar ? "إلغاء الصورة" : "Cancel image"}
                         >
                           <Trash2 size={14} />
@@ -912,7 +917,7 @@ export function ProductEditForm({
                                 ),
                               )
                             }
-                            className="h-8 w-20 border border-black/15 bg-white px-2 text-center text-xs"
+                            className="h-11 w-20 border border-black/15 bg-white px-2 text-center text-xs"
                           />
                         </div>
                       </div>
@@ -941,7 +946,7 @@ export function ProductEditForm({
                             prev.filter((item) => item.id !== nu.id),
                           )
                         }
-                        className="absolute top-2 right-2 grid size-8 place-items-center rounded-full bg-white/90 text-neutral-600 shadow-xs hover:bg-red-50 hover:text-red-700 transition"
+                        className="absolute top-1 end-1 grid size-11 place-items-center rounded-full bg-white/90 text-neutral-600 shadow-xs hover:bg-red-50 hover:text-red-700 transition"
                         title={ar ? "إلغاء الرابط" : "Cancel URL"}
                       >
                         <Trash2 size={14} />
@@ -1001,7 +1006,7 @@ export function ProductEditForm({
                               ),
                             )
                           }
-                          className="h-8 w-20 border border-black/15 bg-white px-2 text-center text-xs"
+                          className="h-11 w-20 border border-black/15 bg-white px-2 text-center text-xs"
                         />
                       </div>
                     </div>
@@ -1383,6 +1388,7 @@ export function ProductEditForm({
       {/* Delete Confirmation Modal */}
       {showDeleteModal && (
         <div
+          ref={deleteDialogRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-modal-title"
@@ -1422,7 +1428,7 @@ export function ProductEditForm({
                 }}
                 disabled={isDeleting}
                 aria-label={ar ? "إغلاق" : "Close"}
-                className="grid size-8 place-items-center border border-black/10 text-neutral-500 hover:bg-neutral-100 hover:text-black transition"
+                className="grid size-11 shrink-0 place-items-center border border-black/10 text-neutral-500 hover:bg-neutral-100 hover:text-black transition"
               >
                 <X size={16} />
               </button>
