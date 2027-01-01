@@ -6,6 +6,7 @@ import {
   Banknote,
   CircleDollarSign,
   Clock3,
+  MessageCircle,
   PackageCheck,
   ShoppingCart,
   Truck,
@@ -26,6 +27,7 @@ import { Fold, PageHeader } from "@/components/admin/ui";
 import { orderLabel } from "@/features/orders/labels";
 import { toLocalPhone } from "@/features/checkout/validation";
 import { NextStep } from "@/features/orders/next-step";
+import { canStillChange, orderWhatsappUrl, type ProductPicture, type WhatsappOrder } from "@/features/orders/whatsapp";
 import { getPagination, parsePage } from "@/lib/pagination";
 
 export const metadata: Metadata = {
@@ -33,7 +35,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-type AdminOrder = TrackedOrder & {
+type AdminOrder = Omit<TrackedOrder, "order_items"> & {
+  order_items: WhatsappOrder["order_items"];
   email: string | null;
   street_address: string;
   building: string | null;
@@ -181,6 +184,12 @@ export default async function AdminOrdersPage({
   const workedBy = new Map(((summaries ?? []) as unknown as Summary[]).map((item) => [item.ref, item.workers]));
   const webhookEvents = (webhookResult.data ?? []) as WebhookEvent[];
   const paymobStatus = getPaymobConfigurationStatus();
+  // The WhatsApp message links the picture of the ordered colour.
+  const productIds = [...new Set(orders.flatMap((order) => order.order_items.map((item) => item.product_id)).filter((id): id is number => id !== null))];
+  const { data: pictureRows } = productIds.length
+    ? await admin.from("product_images").select("product_id, colour_code, storage_path").in("product_id", productIds).order("position").order("id")
+    : { data: [] };
+  const pictures = (pictureRows ?? []) as ProductPicture[];
   const proofUrls = new Map<string, string>();
   await Promise.all(
     orders.flatMap((order) =>
@@ -255,6 +264,17 @@ export default async function AdminOrdersPage({
                   </span>
                 </div>
               </div>
+
+                <a
+                  href={orderWhatsappUrl(order, pictures, process.env.NEXT_PUBLIC_STOREFRONT_URL)}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`${canStillChange(order.status) ? (ar ? "تأكيد على واتساب" : "Confirm on WhatsApp") : ar ? "واتساب" : "WhatsApp"} — ${order.customer_name}`}
+                  className="inline-flex min-h-11 w-full touch-manipulation items-center justify-center gap-2 rounded-full bg-[#25d366] px-5 text-sm font-bold text-[#062f2b] transition-colors hover:bg-[#1fbe5a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#062f2b] sm:w-auto sm:justify-self-start"
+                >
+                  <MessageCircle size={18} aria-hidden="true" />
+                  {canStillChange(order.status) ? (ar ? "تأكيد على واتساب" : "Confirm on WhatsApp") : ar ? "واتساب" : "WhatsApp"}
+                </a>
 
               <div className="grid gap-4 md:grid-cols-[1fr_1fr_auto]">
                 <ul className="grid content-start gap-1 text-sm">
