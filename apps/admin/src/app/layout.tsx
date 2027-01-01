@@ -3,7 +3,7 @@ import { Alexandria } from "next/font/google";
 import { headers } from "next/headers";
 import "@/styles/globals.css";
 import { getSiteOrigin } from "@/features/auth/site-url";
-import { copy, isLocale } from "@/lib/i18n";
+import { copy, isLocale, defaultLocale } from "@/lib/i18n";
 
 const alexandria = Alexandria({
   subsets: ["arabic", "latin"],
@@ -22,7 +22,7 @@ export default async function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   const requestedLocale = (await headers()).get("x-scrub-vibe-locale");
   const locale =
-    requestedLocale && isLocale(requestedLocale) ? requestedLocale : "en";
+    requestedLocale && isLocale(requestedLocale) ? requestedLocale : defaultLocale;
 
   return (
     <html className={alexandria.variable} lang={locale} dir={copy[locale].dir} data-scroll-behavior="smooth">

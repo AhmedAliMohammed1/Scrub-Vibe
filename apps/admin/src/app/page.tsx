@@ -1,2 +1,5 @@
 import { redirect } from "next/navigation";
-export default function Page() { redirect("/en/admin"); }
+import { defaultLocale } from "@/lib/i18n";
+export default function Page() {
+  redirect(`/${defaultLocale}/admin`);
+}
