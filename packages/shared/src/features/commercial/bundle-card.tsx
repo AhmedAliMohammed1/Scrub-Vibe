@@ -3,8 +3,10 @@
 import { useId, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Check, Layers3 } from "lucide-react";
+import { Check, Layers3, Zap } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useShop } from "@/components/store/cart-provider";
+import { BuyNowLink } from "@/components/store/buy-now-link";
 import { formatMoney } from "@/lib/money";
 import type { Locale } from "@/lib/i18n";
 import type { Product, ProductColour } from "@/features/catalog/types";
@@ -47,7 +49,7 @@ export function BundleCard({
   bundle: ProductBundle;
   locale: Locale;
 }) {
-  const { addToCart } = useShop();
+  const { addToCart, startBuyNow } = useShop();
   const [added, setAdded] = useState(false);
   const [choices, setChoices] = useState<Choice[]>([]);
   const hintId = useId();
@@ -80,6 +82,13 @@ export function BundleCard({
     setAdded(true);
     window.setTimeout(() => setAdded(false), 1800);
   }
+
+  const buySet = () =>
+    ready &&
+    startBuyNow(
+      pieces.map(({ product, colour, size }) => ({ product, selection: { colourCode: colour?.code, size } })),
+    );
+  const buySetLabel = ar ? "اشتري المجموعة الآن" : "Buy the set now";
 
   return (
     <section data-buy-set className="mt-14 border border-[#0e7468]/20 bg-[#f0f5f3] p-4 sm:p-7">
@@ -118,12 +127,25 @@ export function BundleCard({
             </p>
           )}
         </div>
+        <div className="flex w-full flex-col gap-2 sm:w-auto">
+        {ready ? (
+          <BuyNowLink locale={locale} onBuy={buySet} className="w-full rounded-none">
+            {buySetLabel}
+          </BuyNowLink>
+        ) : (
+          available && (
+            <Button type="button" disabled className="w-full rounded-none" aria-describedby={hintId}>
+              <Zap size={18} aria-hidden="true" />
+              {buySetLabel}
+            </Button>
+          )
+        )}
         <button
           type="button"
           disabled={!ready}
           onClick={addSet}
           aria-describedby={available && unfinished > 0 ? hintId : undefined}
-          className="inline-flex min-h-12 w-full items-center justify-center gap-2 bg-[#073b36] px-6 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
+          className="inline-flex min-h-12 w-full items-center justify-center gap-2 border-2 border-[#073b36] bg-white px-6 text-sm font-bold text-[#073b36] disabled:cursor-not-allowed disabled:opacity-45"
         >
           {added ? <Check size={17} /> : <Layers3 size={17} />}
           {added
@@ -138,6 +160,7 @@ export function BundleCard({
                 ? "المجموعة غير متاحة"
                 : "Set unavailable"}
         </button>
+        </div>
       </div>
       <p className="sr-only" aria-live="polite">
         {added

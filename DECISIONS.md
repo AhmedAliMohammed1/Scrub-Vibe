@@ -71,3 +71,7 @@
 ## ADR-018 — Best Sellers on the Home Page
 
 **Status:** Accepted. **Reason:** Visitors should see what sells first, but sales figures are private and the storefront reads as an anonymous visitor. A `security definer` function, `best_seller_ranks`, adds up pieces sold (website orders from confirmation onwards less completed returns, plus money-book sales not cancelled or returned) and returns only each product's place, never a quantity. If it cannot be read, the page keeps its newest-first order.
+
+## ADR-019 — Buy Now Is Separate From the Bag
+
+**Status:** Accepted. **Reason:** A shopper who presses “Buy now” is asking to pay for that piece, not for whatever was left in the bag earlier, and should not lose the bag either. The choice is kept apart from the bag in the browser tab, the checkout marks the order `buyNow` so the bag is neither emptied nor counted as a recovered cart, and the shopper can move the piece into the bag and pay for everything from the checkout. If the choice is gone, `/checkout?buy=now` says so instead of falling back to the bag.

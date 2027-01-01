@@ -26,6 +26,8 @@ import { hasSupabaseEnvironment } from "@/lib/supabase/config";
 export type { CartLine };
 
 type ProductSelection = { colourCode?: string; size?: string };
+export type BuyPick = { product: Product; selection?: ProductSelection };
+const BUY_NOW_KEY = "scrub-vibe-buy-now";
 type CartMutationResult = { success: boolean; error?: string };
 type StoredShop = {
   version?: number;
@@ -41,6 +43,12 @@ export type ShopState = {
   updateQuantity: (key: string, delta: number) => void;
   removeCartItem: (key: string) => void;
   clearCart: () => void;
+  /** What "Buy now" picked. It is paid on its own and never changes the bag. */
+  buyNowLines: CartLine[];
+  /** False when a pick cannot be bought, so the link should not be followed. */
+  startBuyNow: (picks: BuyPick[]) => boolean;
+  clearBuyNow: () => void;
+  addBuyNowToBag: () => void;
   toggleWishlist: (id: string) => void;
 };
 
@@ -61,11 +69,63 @@ function storedShop(): { cartItems: CartLine[]; wishlist: string[] } {
   }
 }
 
+/** One piece as a bag line, or null when that choice cannot be bought. */
+function lineFor(product: Product, selection: ProductSelection = {}): CartLine | null {
+  const colour =
+    product.colors.find(
+      (item) => item.code === selection.colourCode && item.inStock,
+    ) ?? product.colors.find((item) => item.inStock);
+  const size = colour?.sizes.includes(selection.size ?? "")
+    ? selection.size!
+    : colour?.sizes[0];
+  if (!colour || !size) return null;
+  const variantId = colour.variants[size];
+  if (!variantId) return null;
+  return {
+    key: `${product.id}:${colour.code}:${size}`,
+    productId: product.id,
+    variantId,
+    slug: product.slug,
+    title: product.title,
+    image: product.image,
+    price: product.price,
+    codDeposit: product.codDeposit,
+    colourCode: colour.code,
+    colourName: colour.name,
+    swatch: colour.swatch,
+    size,
+    quantity: 1,
+  };
+}
+
+// This tab only, so a reload of the checkout keeps the piece.
+function storedBuyNow(): CartLine[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const value: unknown = JSON.parse(window.sessionStorage.getItem(BUY_NOW_KEY) ?? "[]");
+    return Array.isArray(value)
+      ? (value as CartLine[]).filter((line) => typeof line?.variantId === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveBuyNow(lines: CartLine[]) {
+  try {
+    if (lines.length) window.sessionStorage.setItem(BUY_NOW_KEY, JSON.stringify(lines));
+    else window.sessionStorage.removeItem(BUY_NOW_KEY);
+  } catch {
+    // The choice still lives in memory for this visit.
+  }
+}
+
 export function ShopProvider({ children }: { children: React.ReactNode }) {
   const [initial] = useState(storedShop);
   const [cartItems, setCartItems] = useState<CartLine[]>(initial.cartItems);
   const [wishlist, setWishlist] = useState<string[]>(initial.wishlist);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [buyNowLines, setBuyNowLines] = useState<CartLine[]>(storedBuyNow);
 
   const cartItemsRef = useRef(cartItems);
   const wishlistRef = useRef(wishlist);
@@ -201,6 +261,8 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
         wishlistRef.current = [];
         setCartItems([]);
         setWishlist([]);
+        setBuyNowLines([]);
+        saveBuyNow([]);
         try {
           window.localStorage.removeItem("scrub-vibe-shop");
         } catch {
@@ -218,59 +280,29 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const addToCart = useCallback(
-    (product: Product, selection: ProductSelection = {}) => {
-      const colour =
-        product.colors.find(
-          (item) => item.code === selection.colourCode && item.inStock,
-        ) ?? product.colors.find((item) => item.inStock);
-      const size = colour?.sizes.includes(selection.size ?? "")
-        ? selection.size!
-        : colour?.sizes[0];
-      if (!colour || !size) return;
-
-      const key = `${product.id}:${colour.code}:${size}`;
-      const variantId = colour.variants[size];
-      if (!variantId) return;
-
+  const addLine = useCallback(
+    (line: CartLine) => {
       let nextQuantity = 1;
       const currentLines = cartItemsRef.current;
-      const existing = currentLines.find((line) => line.key === key);
+      const existing = currentLines.find((item) => item.key === line.key);
       let nextLines: CartLine[];
 
       if (existing) {
         nextQuantity = Math.min(10, existing.quantity + 1);
-        nextLines = currentLines.map((line) =>
-          line.key === key
+        nextLines = currentLines.map((item) =>
+          item.key === line.key
             ? {
-                ...line,
+                ...item,
                 quantity: nextQuantity,
-                price: product.price,
-                codDeposit: product.codDeposit,
-                title: product.title,
-                image: product.image,
+                price: line.price,
+                codDeposit: line.codDeposit,
+                title: line.title,
+                image: line.image,
               }
-            : line,
+            : item,
         );
       } else {
-        nextLines = [
-          ...currentLines,
-          {
-            key,
-            productId: product.id,
-            variantId,
-            slug: product.slug,
-            title: product.title,
-            image: product.image,
-            price: product.price,
-            codDeposit: product.codDeposit,
-            colourCode: colour.code,
-            colourName: colour.name,
-            swatch: colour.swatch,
-            size,
-            quantity: 1,
-          },
-        ];
+        nextLines = [...currentLines, line];
       }
 
       cartItemsRef.current = nextLines;
@@ -278,17 +310,60 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
 
       if (isAuthenticated) {
         queueCartMutation("add", () =>
-          updateCartItemQuantityAction(variantId, nextQuantity),
+          updateCartItemQuantityAction(line.variantId, nextQuantity),
         );
       }
 
       trackStoreEvent("add_to_cart", {
-        productId: product.id,
-        metadata: { colour: colour.code, size, value: product.price, name: product.title.en },
+        productId: line.productId,
+        metadata: { colour: line.colourCode, size: line.size, value: line.price, name: line.title.en },
       });
     },
     [isAuthenticated, queueCartMutation],
   );
+
+  const addToCart = useCallback(
+    (product: Product, selection: ProductSelection = {}) => {
+      const line = lineFor(product, selection);
+      if (line) addLine(line);
+    },
+    [addLine],
+  );
+
+  const startBuyNow = useCallback((picks: BuyPick[]) => {
+    const lines: CartLine[] = [];
+    for (const { product, selection } of picks) {
+      const line = lineFor(product, selection);
+      if (!line) return false;
+      lines.push(line);
+    }
+    if (!lines.length) return false;
+    setBuyNowLines(lines);
+    saveBuyNow(lines);
+    const only = lines.length === 1 ? lines[0] : null;
+    trackStoreEvent("begin_checkout", {
+      productId: only?.productId,
+      metadata: {
+        buy_now: true,
+        value: lines.reduce((sum, line) => sum + line.price, 0),
+        colour: only?.colourCode,
+        size: only?.size,
+        name: only?.title.en,
+        productIds: lines.map((line) => line.productId),
+        cart_lines: lines.length,
+      },
+    });
+    return true;
+  }, []);
+
+  const clearBuyNow = useCallback(() => {
+    setBuyNowLines([]);
+    saveBuyNow([]);
+  }, []);
+
+  const addBuyNowToBag = useCallback(() => {
+    buyNowLines.forEach(addLine);
+  }, [addLine, buyNowLines]);
 
   const updateQuantity = useCallback(
     (key: string, delta: number) => {
@@ -373,10 +448,18 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       updateQuantity,
       removeCartItem,
       clearCart,
+      buyNowLines: hydrated ? buyNowLines : [],
+      startBuyNow,
+      clearBuyNow,
+      addBuyNowToBag,
       toggleWishlist,
     }),
     [
+      addBuyNowToBag,
       addToCart,
+      buyNowLines,
+      clearBuyNow,
+      startBuyNow,
       cart,
       cartItems,
       clearCart,

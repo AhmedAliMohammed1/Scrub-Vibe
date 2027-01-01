@@ -246,7 +246,8 @@ export async function POST(request: Request) {
     total_minor: number;
   };
 
-  if (userId) {
+  // A "Buy now" order leaves the bag as it was, so the bag is not recovered.
+  if (userId && !checkout.buyNow) {
     markCartRecovered(userId, order.id).catch((err) => {
       console.error("[checkout/orders] Failed to mark cart recovered:", err);
     });
