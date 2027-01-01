@@ -33,7 +33,8 @@ export function publicFetchOptions(
   ).toUpperCase();
   const table = url.pathname.match(/^\/rest\/v1\/([^/]+)$/)?.[1];
   const publicSummary =
-    url.pathname === "/rest/v1/rpc/get_product_review_summary";
+    url.pathname === "/rest/v1/rpc/get_product_review_summary" ||
+    url.pathname === "/rest/v1/rpc/best_seller_ranks";
   return ["GET", "HEAD"].includes(method) &&
     ((table && publicTables.has(table)) || publicSummary)
     ? {

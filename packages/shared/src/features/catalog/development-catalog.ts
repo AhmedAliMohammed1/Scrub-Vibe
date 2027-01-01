@@ -6,6 +6,11 @@ export class DevelopmentCatalog implements CatalogRepository {
     return demoProducts;
   }
 
+  /** The demo shop has sold nothing. */
+  async salesRanks() {
+    return new Map<string, number>();
+  }
+
   async bySlug(slug: string) {
     return demoProducts.find((product) => product.slug === slug) ?? null;
   }

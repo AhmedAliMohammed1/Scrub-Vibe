@@ -94,6 +94,12 @@ export class SupabaseCatalog implements CatalogRepository {
     );
   }
 
+  /** Unreadable sales mean no ranking, never a broken page. */
+  async salesRanks() {
+    const { data } = await this.clientFactory().rpc("best_seller_ranks", undefined, { get: true });
+    return new Map((data ?? []).map((row) => [String(row.product_id), row.rank] as const));
+  }
+
   async bySlug(slug: string) {
     const [{ data, error }, madeToOrder] = await Promise.all([
       this.clientFactory()

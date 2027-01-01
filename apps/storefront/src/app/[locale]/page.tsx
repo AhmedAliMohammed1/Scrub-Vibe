@@ -17,6 +17,7 @@ import { HeroCarousel } from "@/features/cms/hero-carousel";
 import { PromoSection } from "@/features/cms/promo-section";
 import { getActiveBanners } from "@/features/cms/repository";
 import type { CmsBanner } from "@/features/cms/types";
+import { orderByBestSellers } from "@/features/catalog/best-sellers";
 import { catalog } from "@/lib/catalog";
 import { copy, isLocale } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
@@ -48,10 +49,16 @@ export default async function HomePage({
   const t = copy[locale];
   const ar = locale === "ar";
 
-  const [products, banners] = await Promise.all([
+  const [products, banners, salesRanks] = await Promise.all([
     catalog.featured(),
     loadCmsBanners(),
+    catalog.salesRanks(),
   ]);
+  // The grid leads with what sells; the first three of those wear the badge.
+  const shelf = orderByBestSellers(products, salesRanks).slice(0, 8);
+  const bestSellers = new Set(
+    shelf.filter((item) => salesRanks.has(item.id)).slice(0, 3).map((item) => item.id),
+  );
 
   const heroBanners = banners.heroes;
   const promoBanners = banners.promos;
@@ -202,13 +209,13 @@ export default async function HomePage({
       <section className="reveal mx-auto max-w-[1440px] px-4 py-10 sm:px-6 md:py-16 lg:px-8">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="font-serif text-2xl md:text-4xl">{t.arrivals}</h2>
-            <p className="mt-1 text-sm text-[var(--text-muted)] md:text-base">{t.arrivalsBody}</p>
+            <h2 className="font-serif text-2xl md:text-4xl">{bestSellers.size > 0 ? t.bestSellers : t.arrivals}</h2>
+            <p className="mt-1 text-sm text-[var(--text-muted)] md:text-base">{bestSellers.size > 0 ? t.bestSellersBody : t.arrivalsBody}</p>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 lg:grid-cols-4">
-          {products.slice(0, 8).map((product) => (
-            <ProductCard key={product.id} product={product} locale={locale} />
+          {shelf.map((product) => (
+            <ProductCard key={product.id} product={product} locale={locale} bestSeller={bestSellers.has(product.id)} />
           ))}
         </div>
         <div className="mt-8 text-center">

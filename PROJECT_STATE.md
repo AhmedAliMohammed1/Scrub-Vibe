@@ -9,6 +9,7 @@
 
 ## Implemented
 
+- Home page ordered by pieces sold (migration `20270101120000_best_sellers.sql`): website orders from confirmation onwards less completed returns, plus money-book sales not cancelled or returned.
 - Separate storefront and admin apps in one pnpm workspace, with shared code in `packages/shared` (ported from the KOVA codebase; not yet deployed as two projects).
 - Admin category management and super-admin role management.
 - Admin money book (`/admin/money`, admins only): net profit on orders the customer has received, every cash movement across cash, Vodafone Cash, InstaPay/bank and courier balances, sales made outside the website, expenses, partner shares and Excel exports. Product cost is kept in a staff-only table (migration `20261231235000_money_book.sql`). Sales made outside the website take the colours and sizes sold from the shop's stock (migration `20261231236000_money_sale_stock.sql`).

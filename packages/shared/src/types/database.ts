@@ -2423,6 +2423,7 @@ export type Database = {
       }
     }
     Functions: {
+      best_seller_ranks: { Args: never; Returns: { product_id: number; rank: number }[] }
       order_came_back: { Args: { p_order_id: string; p_reason: string; p_note?: string }; Returns: undefined }
       inspect_returned: { Args: { p_id: number; p_good: number; p_bad: number; p_problem?: string; p_note?: string }; Returns: undefined }
       fix_returned: { Args: { p_id: number }; Returns: undefined }
