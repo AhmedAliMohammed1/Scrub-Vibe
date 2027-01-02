@@ -1,10 +1,9 @@
 import type { Route } from "next";
 import Link from "next/link";
-import { Check, PackageCheck, Scissors, Truck, Undo2, X } from "lucide-react";
+import { Check, PackageCheck, Scissors, Truck, X } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
 import { updateOrderAction } from "@/features/orders/admin-actions";
-import { orderCameBackAction, orderMadeAction } from "@/features/workshop/actions";
-import { returnReasons } from "@/features/workshop/labels";
+import { orderMadeAction } from "@/features/workshop/actions";
 import { OnceForm, PendingButton } from "@/features/workshop/once-form";
 
 export type NextStepOrder = {
@@ -15,6 +14,7 @@ export type NextStepOrder = {
   courier: string | null;
   shipment_number: string | null;
   tracking_url: string | null;
+  updated_at: string;
   payment_proofs: { status: string }[];
   order_items: { quantity: number; allocated?: number }[];
 };
@@ -54,6 +54,7 @@ export function NextStep({
       shipmentNumber: order.shipment_number ?? "",
       trackingUrl: order.tracking_url ?? "",
       proofStatus: "",
+      seen: order.updated_at,
     };
     return Object.entries(values)
       .filter(([name]) => !typed.includes(name))
@@ -139,43 +140,6 @@ export function NextStep({
       </div>
     );
 
-  // A parcel that was refused, or came back after delivery, in one place.
-  const cameBack = ["shipped", "out_for_delivery", "delivered"].includes(order.status) && (
-    <details className="rounded-xs border border-black/10 bg-white px-4">
-      <summary className="flex min-h-12 cursor-pointer items-center gap-2 text-sm font-bold text-[#8f3620]">
-        <Undo2 size={18} aria-hidden="true" />
-        {ar ? "الطلب رجع؟" : "Did the order come back?"}
-      </summary>
-      <OnceForm action={orderCameBackAction} className="grid gap-3 pb-4">
-        <input type="hidden" name="locale" value={locale} />
-        <input type="hidden" name="orderId" value={order.id} />
-        <input type="hidden" name="currentFilter" value={filter} />
-        <input type="hidden" name="currentPage" value={page} />
-        <fieldset>
-          <legend className="text-sm font-bold">{ar ? "رجع ليه؟" : "Why did it come back?"}</legend>
-          <div className="mt-1 flex flex-wrap gap-2">
-            {Object.entries(returnReasons).map(([code, [en, arabic]]) => (
-              <label
-                key={code}
-                className="flex min-h-11 cursor-pointer items-center rounded-full border border-black/15 bg-white px-4 text-sm font-semibold has-[:checked]:border-[#073b36] has-[:checked]:bg-[#073b36] has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#0e7468]"
-              >
-                <input type="radio" name="reason" value={code} required className="sr-only" />
-                {ar ? arabic : en}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <label className="grid gap-1 text-sm font-semibold">
-          {ar ? "ملاحظة (اختياري)" : "Note (optional)"}
-          <input name="note" maxLength={500} className={field} />
-        </label>
-        <PendingButton className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-[#a6432b]/40 bg-white px-5 text-base font-bold text-[#8f3620]">
-          {ar ? "سجّل إنه رجع" : "Record it as returned"}
-        </PendingButton>
-      </OnceForm>
-    </details>
-  );
-
   if (order.status === "confirmed")
     return (
       <form action={updateOrderAction} className="grid">
@@ -208,27 +172,18 @@ export function NextStep({
 
   if (order.status === "shipped" || order.status === "out_for_delivery" || (order.status === "delivered" && cashDue))
     return (
-      <div className="grid gap-2">
-        <form action={updateOrderAction} className="grid">
-          {hidden({ status: "delivered", ...(cashDue && { paymentStatus: "cod_collected" }) })}
-          <button className={primary}>
-            <Check size={18} aria-hidden="true" />
-            {cashDue
-              ? ar ? "تم التسليم واستلام المبلغ" : "Delivered and cash collected"
-              : ar ? "تم التسليم" : "Mark as delivered"}
-          </button>
-        </form>
-        {cameBack}
-      </div>
+      <form action={updateOrderAction} className="grid">
+        {hidden({ status: "delivered", ...(cashDue && { paymentStatus: "cod_collected" }) })}
+        <button className={primary}>
+          <Check size={18} aria-hidden="true" />
+          {cashDue
+            ? ar ? "تم التسليم واستلام المبلغ" : "Delivered and cash collected"
+            : ar ? "تم التسليم" : "Mark as delivered"}
+        </button>
+      </form>
     );
 
-  if (order.status === "delivered")
-    return (
-      <div className="grid gap-2">
-        {note(ar ? "انتهى الطلب. لا يوجد ما تفعله." : "This order is finished. Nothing to do.")}
-        {cameBack}
-      </div>
-    );
-  if (closed) return note(ar ? "هذا الطلب مغلق." : "This order is closed.");
+  // The steps and the banner above already say how a finished order ended.
+  if (order.status === "delivered" || closed) return null;
   return note(ar ? "في انتظار دفع العميل. لا يوجد ما تفعله الآن." : "Waiting for the customer to pay. Nothing to do yet.");
 }

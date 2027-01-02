@@ -13,12 +13,12 @@ The order dashboard provides collected revenue, paid average-order value, proof-
 - inspect immutable product, price, colour, size and address snapshots;
 - open short-lived signed links for private payment proofs;
 - approve or reject transfer proofs;
-- update order and payment status with a customer-facing note;
+- move an order on with one button per step, fix a mistake or cancel under “Tracking and corrections”, and send the customer a note;
 - add a courier, shipment number and courier tracking URL;
 - progress an order through confirmed, preparing, ready, shipped, out for delivery and delivered;
 - cancel an undelivered order and release its inventory reservation.
 
-Marking an order delivered converts its reservation into a sale and deducts on-hand stock atomically. Shipment numbers are required for shipped and out-for-delivery states. Cancelled and returned orders are treated as terminal states.
+Marking an order delivered converts its reservation into a sale and deducts on-hand stock atomically. Shipment numbers are required for shipped and out-for-delivery states. Cancelled and returned orders are terminal states; a partly returned order can only become returned.
 
 For manual transfers, approve the screenshot and set payment to `paid` before changing the order to `confirmed`. For COD, use `cod_due` until delivery and `cod_collected` once cash is received.
 
@@ -26,13 +26,25 @@ The commercial workspace manages bundles, recommendations, low-stock alerts, ope
 
 Categories (`/en/admin/categories`) are available to product managers, admins and super admins. Each has English and Arabic names, a URL slug, a position and an active switch. Active categories that contain products appear in the shop filters.
 
+## Returns and refunds on the orders screen
+
+Each order shows its progress (confirmed, prepared, sent, received). The payment label is never chosen by hand when money goes back: it follows what is recorded (migration `20270102140000_order_returns.sql`, database action `order_record_return`).
+
+- One form records which pieces came back, why, and the money: given back now (amount and account, never more than was paid), to be paid back later, or nothing to give back. Nothing is preselected.
+- The pieces go to the workshop check queue. The order becomes “Partly returned” until every piece is back, and the rest can come back later.
+- A parcel that was sent but not delivered comes back whole.
+- Support and warehouse record the pieces; only admins record money and courier charges.
+- A warning stays on a returned or cancelled order that was paid for until the money is recorded.
+- An open return request from the customer is finished on the Returns screen instead.
+- Moving an order back a step (for example a delivery marked by mistake) clears the sent and received dates, so the accounts stop counting it.
+
 ## Made to order and the workshop
 
 `/admin/workshop` is for support, warehouse, admin and super admin; the database functions check the role again.
 
 - While "take the order even without stock" is on (the default), checkout accepts every colour and size on sale. Pieces on the shelf are held for the order; the rest are "to make". The shop shows the making time (3–5 days unless changed) and never says sold out.
 - **To make** lists what approved orders and waiting outside sales still need, grouped by colour and size. "Made" gives the pieces to whoever has waited longest; extra goes to stock. Admins can record what they paid the workshop at the same time, which is entered as a stock purchase. "Take from stock" uses free pieces instead of making them. On the orders screen an order waits under **To make** until its pieces are made, then moves to **To send**. Sending an order counts anything still missing as made.
-- **Came back:** "Did the order come back?" on a sent or delivered order, a return request received, or a returned outside sale puts each piece in a queue to be checked. A good piece goes back to stock, so the next order for it needs no making. A faulty one is kept out of stock with what is wrong, its cost stays a loss, and "Fixed" puts it back.
+- **Came back:** the return form on a sent or delivered order, a return request received, or a returned outside sale puts each piece in a queue to be checked. A good piece goes back to stock, so the next order for it needs no making. A faulty one is kept out of stock with what is wrong, its cost stays a loss, and "Fixed" puts it back.
 - Low-stock alerts are off while made to order is on. Admins change the switch and the making days under the workshop's settings. Changing them needs the `20261231239000_made_to_order` migration.
 
 ## Workshop workers and piece pay

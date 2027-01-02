@@ -9,10 +9,8 @@ import {
   MessageCircle,
   PackageCheck,
   ShoppingCart,
-  Truck,
 } from "lucide-react";
 import { notFound } from "next/navigation";
-import { updateOrderAction } from "@/features/orders/admin-actions";
 import { getPaymobConfigurationStatus } from "@/features/checkout/paymob";
 import { getRecoveryStats } from "@/features/cart-recovery/repository";
 import type { TrackedOrder } from "@/features/orders/types";
@@ -20,14 +18,17 @@ import { isLocale } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireRoles } from "@/server/auth/roles";
-import { isolate } from "@/features/money/format";
+import { isolate, money, type MoneyAccount } from "@/features/money/format";
 import type { Summary } from "@/features/workers/types";
 import { PaginationNav } from "@/components/ui/pagination-nav";
-import { Fold, PageHeader } from "@/components/admin/ui";
+import { PageHeader } from "@/components/admin/ui";
 import { orderLabel } from "@/features/orders/labels";
 import { shownStatus } from "@/features/orders/status-words";
 import { toLocalPhone } from "@/features/checkout/validation";
 import { NextStep } from "@/features/orders/next-step";
+import { OrderProgress, PaymentChip } from "@/features/orders/order-progress";
+import { OrderTools } from "@/features/orders/order-tools";
+import { ReturnForm, type ReturnLine, type ReturnMode } from "@/features/orders/return-form";
 import { payFullLabel, splitDiscount } from "@/features/promotions/pay-full";
 import { canStillChange, orderWhatsappUrl, type ProductPicture, type WhatsappOrder } from "@/features/orders/whatsapp";
 import { getPagination, parsePage } from "@/lib/pagination";
@@ -46,6 +47,9 @@ type AdminOrder = Omit<TrackedOrder, "order_items"> & {
   apartment: string | null;
   landmark: string | null;
   customer_notes: string | null;
+  shipped_at: string | null;
+  delivered_at: string | null;
+  updated_at: string;
   payment_proofs: {
     id: string;
     storage_path: string;
@@ -54,6 +58,19 @@ type AdminOrder = Omit<TrackedOrder, "order_items"> & {
     review_note: string | null;
     created_at: string;
   }[];
+};
+
+/** What can still come back on an order; money is filled in for admins only. */
+type ReturnContext = {
+  ref: string;
+  canMoney: boolean;
+  left: Record<string, number>;
+  openReturn: string | null;
+  paid: number | null;
+  refunded: number | null;
+  courierBack: number | null;
+  account: MoneyAccount | null;
+  noRefund: boolean;
 };
 
 type WebhookEvent = {
@@ -77,17 +94,6 @@ const statuses: TrackedOrder["status"][] = [
   "partially_returned",
   "cancelled",
   "returned",
-];
-const paymentStatuses: TrackedOrder["payment_status"][] = [
-  "pending",
-  "proof_submitted",
-  "paid",
-  "partially_refunded",
-  "rejected",
-  "failed",
-  "cod_due",
-  "cod_collected",
-  "refunded",
 ];
 /** The screens staff actually work from, each covering one or more statuses. */
 const views: { key: string; statuses: TrackedOrder["status"][]; toMake?: boolean; en: string; ar: string }[] = [
@@ -185,6 +191,9 @@ export default async function AdminOrdersPage({
   // Names only are shown here; the pay behind them is on each order's own page.
   const { data: summaries } = await supabase.rpc("workshop_summaries", { p_orders: orders.map((order) => order.id) });
   const workedBy = new Map(((summaries ?? []) as unknown as Summary[]).map((item) => [item.ref, item.workers]));
+  const { data: contextRows, error: contextError } = await supabase.rpc("order_return_context", { p_orders: orders.map((order) => order.id) });
+  if (contextError) throw new Error("Return details could not be loaded.");
+  const returns = new Map(((contextRows ?? []) as unknown as ReturnContext[]).map((item) => [item.ref, item]));
   const webhookEvents = (webhookResult.data ?? []) as WebhookEvent[];
   const paymobStatus = getPaymobConfigurationStatus();
   // The WhatsApp message links the picture of the ordered colour.
@@ -251,7 +260,7 @@ export default async function AdminOrdersPage({
         </nav>
         <div id="orders-list" className="mt-6 grid scroll-mt-6 gap-5">
           {orders.map((order) => (
-            <article key={order.id} className="grid gap-4 rounded-xs border border-black/10 bg-white p-4 md:p-6">
+            <article key={order.id} className="grid gap-4 rounded-2xl border border-black/10 bg-white p-4 shadow-sm md:p-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h2 className="text-lg font-bold">{order.customer_name}</h2>
@@ -266,11 +275,13 @@ export default async function AdminOrdersPage({
                 <div className="text-end">
                   <strong className="block font-serif text-2xl">{formatMoney(order.total_minor, locale)}</strong>
                   <span className="mt-1 flex flex-wrap justify-end gap-1">
-                    <Tag value={orderLabel(shownStatus(order.status, order.payment_status), locale)} />
-                    <Tag value={orderLabel(order.payment_status, locale)} />
+                    <span className="inline-flex items-center rounded-full bg-[#073b36] px-3 py-1 text-xs font-bold text-white">{orderLabel(shownStatus(order.status, order.payment_status), locale)}</span>
+                    <PaymentChip locale={locale} status={order.payment_status} />
                   </span>
                 </div>
               </div>
+
+              <OrderProgress locale={locale} status={order.status} shipped={Boolean(order.shipped_at)} delivered={Boolean(order.delivered_at)} />
 
                 <a
                   href={orderWhatsappUrl(order, pictures, process.env.NEXT_PUBLIC_STOREFRONT_URL)}
@@ -350,152 +361,20 @@ export default async function AdminOrdersPage({
 
               <NextStep order={order} locale={locale} filter={query.status ?? ""} page={pagination.currentPage} />
 
-              <Fold
-                title={ar ? "تغيير أي شيء آخر" : "Change something else"}
-                hint={ar ? "إلغاء الطلب، رابط التتبع، ملاحظة للعميل…" : "Cancel the order, tracking link, note to the customer…"}
-              >
-                <p className="mb-4 text-sm text-neutral-600">
-                  {[
-                    order.shipping_zone_name_en && `${ar ? order.shipping_zone_name_ar : order.shipping_zone_name_en} · ${formatMoney(order.shipping_minor, locale)} · ${order.delivery_min_days}–${order.delivery_max_days} ${ar ? "أيام" : "days"}`,
-                    splitDiscount(order).codeMinor > 0 && `${ar ? "كود الخصم" : "Discount code"} ${order.discount_code} (−${formatMoney(splitDiscount(order).codeMinor, locale)})`,
-                    splitDiscount(order).payFullMinor > 0 && `${payFullLabel[locale]} (−${formatMoney(splitDiscount(order).payFullMinor, locale)})`,
-                    order.order_items.map((item) => item.sku).join(", "),
-                  ].filter(Boolean).join(" · ")}
-                </p>
-                <form
-                  key={`${order.id}-${order.status}-${order.payment_status}-${order.shipment_number ?? ""}`}
-                  action={updateOrderAction}
-                  className="grid gap-3 sm:grid-cols-2"
-                >
-                  <input type="hidden" name="locale" value={locale} />
-                  <input type="hidden" name="orderId" value={order.id} />
-                  <input
-                    type="hidden"
-                    name="currentFilter"
-                    value={query.status ?? ""}
-                  />
-                  <input
-                    type="hidden"
-                    name="currentPage"
-                    value={pagination.currentPage}
-                  />
-                  {["cancelled", "partially_returned", "returned"].includes(
-                    order.status,
-                  ) ? (
-                    <div className="grid gap-1">
-                      <span className="text-xs font-bold">
-                        {ar ? "حالة الطلب" : "Order status"}
-                      </span>
-                      <input type="hidden" name="status" value={order.status} />
-                      <div className="flex h-10 items-center justify-between border border-neutral-300 bg-neutral-200/60 px-2 text-xs font-semibold text-neutral-700">
-                        <span>{orderLabel(order.status, locale)}</span>
-                        <span className="text-xs font-bold text-amber-800">
-                          {ar ? "حالة نهائية (مغلق)" : "Terminal (Locked)"}
-                        </span>
-                      </div>
-                      <span className="text-xs leading-3 text-neutral-500">
-                        {ar
-                          ? "لا يمكن إعادة فتح الطلب. القطع اللي رجعت بتتفحص من الورشة."
-                          : "This order cannot be reopened. Pieces that came back are checked in the Workshop."}
-                      </span>
-                    </div>
-                  ) : (
-                    <label className="grid gap-1 text-xs font-bold">
-                      {ar ? "حالة الطلب" : "Order status"}
-                      <select
-                        name="status"
-                        defaultValue={order.status}
-                        className="h-11 border bg-white px-2 text-base"
-                      >
-                        {statuses.filter((status) => status === order.status
-                          // A return is recorded with "Did the order come back?", which asks why.
-                          || (status === "returned" ? order.status === "partially_returned"
-                            : status !== "partially_returned" || order.status === "delivered")).map((status) => (
-                          <option key={status} value={status}>{orderLabel(status === order.status ? shownStatus(status, order.payment_status) : status, locale)}</option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                  <label className="grid gap-1 text-xs font-bold">
-                    {ar ? "حالة الدفع" : "Payment status"}
-                    <select
-                      name="paymentStatus"
-                      defaultValue={order.payment_status}
-                      className="h-11 border bg-white px-2 text-base"
-                    >
-                      {paymentStatuses.map((status) => (
-                        <option key={status} value={status}>{orderLabel(status, locale)}</option>
-                      ))}
-                    </select>
-                  </label>
-                  {order.payment_proofs.some((proof) => proof.status === "pending") && (
-                    <label className="grid gap-1 text-xs font-bold">
-                      {ar ? "قرار الإيصال" : "Proof decision"}
-                      <select
-                        name="proofStatus"
-                        defaultValue=""
-                        className="h-11 border bg-white px-2 text-base"
-                      >
-                        <option value="">
-                          {ar ? "بدون تغيير" : "No change"}
-                        </option>
-                        <option value="approved">
-                          {ar
-                            ? "موافقة — تأكيد الطلب تلقائياً"
-                            : "Approve — confirm order automatically"}
-                        </option>
-                        <option value="rejected">
-                          {ar
-                            ? "رفض — إبقاء الطلب للمراجعة"
-                            : "Reject — keep order in review"}
-                        </option>
-                      </select>
-                      <span className="normal-case leading-4 text-neutral-500">
-                        {ar
-                          ? "قرار الإيصال يحدد حالة الدفع والطلب تلقائياً لمنع التعارض."
-                          : "A proof decision sets the correct payment and order statuses automatically."}
-                      </span>
-                    </label>
-                  )}
-                  <label className="grid gap-1 text-xs font-bold">
-                    {ar ? "شركة الشحن" : "Courier"}
-                    <input
-                      name="courier"
-                      defaultValue={order.courier ?? ""}
-                      className="h-11 border bg-white px-2 text-base"
-                    />
-                  </label>
-                  <label className="grid gap-1 text-xs font-bold">
-                    {ar ? "رقم الشحنة" : "Shipment number"}
-                    <input
-                      name="shipmentNumber"
-                      defaultValue={order.shipment_number ?? ""}
-                      className="h-11 border bg-white px-2 text-base"
-                    />
-                  </label>
-                  <label className="grid gap-1 text-xs font-bold">
-                    {ar ? "رابط التتبع" : "Tracking URL"}
-                    <input
-                      name="trackingUrl"
-                      type="url"
-                      defaultValue={order.tracking_url ?? ""}
-                      className="h-11 border bg-white px-2 text-base"
-                    />
-                  </label>
-                  <label className="grid gap-1 text-xs font-bold">
-                    {ar ? "ملاحظة للعميل" : "Customer update"}
-                    <textarea
-                      name="note"
-                      maxLength={500}
-                      className="min-h-20 border bg-white p-2 text-base"
-                    />
-                  </label>
-                  <button className="flex h-12 items-center justify-center gap-2 self-end bg-[#073b36] text-sm font-bold text-white">
-                    <Truck size={14} />
-                    {ar ? "حفظ التحديث" : "Save update"}
-                  </button>
-                </form>
-              </Fold>
+              <ReturnSection order={order} context={returns.get(order.id)} locale={locale} filter={query.status ?? ""} page={pagination.currentPage} />
+
+              <OrderTools
+                order={order}
+                locale={locale}
+                filter={query.status ?? ""}
+                page={pagination.currentPage}
+                details={[
+                  order.shipping_zone_name_en && `${ar ? order.shipping_zone_name_ar : order.shipping_zone_name_en} · ${formatMoney(order.shipping_minor, locale)} · ${order.delivery_min_days}–${order.delivery_max_days} ${ar ? "أيام" : "days"}`,
+                  splitDiscount(order).codeMinor > 0 && `${ar ? "كود الخصم" : "Discount code"} ${order.discount_code} (−${formatMoney(splitDiscount(order).codeMinor, locale)})`,
+                  splitDiscount(order).payFullMinor > 0 && `${payFullLabel[locale]} (−${formatMoney(splitDiscount(order).payFullMinor, locale)})`,
+                  order.order_items.map((item) => item.sku).join(", "),
+                ].filter(Boolean).join(" · ")}
+              />
             </article>
           ))}
         </div>
@@ -658,6 +537,89 @@ export default async function AdminOrdersPage({
   );
 }
 
+/** Asks for the pieces and the money together, so the order, stock and accounts agree. */
+function ReturnSection({ order, context, locale, filter, page }: { order: AdminOrder; context?: ReturnContext; locale: "en" | "ar"; filter: string; page: number }) {
+  const ar = locale === "ar";
+  if (!context || !["shipped", "out_for_delivery", "delivered", "partially_returned", "returned", "cancelled"].includes(order.status)) return null;
+  if (context.openReturn)
+    return (
+      <Link href={`/${locale}/admin/commercial` as Route} className="flex min-h-11 items-center rounded-xl border border-amber-300 bg-amber-50 px-4 text-sm font-bold underline">
+        {ar ? `العميل عنده طلب مرتجع مفتوح (${isolate(context.openReturn)}). خلّصه من هنا.` : `Open return request ${context.openReturn}. Finish it here.`}
+      </Link>
+    );
+
+  // A piece is valued at what the customer paid for it, discounts taken off.
+  const share = order.subtotal_minor > 0 ? (order.total_minor - order.shipping_minor) / order.subtotal_minor : 1;
+  const lines: ReturnLine[] = order.order_items.map((item) => ({
+    id: item.id,
+    title: (ar ? item.title_ar : item.title_en) ?? "",
+    detail: [ar ? item.colour_ar : item.colour_en, item.size, item.sleeve ? sleeveName(item.sleeve, locale) : ""].filter(Boolean).join(ar ? "، " : ", "),
+    left: context.left[String(item.id)] ?? 0,
+    unitMinor: Math.round(item.unit_price_minor * share),
+  }));
+  const leftTotal = lines.reduce((sum, line) => sum + line.left, 0);
+  const pieces = order.order_items.reduce((sum, item) => sum + item.quantity, 0);
+  const paid = context.paid ?? 0;
+  const refunded = context.refunded ?? 0;
+  const mode: ReturnMode =
+    order.status === "shipped" || order.status === "out_for_delivery" ? "parcel"
+    : order.status === "delivered" || (order.status === "partially_returned" && leftTotal > 0) ? "pieces"
+    : "money";
+  const back = order.status === "returned" || order.status === "partially_returned";
+  // Something came back, the customer had paid, and nobody has said what happened with the money.
+  const unsettled = context.canMoney && !context.noRefund && refunded === 0 && paid > 0 && (back || order.status === "cancelled");
+  const settled = mode === "money" && (!context.canMoney || context.noRefund || refunded >= paid);
+
+  const status = back && (
+    <p className="text-sm font-semibold text-neutral-700">
+      {order.status === "returned"
+        ? ar ? `رجع الطلب كله (${pieces} قطعة)` : `The whole order came back (${pieces} pieces)`
+        : leftTotal < pieces
+          ? ar ? `رجع ${pieces - leftTotal} من ${pieces} قطعة` : `${pieces - leftTotal} of ${pieces} pieces came back`
+          : ar ? "لسه ما اتسجلش أنهي قطعة رجعت" : "Which piece came back is not recorded yet"}
+      {context.canMoney && refunded > 0 && (ar ? ` · رجع للعميل ${money(refunded, locale)}` : ` · ${money(refunded, locale)} given back`)}
+    </p>
+  );
+
+  if (settled) return status || null;
+
+  return (
+    <div className="grid gap-2">
+      {status}
+      {unsettled && (
+        <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900">
+          {ar ? "الفلوس اللي رجعت للعميل لسه ما اتسجلتش في الحسابات. سجّلها من هنا." : "The money given back is not recorded in the accounts yet. Record it here."}
+        </p>
+      )}
+      <ReturnForm
+        key={`${order.id}-${order.status}-${leftTotal}-${refunded}`}
+        locale={locale}
+        orderId={order.id}
+        filter={filter}
+        page={page}
+        mode={mode}
+        lines={lines}
+        canMoney={context.canMoney}
+        paid={paid}
+        refunded={refunded}
+        courierBack={context.courierBack ?? 0}
+        lockedAccount={context.account}
+        open={unsettled}
+        title={
+          mode === "parcel" ? (ar ? "الشحنة رجعت؟" : "Did the parcel come back?")
+          : mode === "money" ? (ar ? "سجّل الفلوس" : "Record the money")
+          : back ? (ar ? "رجع حاجة تانية، أو هترجّع فلوس؟" : "Something else came back, or money to give?")
+          : ar ? "العميل رجّع حاجة؟" : "Did the customer send something back?"
+        }
+        hint={
+          mode === "money" ? (ar ? "المبلغ اللي رجّعته للعميل" : "What you gave back to the customer")
+          : ar ? "القطع والفلوس في خطوة واحدة" : "Pieces and money in one step"
+        }
+      />
+    </div>
+  );
+}
+
 function Metric({
   icon: Icon,
   label,
@@ -681,12 +643,5 @@ function Metric({
         {value}
       </strong>
     </article>
-  );
-}
-function Tag({ value }: { value: string }) {
-  return (
-    <span className="rounded-full bg-[#dce9e5] px-2 py-1 text-xs font-bold text-[#073b36]">
-      {value}
-    </span>
   );
 }

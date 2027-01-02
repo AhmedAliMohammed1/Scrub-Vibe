@@ -2505,6 +2505,36 @@ export type Database = {
       money_save_return_item: { Args: { p_id: number; p_name_ar: string; p_name_en: string; p_amount: number; p_paid_to_courier: boolean }; Returns: undefined }
       money_delete_return_item: { Args: { p_id: number }; Returns: undefined }
       money_save_product_costs: { Args: { p_costs: Json }; Returns: number }
+      order_return_context: { Args: { p_orders: string[] }; Returns: Json }
+      order_record_return: {
+        Args: {
+          p_order_id: string
+          p_items?: Json
+          p_reason?: string
+          p_note?: string
+          p_money?: string
+          p_refund?: number
+          p_account?: Database["public"]["Enums"]["money_account"]
+          p_courier?: number
+          p_seen_refunded?: number
+          p_seen_courier?: number
+        }
+        Returns: Json
+      }
+      admin_update_order_seen: {
+        Args: {
+          p_seen: string
+          p_order_id: string
+          p_status: Database["public"]["Enums"]["order_status"]
+          p_payment_status: Database["public"]["Enums"]["payment_status"]
+          p_note?: string
+          p_shipment_number?: string
+          p_courier?: string
+          p_tracking_url?: string
+          p_proof_status?: string
+        }
+        Returns: undefined
+      }
       super_admin_list_users: {
         Args: { p_query?: string; p_page?: number }
         Returns: Json

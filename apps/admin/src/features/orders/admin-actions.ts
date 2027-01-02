@@ -50,6 +50,8 @@ const schema = z.object({
   courier: z.string().trim().max(120),
   trackingUrl: z.union([z.literal(""), z.url().max(1000)]),
   proofStatus: z.enum(["", "approved", "rejected"]).default(""),
+  /** When the order last changed, as the screen showed it. */
+  seen: z.string().min(1).max(40),
   currentFilter: z.string().optional(),
   currentPage: z.coerce.number().int().min(1).optional(),
 });
@@ -73,6 +75,11 @@ function adminOrdersQuery({
 
 function formatOrderErrorMessage(raw: string, locale: Locale): string {
   const isAr = locale === "ar";
+  if (raw.includes("STALE_SCREEN")) {
+    return isAr
+      ? "الطلب اتغيّر من ساعة ما فتحت الشاشة، فمفيش حاجة اتحفظت. راجعه وجرّب تاني."
+      : "The order changed after this screen opened, so nothing was saved. Check it and try again.";
+  }
   if (raw.includes("PROOF_APPROVAL_REQUIRED")) {
     return isAr
       ? "يرجى تحديد قرار الإيصال (موافقة أو رفض) لتحديث حالة الدفع."
@@ -174,7 +181,8 @@ export async function updateOrderAction(formData: FormData) {
     }
   }
 
-  const { error } = await supabase.rpc("admin_update_order", {
+  const { error } = await supabase.rpc("admin_update_order_seen", {
+    p_seen: value.seen,
     p_order_id: value.orderId,
     p_status: value.status,
     p_payment_status: value.paymentStatus,
