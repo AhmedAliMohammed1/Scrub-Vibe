@@ -25,12 +25,13 @@
 - Supabase Auth with PKCE sessions, registration, sign-in/out, password recovery, server-validated RBAC and owner-scoped account data.
 - Persistent authenticated cart and wishlist with guest merge, optimistic updates, quantity controls and idempotent synchronization.
 - Egypt-only transactional checkout with validated customer names and mobile numbers, simple/detailed addresses, saved-address prefill, shipping zones, promotions, stock reservation and actionable bilingual errors.
+- Cash on delivery with no deposit: admins switch it on in `/admin/shipping` (`save_cod_without_deposit`, admin and super admin). While on, an order made only of 0-deposit products needs no transfer or receipt; it waits in `payment_review` with `cod_due` (shown as waiting for confirmation), never expires, and staff confirm it. Off by default.
 - COD with per-product deposits, Vodafone Cash and InstaPay private proof verification, replacement proof upload, and a complete but intentionally dormant Paymob integration.
 - Customer order history, guest/account tracking, invoices, shipment details, fulfilment timeline and bilingual lifecycle email notifications.
 - Customer returns/exchanges with evidence, item quantities, status history and customer-facing notes; role-scoped admin approval, receiving, restocking and refund/store-credit/exchange settlement.
 - Verified-purchase product reviews with star ratings, fit and recommendation feedback, customer edit/delete, admin moderation/responses/featured reviews, aggregates and structured SEO data.
 - Size finder (height/weight or body measurements) over database-backed women's, men's and per-product garment charts, with staff editing in `/admin/sizes`.
-- Admin-managed campaigns and discount codes with schedules, eligibility, caps, usage limits, budgets, atomic redemption and reporting.
+- Admin-managed campaigns and discount codes with schedules, eligibility, caps, usage limits, budgets, atomic redemption and reporting. Admins can delete a code; past orders keep their discount and the redemption still counts towards its campaign.
 - Storefront CMS for announcements, hero carousels and promotional sections with Supabase Storage media.
 - Product bundles, cross-sell/complete-the-look recommendations, low-stock alerts, back-in-stock subscriptions and notification automation.
 - First-party commerce analytics, admin dashboards, CSV exports, Google Merchant feed, optional GA4/Meta scripts and Meta Conversions API integration.

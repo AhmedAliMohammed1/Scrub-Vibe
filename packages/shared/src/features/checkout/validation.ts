@@ -133,6 +133,8 @@ export const checkoutOrderSchema = z
       z.literal(""),
       z.enum(["vodafone_cash", "instapay"]),
     ]),
+    /** Cash on delivery with nothing paid first; the database checks it is allowed. */
+    codWithoutDeposit: z.boolean().default(false),
     // What the checkout took off for paying in full; the database checks it against the offer.
     payFullDiscountMinor: z.number().int().min(0).max(100_000_000).default(0),
     discountCode: z
@@ -158,7 +160,7 @@ export const checkoutOrderSchema = z
       .max(30),
   })
   .superRefine((value, context) => {
-    if (value.paymentMethod === "cod" && !value.codDepositMethod) {
+    if (value.paymentMethod === "cod" && !value.codWithoutDeposit && !value.codDepositMethod) {
       context.addIssue({
         code: "custom",
         path: ["codDepositMethod"],

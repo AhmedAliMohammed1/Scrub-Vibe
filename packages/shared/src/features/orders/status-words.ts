@@ -2,6 +2,7 @@
 const orderStatus: Record<string, [string, string]> = {
   awaiting_payment: ["Waiting for payment", "بانتظار الدفع"],
   payment_review: ["Checking the payment", "جارٍ مراجعة الدفع"],
+  awaiting_confirmation: ["Waiting for confirmation", "بانتظار التأكيد"],
   confirmed: ["Confirmed", "تم التأكيد"],
   processing: ["Preparing", "قيد التجهيز"],
   ready_to_ship: ["Ready", "جاهز للشحن"],
@@ -32,5 +33,8 @@ const payment: Record<string, [string, string]> = {
 const read = (words: Record<string, [string, string]>, code: string, ar: boolean) =>
   words[code]?.[ar ? 1 : 0] ?? code.replaceAll("_", " ");
 
+/** An order with no deposit waits for staff to confirm it, not for a payment check. */
+export const shownStatus = (status: string, paymentStatus: string) =>
+  status === "payment_review" && paymentStatus === "cod_due" ? "awaiting_confirmation" : status;
 export const orderStatusWords = (code: string, ar: boolean) => read(orderStatus, code, ar);
 export const paymentWords = (code: string, ar: boolean) => read(payment, code, ar);

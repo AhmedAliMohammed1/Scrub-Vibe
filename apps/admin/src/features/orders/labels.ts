@@ -4,6 +4,7 @@ const labels = {
   // order status
   awaiting_payment: ["Waiting for payment", "في انتظار الدفع"],
   payment_review: ["Payment to check", "مراجعة الدفع"],
+  awaiting_confirmation: ["To confirm", "بانتظار التأكيد"],
   confirmed: ["Confirmed", "مؤكد"],
   processing: ["Being packed", "قيد التجهيز"],
   ready_to_ship: ["Ready to send", "جاهز للشحن"],

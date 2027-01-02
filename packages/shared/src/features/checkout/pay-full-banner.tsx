@@ -12,6 +12,7 @@ export function PayFullBanner({
   savingMinor,
   applied,
   onPayInFull,
+  noDeposit = false,
 }: {
   locale: Locale;
   offer: PayFullOffer;
@@ -19,6 +20,8 @@ export function PayFullBanner({
   /** True while the chosen payment method already gets the discount. */
   applied: boolean;
   onPayInFull: () => void;
+  /** This bag can be paid on delivery with nothing first. */
+  noDeposit?: boolean;
 }) {
   const ar = locale === "ar";
   const saving = formatMoney(savingMinor, locale);
@@ -35,8 +38,8 @@ export function PayFullBanner({
         </p>
         <p className="mt-0.5 text-xs leading-relaxed text-white/85">
           {ar
-            ? `خصم ${percentText(offer.percentBp)} على المنتجات لما تدفع المبلغ كله أونلاين بدل العربون.`
-            : `${percentText(offer.percentBp)} off the products when you pay everything online instead of a deposit.`}
+            ? `خصم ${percentText(offer.percentBp)} على المنتجات لما تدفع المبلغ كله أونلاين ${noDeposit ? "بدل الدفع عند الاستلام" : "بدل العربون"}.`
+            : `${percentText(offer.percentBp)} off the products when you pay everything online instead of ${noDeposit ? "on delivery" : "a deposit"}.`}
           {offer.endsAt && (
             <span className="block font-bold text-white" suppressHydrationWarning>
               {ar ? "العرض لحد " : "Offer ends "}

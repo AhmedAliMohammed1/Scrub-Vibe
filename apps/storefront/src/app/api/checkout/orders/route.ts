@@ -53,7 +53,7 @@ export async function POST(request: Request) {
   }
   const proof = formData.get("proof");
   const proofPayment =
-    checkout.paymentMethod === "cod" ||
+    (checkout.paymentMethod === "cod" && !checkout.codWithoutDeposit) ||
     checkout.paymentMethod === "vodafone_cash" ||
     checkout.paymentMethod === "instapay";
   if (proofPayment && (!(proof instanceof File) || proof.size === 0)) {
@@ -151,6 +151,7 @@ export async function POST(request: Request) {
     customer_notes: checkout.customerNotes,
     payment_method: checkout.paymentMethod,
     cod_deposit_method: checkout.codDepositMethod,
+    cod_without_deposit: checkout.codWithoutDeposit,
     discount_code: checkout.discountCode,
     pay_full_discount_minor: checkout.payFullDiscountMinor,
     items: checkout.items.map((item) => ({
@@ -187,6 +188,8 @@ export async function POST(request: Request) {
       ? "insufficient_stock"
       : databaseMessage.includes("PAY_FULL_OFFER_CHANGED")
         ? "pay_full_changed"
+        : databaseMessage.includes("COD_DEPOSIT_CHANGED")
+        ? "cod_deposit_changed"
         : databaseMessage.includes("VARIANT_UNAVAILABLE")
         ? "item_unavailable"
         : databaseMessage.includes("COD_DEPOSIT_NOT_CONFIGURED")
