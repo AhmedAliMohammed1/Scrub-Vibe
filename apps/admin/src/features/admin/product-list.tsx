@@ -145,7 +145,7 @@ export function ProductRow({
         <strong className="text-base whitespace-nowrap">{formatMoney(product.base_price_minor, locale)}</strong>
         {!product.cod_deposit_minor && (
           <span className="mt-1 block text-xs font-bold text-amber-700">
-            {ar ? "بدون مقدم دفع" : "No deposit set"}
+            {ar ? "من غير عربون" : "No deposit"}
           </span>
         )}
       </td>
@@ -178,11 +178,11 @@ export function ProductRow({
               <input
                 name="deposit"
                 type="number"
-                min="0.01"
+                min="0"
                 max={product.base_price_minor / 100}
                 step="0.01"
                 required
-                defaultValue={product.cod_deposit_minor / 100 || ""}
+                defaultValue={product.cod_deposit_minor / 100}
                 className="h-11 w-32 border border-black/15 px-2 text-base"
               />
             </label>

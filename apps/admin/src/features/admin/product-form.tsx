@@ -623,12 +623,12 @@ export function ProductForm({
           <Label
             text={ar ? "مقدم الدفع عند الاستلام" : "Cash on delivery deposit (EGP)"}
             error={errorFor("codDeposit")}
-            hint={ar ? "يدفعه العميل قبل الشحن" : "Paid by the customer before we send"}
+            hint={ar ? "صفر = من غير عربون، لو شغّلته من أسعار التوصيل" : "0 = no deposit, once switched on in Delivery prices"}
           >
             <input
               name="codDeposit"
               type="number"
-              min="0.01"
+              min="0"
               step="0.01"
               required
               className={input}

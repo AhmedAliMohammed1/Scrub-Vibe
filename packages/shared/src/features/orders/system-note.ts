@@ -1,6 +1,7 @@
 // Notes the database writes itself. Anything staff typed is shown as written.
 const systemNotes: Record<string, [string, string]> = {
   "Order created after phone verification": ["Order received", "تم استلام الطلب"],
+  "Cash on delivery order, no deposit": ["Order received, pay on delivery", "تم استلام الطلب، والدفع عند الاستلام"],
   "COD deposit submitted for review": ["Deposit sent, waiting to be checked", "تم إرسال المقدم وبانتظار المراجعة"],
   "Payment window expired": ["The time to pay ran out", "انتهت مهلة الدفع"],
   "Payment proof approved": ["Your payment was approved", "تم قبول إيصال الدفع"],

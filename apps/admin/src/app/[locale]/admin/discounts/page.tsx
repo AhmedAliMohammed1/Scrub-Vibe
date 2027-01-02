@@ -1,3 +1,4 @@
+import { DeleteCode } from "@/features/promotions/delete-code";
 import { PayFullForm } from "@/features/promotions/pay-full-form";
 import { PAY_FULL_COLUMNS, payFullSettings } from "@/features/promotions/pay-full";
 import { Fold, PageHeader } from "@/components/admin/ui";
@@ -28,6 +29,9 @@ export const metadata: Metadata = {
 
 type Redemption = {
   id: number;
+  /** Empty when the code has since been deleted. */
+  discount_code_id: number | null;
+  campaign_id: number | null;
   discount_minor: number;
   subtotal_minor: number;
   redeemed_at: string;
@@ -36,7 +40,6 @@ type Redemption = {
 
 type CodeWithStats = AdminDiscountCode & {
   discount_campaigns: { name_en: string; name_ar: string } | null;
-  discount_redemptions: Redemption[];
 };
 
 const RECORDS_PER_PAGE = 10;
@@ -46,24 +49,19 @@ export default async function AdminDiscountsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ campaignPage?: string; codePage?: string }>;
+  searchParams: Promise<{ campaignPage?: string; codePage?: string; deleted?: string; failed?: string }>;
 }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
   const { supabase } = await requireRoles(["admin", "super_admin"]);
-  const [campaignsResult, codesResult, shopResult, payFullResult] = await Promise.all([
+  const [campaignsResult, codesResult, shopResult, payFullResult, redemptionsResult] = await Promise.all([
     supabase
       .from("discount_campaigns")
       .select("*")
       .order("starts_on", { ascending: false }),
     supabase
       .from("discount_codes")
-      .select(
-        `
-      *, discount_campaigns(name_en, name_ar),
-      discount_redemptions(id, discount_minor, subtotal_minor, redeemed_at, orders(total_minor))
-    `,
-      )
+      .select("*, discount_campaigns(name_en, name_ar)")
       .order("created_at", { ascending: false }),
     supabase.from("shop_settings").select(PAY_FULL_COLUMNS).single(),
     // Cancelled orders gave nothing away.
@@ -72,13 +70,15 @@ export default async function AdminDiscountsPage({
       .select("pay_full_discount_minor")
       .gt("pay_full_discount_minor", 0)
       .neq("status", "cancelled"),
+    // Asked for on their own: a deleted code's uses still count towards totals and budgets.
+    supabase.from("discount_redemptions").select("id, discount_code_id, campaign_id, discount_minor, orders(total_minor)"),
   ]);
-  if (campaignsResult.error || codesResult.error || shopResult.error || payFullResult.error)
+  if (campaignsResult.error || codesResult.error || shopResult.error || payFullResult.error || redemptionsResult.error)
     throw new Error("Discount campaigns could not be loaded.");
 
   const campaigns = campaignsResult.data as AdminCampaign[];
   const codes = codesResult.data as unknown as CodeWithStats[];
-  const redemptions = codes.flatMap((code) => code.discount_redemptions);
+  const redemptions = redemptionsResult.data as unknown as Redemption[];
   const discountSpend = redemptions.reduce(
     (sum, item) => sum + item.discount_minor,
     0,
@@ -111,6 +111,7 @@ export default async function AdminDiscountsPage({
     RECORDS_PER_PAGE,
   );
   const ar = locale === "ar";
+  const pageQuery = { campaignPage: query.campaignPage, codePage: query.codePage };
 
   return (
     <main className="min-w-0">
@@ -119,6 +120,17 @@ export default async function AdminDiscountsPage({
       </div>
 
       <div className="mx-auto grid max-w-5xl gap-4 px-4 py-5 md:px-8">
+        {query.deleted && (
+          <p role="status" className="rounded-xs border border-emerald-300 bg-emerald-50 p-4 text-sm font-semibold text-emerald-900">
+            {ar ? "اتحذف الكود " : "Deleted code "}
+            <bdi translate="no" className="break-all font-mono">{query.deleted}</bdi>.
+          </p>
+        )}
+        {query.failed && (
+          <p role="alert" className="rounded-xs border border-rose-300 bg-rose-50 p-4 text-sm font-semibold text-rose-900">
+            {ar ? "الكود ما اتحذفش. حدّث الصفحة وجرب تاني." : "The code was not deleted. Refresh and try again."}
+          </p>
+        )}
         <PayFullForm
           locale={locale}
           settings={payFullSettings(shopResult.data)}
@@ -135,7 +147,7 @@ export default async function AdminDiscountsPage({
           <PaginationNav
             locale={locale}
             pathname={`/${locale}/admin/discounts`}
-            searchParams={query}
+            searchParams={pageQuery}
             currentPage={pagedCodes.pagination.currentPage}
             totalItems={codes.length}
             pageSize={RECORDS_PER_PAGE}
@@ -146,8 +158,9 @@ export default async function AdminDiscountsPage({
           />
           <div id="discount-code-list" className="mt-5 grid scroll-mt-6 gap-4">
             {pagedCodes.items.map((code) => {
-              const used = code.discount_redemptions.length;
-              const spent = code.discount_redemptions.reduce(
+              const uses = redemptions.filter((item) => item.discount_code_id === code.id);
+              const used = uses.length;
+              const spent = uses.reduce(
                 (sum, item) => sum + item.discount_minor,
                 0,
               );
@@ -223,6 +236,7 @@ export default async function AdminDiscountsPage({
                       />
                     </div>
                   </details>
+                  <DeleteCode locale={locale} id={code.id} code={code.code} used={used} />
                 </article>
               );
             })}
@@ -235,7 +249,7 @@ export default async function AdminDiscountsPage({
           <PaginationNav
             locale={locale}
             pathname={`/${locale}/admin/discounts`}
-            searchParams={query}
+            searchParams={pageQuery}
             currentPage={pagedCodes.pagination.currentPage}
             totalItems={codes.length}
             pageSize={RECORDS_PER_PAGE}
@@ -272,7 +286,7 @@ export default async function AdminDiscountsPage({
           <PaginationNav
             locale={locale}
             pathname={`/${locale}/admin/discounts`}
-            searchParams={query}
+            searchParams={pageQuery}
             currentPage={pagedCampaigns.pagination.currentPage}
             totalItems={campaigns.length}
             pageSize={RECORDS_PER_PAGE}
@@ -283,11 +297,8 @@ export default async function AdminDiscountsPage({
           />
           <div id="campaign-list" className="mt-5 grid scroll-mt-6 gap-4">
             {pagedCampaigns.items.map((campaign) => {
-              const campaignCodes = codes.filter(
-                (code) => code.campaign_id === campaign.id,
-              );
-              const campaignRedemptions = campaignCodes.flatMap(
-                (code) => code.discount_redemptions,
+              const campaignRedemptions = redemptions.filter(
+                (item) => item.campaign_id === campaign.id,
               );
               const spent = campaignRedemptions.reduce(
                 (sum, item) => sum + item.discount_minor,
@@ -402,7 +413,7 @@ export default async function AdminDiscountsPage({
           <PaginationNav
             locale={locale}
             pathname={`/${locale}/admin/discounts`}
-            searchParams={query}
+            searchParams={pageQuery}
             currentPage={pagedCampaigns.pagination.currentPage}
             totalItems={campaigns.length}
             pageSize={RECORDS_PER_PAGE}

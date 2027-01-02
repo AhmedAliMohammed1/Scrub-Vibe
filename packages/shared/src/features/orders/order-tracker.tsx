@@ -27,7 +27,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { TrackedOrder } from "./types";
 import { OrderAccountPrompt } from "./order-account-prompt";
 import { PaymentProofReupload } from "./payment-proof-reupload";
-import { orderStatusWords } from "./status-words";
+import { orderStatusWords, shownStatus } from "./status-words";
 
 const progress = [
   "confirmed",
@@ -606,7 +606,9 @@ export function OrderTracker({
           </h1>
         </div>
         <div className="rounded-xs border border-[#0e7468]/30 bg-[#dce9e5] px-4 py-2 text-xs font-bold text-[#073b36]">
-          {paymentLabel[order.payment_status][ar ? 1 : 0]}
+          {shownStatus(order.status, order.payment_status) === "awaiting_confirmation"
+            ? ar ? "بانتظار التأكيد · الدفع عند الاستلام" : "Waiting for confirmation · pay on delivery"
+            : paymentLabel[order.payment_status][ar ? 1 : 0]}
         </div>
       </div>
 
@@ -889,14 +891,22 @@ export function OrderTracker({
               )}
               {order.payment_method === "cod" && (
                 <>
-                  <div className="flex justify-between border-t border-dashed border-[var(--border-subtle)] pt-2 text-xs font-bold text-[#0e7468]">
-                    <dt>{ar ? "المقدم المدفوع" : "Deposit paid"}</dt>
-                    <dd>{formatMoney(order.cod_deposit_minor, locale)}</dd>
-                  </div>
-                  <div className="flex justify-between text-xs font-bold text-[#a5472f]">
-                    <dt>{ar ? "المتبقي عند الاستلام" : "Due on delivery"}</dt>
-                    <dd>{formatMoney(order.cod_balance_due_minor, locale)}</dd>
-                  </div>
+                  {order.cod_deposit_minor > 0 && (
+                    <div className="flex justify-between border-t border-dashed border-[var(--border-subtle)] pt-2 text-xs font-bold text-[#0e7468]">
+                      <dt>{ar ? "المقدم المدفوع" : "Deposit paid"}</dt>
+                      <dd>{formatMoney(order.cod_deposit_minor, locale)}</dd>
+                    </div>
+                  )}
+                  {order.status !== "cancelled" && order.status !== "returned" && (
+                    <div className={`flex justify-between text-xs font-bold ${order.payment_status === "cod_collected" ? "text-[#0e7468]" : "text-[#a5472f]"}`}>
+                      <dt>
+                        {order.payment_status === "cod_collected"
+                          ? ar ? "تم تحصيله عند الاستلام" : "Collected on delivery"
+                          : ar ? "المتبقي عند الاستلام" : "Due on delivery"}
+                      </dt>
+                      <dd>{formatMoney(order.cod_balance_due_minor, locale)}</dd>
+                    </div>
+                  )}
                 </>
               )}
               <div className="flex justify-between border-t border-[var(--border-subtle)] pt-3 text-base font-bold text-[var(--text-strong)]">
@@ -925,7 +935,7 @@ export function OrderTracker({
               className="border-s-2 border-[#0e7468] ps-4 text-xs"
             >
               <strong className="block font-bold text-[var(--text-strong)]">
-                {orderStatusWords(entry.status, ar)}
+                {orderStatusWords(shownStatus(entry.status, entry.payment_status), ar)}
               </strong>
               <p className="mt-1 text-xs text-[var(--text-muted)]">
                 {new Intl.DateTimeFormat(locale, {

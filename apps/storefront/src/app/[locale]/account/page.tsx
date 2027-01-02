@@ -15,7 +15,7 @@ import { getShippingLocations } from "@/features/shipping/repository";
 import { canAccessAdminDashboard, type AppRole } from "@/server/auth/policy";
 import { PaginationNav } from "@/components/ui/pagination-nav";
 import { getPagination, parsePage } from "@/lib/pagination";
-import { orderStatusWords, paymentWords } from "@/features/orders/status-words";
+import { orderStatusWords, paymentWords, shownStatus } from "@/features/orders/status-words";
 
 const ORDERS_PER_PAGE = 10;
 
@@ -160,7 +160,7 @@ export default async function AccountPage({ params, searchParams }: Props) {
                             {order.order_number}
                           </strong>
                           <span className="rounded-xs bg-[var(--color-secondary)] px-2 py-0.5 text-xs font-bold text-[var(--color-primary-dark)]">
-                            {orderStatusWords(order.status, locale === "ar")}
+                            {orderStatusWords(shownStatus(order.status, order.payment_status), locale === "ar")}
                           </span>
                         </div>
                         {order.payment_status === "rejected" ? (

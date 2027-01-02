@@ -297,9 +297,9 @@ export async function setProductDepositAction(formData: FormData) {
   const locale = formData.get("locale") === "ar" ? "ar" : "en";
   const parsed = z.object({
     productId: z.coerce.number().int().positive(),
-    deposit: z.coerce.number().positive().max(1_000_000),
+    deposit: z.coerce.number().nonnegative().max(1_000_000),
   }).safeParse(Object.fromEntries(formData));
-  if (!parsed.success) throw new Error("Enter a valid positive COD deposit.");
+  if (!parsed.success) throw new Error("Enter a valid COD deposit.");
 
   const { supabase } = await requireRoles(["product_manager", "admin", "super_admin"]);
   const { data: product, error: readError } = await supabase

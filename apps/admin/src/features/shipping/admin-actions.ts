@@ -27,6 +27,29 @@ function translated(locale: Locale, en: string, ar: string) {
   return locale === "ar" ? ar : en;
 }
 
+export async function saveCodWithoutDepositAction(
+  _previous: ShippingZoneActionState,
+  formData: FormData,
+): Promise<ShippingZoneActionState> {
+  const locale: Locale = formData.get("locale") === "ar" ? "ar" : "en";
+  const enabled = formData.get("isActive") === "on";
+  const { supabase } = await requireRoles(["admin", "super_admin"]);
+  const { error } = await supabase.rpc("save_cod_without_deposit", { p_enabled: enabled });
+  if (error) {
+    return {
+      status: "error",
+      message: translated(locale, "The setting could not be saved.", "تعذر حفظ الإعداد."),
+    };
+  }
+  for (const path of ["/en/admin/shipping", "/ar/admin/shipping", "/en/checkout", "/ar/checkout"]) revalidatePath(path);
+  return {
+    status: "success",
+    message: enabled
+      ? translated(locale, "Saved. Products with a 0 deposit can now be paid on delivery.", "اتحفظ. المنتجات اللي عربونها صفر بقت تتدفع عند الاستلام.")
+      : translated(locale, "Saved. Cash on delivery needs a deposit again.", "اتحفظ. الدفع عند الاستلام رجع يحتاج عربون."),
+  };
+}
+
 export async function updateShippingZoneAction(
   _previous: ShippingZoneActionState,
   formData: FormData,

@@ -41,7 +41,7 @@ export const productSchema = z
     gender: z.enum(["men", "women", "boys", "girls", "unisex"]),
     status: z.enum(["draft", "active"]),
     price: z.coerce.number().nonnegative().max(1_000_000),
-    codDeposit: z.coerce.number().positive().max(1_000_000),
+    codDeposit: z.coerce.number().nonnegative().max(1_000_000),
     compareAt: z.union([z.literal(""), z.coerce.number().nonnegative()]),
     cost: z.union([z.literal(""), z.coerce.number().nonnegative()]),
     material: z.string().trim().max(120),

@@ -137,7 +137,8 @@ export default async function AdminPage({
     admin
       .from("orders")
       .select("id", { count: "exact", head: true })
-      .eq("payment_status", "proof_submitted")
+      // Receipts to check, and orders with no deposit waiting to be confirmed.
+      .or("payment_status.eq.proof_submitted,and(status.eq.payment_review,payment_status.eq.cod_due)")
       .neq("status", "cancelled"),
     admin
       .from("orders")
@@ -190,7 +191,7 @@ export default async function AdminPage({
             {
               count: receipts.count ?? 0,
               href: "/orders?status=receipts",
-              label: ar ? "إيصالات دفع تنتظر موافقتك" : "Payment receipts to check",
+              label: ar ? "إيصالات وأوردرات تنتظر موافقتك" : "Receipts and orders to approve",
               icon: Receipt,
             },
             {

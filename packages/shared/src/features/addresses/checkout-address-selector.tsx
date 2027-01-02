@@ -46,7 +46,7 @@ export function CheckoutAddressSelector({
     // User is logged in but has no saved addresses yet. Offer to save this address upon order.
     return (
       <div className="sm:col-span-2 rounded-xs border border-[var(--color-primary)]/25 bg-[var(--color-secondary)]/15 p-4 shadow-subtle">
-        <label className="flex items-center gap-2.5 cursor-pointer text-xs font-bold text-[var(--color-primary)]">
+        <label className="flex min-h-11 items-center gap-2.5 cursor-pointer text-xs font-bold text-[var(--color-primary)]">
           <input
             type="checkbox"
             checked={saveNewAddress}

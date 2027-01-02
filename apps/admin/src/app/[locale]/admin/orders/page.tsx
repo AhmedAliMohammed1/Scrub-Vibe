@@ -25,6 +25,7 @@ import type { Summary } from "@/features/workers/types";
 import { PaginationNav } from "@/components/ui/pagination-nav";
 import { Fold, PageHeader } from "@/components/admin/ui";
 import { orderLabel } from "@/features/orders/labels";
+import { shownStatus } from "@/features/orders/status-words";
 import { toLocalPhone } from "@/features/checkout/validation";
 import { NextStep } from "@/features/orders/next-step";
 import { payFullLabel, splitDiscount } from "@/features/promotions/pay-full";
@@ -90,7 +91,7 @@ const paymentStatuses: TrackedOrder["payment_status"][] = [
 ];
 /** The screens staff actually work from, each covering one or more statuses. */
 const views: { key: string; statuses: TrackedOrder["status"][]; toMake?: boolean; en: string; ar: string }[] = [
-  { key: "receipts", statuses: ["payment_review"], en: "Check payment", ar: "مراجعة الدفع" },
+  { key: "receipts", statuses: ["payment_review"], en: "Check or confirm", ar: "مراجعة وتأكيد" },
   { key: "to_make", statuses: ["confirmed", "processing", "ready_to_ship"], toMake: true, en: "To make", ar: "للتصنيع" },
   { key: "to_ship", statuses: ["confirmed", "processing", "ready_to_ship"], toMake: false, en: "To send", ar: "للشحن" },
   { key: "on_the_way", statuses: ["shipped", "out_for_delivery"], en: "On the way", ar: "في الطريق" },
@@ -265,7 +266,7 @@ export default async function AdminOrdersPage({
                 <div className="text-end">
                   <strong className="block font-serif text-2xl">{formatMoney(order.total_minor, locale)}</strong>
                   <span className="mt-1 flex flex-wrap justify-end gap-1">
-                    <Tag value={orderLabel(order.status, locale)} />
+                    <Tag value={orderLabel(shownStatus(order.status, order.payment_status), locale)} />
                     <Tag value={orderLabel(order.payment_status, locale)} />
                   </span>
                 </div>
@@ -306,7 +307,9 @@ export default async function AdminOrdersPage({
                   <p className="font-bold">{orderLabel(order.payment_method, locale)}</p>
                   {order.payment_method === "cod" && (
                     <p>
-                      {ar ? "المقدم" : "Deposit"} {formatMoney(order.cod_deposit_minor, locale)} · {ar ? "الباقي عند الاستلام" : "collect"}{" "}
+                      {order.cod_deposit_minor > 0
+                        ? `${ar ? "المقدم" : "Deposit"} ${formatMoney(order.cod_deposit_minor, locale)}`
+                        : ar ? "من غير عربون" : "No deposit"} · {ar ? "الباقي عند الاستلام" : "collect"}{" "}
                       <strong>{formatMoney(order.cod_balance_due_minor, locale)}</strong>
                     </p>
                   )}
@@ -408,7 +411,7 @@ export default async function AdminOrdersPage({
                           // A return is recorded with "Did the order come back?", which asks why.
                           || (status === "returned" ? order.status === "partially_returned"
                             : status !== "partially_returned" || order.status === "delivered")).map((status) => (
-                          <option key={status} value={status}>{orderLabel(status, locale)}</option>
+                          <option key={status} value={status}>{orderLabel(status === order.status ? shownStatus(status, order.payment_status) : status, locale)}</option>
                         ))}
                       </select>
                     </label>

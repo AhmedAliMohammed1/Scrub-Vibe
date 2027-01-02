@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { revalidatePath } from "@/lib/revalidate-storefront";
 import type { Locale } from "@/lib/i18n";
 import { requireRoles } from "@/server/auth/roles";
@@ -153,6 +154,18 @@ export async function saveDiscountCodeAction(
     status: "success",
     message: message(locale, "Discount code saved.", "تم حفظ كود الخصم."),
   };
+}
+
+/** Removes a code for good. Orders that used it keep their amounts. */
+export async function deleteDiscountCodeAction(formData: FormData) {
+  const locale: Locale = formData.get("locale") === "ar" ? "ar" : "en";
+  const id = Number(formData.get("discountCodeId"));
+  const { supabase } = await requireRoles(["admin", "super_admin"]);
+  const { data } = Number.isSafeInteger(id) && id > 0
+    ? await supabase.from("discount_codes").delete().eq("id", id).select("code").maybeSingle()
+    : { data: null };
+  refreshPromotionPages();
+  redirect(`/${locale}/admin/discounts?${data ? `deleted=${encodeURIComponent(data.code)}` : "failed=delete"}`);
 }
 
 export async function savePayFullDiscountAction(

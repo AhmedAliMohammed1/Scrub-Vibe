@@ -666,7 +666,7 @@ export function ProductEditForm({
 
             <Label
               text={ar ? "مقدم الدفع عند الاستلام (ج.م)" : "Cash on delivery deposit (EGP)"}
-              hint={ar ? "مطلوب لتأكيد طلب COD" : "Paid before we send"}
+              hint={ar ? "صفر = من غير عربون، لو شغّلته من أسعار التوصيل" : "0 = no deposit, once switched on in Delivery prices"}
               error={errorFor("codDeposit")}
             >
               <input

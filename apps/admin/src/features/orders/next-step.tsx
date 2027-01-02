@@ -92,6 +92,23 @@ export function NextStep({
       </form>
     );
 
+  // Nothing was paid first, so a person agrees the order with the customer before any work starts.
+  if (order.status === "payment_review" && cashDue)
+    return (
+      <form action={updateOrderAction} className="grid gap-3 rounded-xs border border-amber-300 bg-amber-50 p-4">
+        {hidden({ status: "confirmed" })}
+        <p className="text-base font-bold">
+          {ar
+            ? "أوردر من غير عربون. أكده مع العميل على واتساب أو بالتليفون، وبعدين دوس تأكيد."
+            : "No deposit on this order. Confirm it with the customer on WhatsApp or by phone, then press confirm."}
+        </p>
+        <button className={primary}>
+          <Check size={18} aria-hidden="true" />
+          {ar ? "أكدت مع العميل" : "Confirmed with the customer"}
+        </button>
+      </form>
+    );
+
   const toMake = order.order_items.reduce((sum, item) => sum + Math.max(0, item.quantity - (item.allocated ?? item.quantity)), 0);
   const packing = ["confirmed", "processing", "ready_to_ship"].includes(order.status);
 

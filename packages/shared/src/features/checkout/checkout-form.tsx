@@ -58,6 +58,8 @@ type Props = {
   locale: Locale;
   otpEnabled: boolean;
   codDeposits: Record<string, number> | null;
+  /** Staff allow cash on delivery with nothing paid first, for products whose deposit is 0. */
+  codWithoutDeposit?: boolean;
   shippingLocations: ShippingGovernorateOption[];
   savedAddresses?: CustomerAddress[];
   isAuthenticated?: boolean;
@@ -130,6 +132,7 @@ export function CheckoutForm({
   payments,
   otpEnabled,
   codDeposits,
+  codWithoutDeposit = false,
   shippingLocations,
   savedAddresses = [],
   isAuthenticated = false,
@@ -410,9 +413,16 @@ export function CheckoutForm({
   );
   const productCodAvailable =
     cartItems.length > 0 &&
-    cartItems.every((line) => depositFor(line.productId, line.codDeposit) > 0);
+    (codWithoutDeposit || cartItems.every((line) => depositFor(line.productId, line.codDeposit) > 0));
+  // Nothing in the bag has a deposit, so cash on delivery needs no transfer and no receipt.
+  const noDeposit = codWithoutDeposit && cartItems.length > 0 && codDeposit === 0;
   const codAvailable =
     productCodAvailable && Boolean(selectedGovernorate?.zone.codEnabled);
+  // Cash on delivery can stop being offered while the page is open; don't leave it chosen.
+  if (paymentMethod === "cod" && !codAvailable) {
+    setPaymentMethod("vodafone_cash");
+    setReceipt(null);
+  }
 
   const copy: Record<string, [string, string]> = {
     invalid_phone: [
@@ -556,6 +566,10 @@ export function CheckoutForm({
       "The receipt could not be uploaded. Please try again.",
       "تعذر رفع الإيصال. حاول مرة أخرى.",
     ],
+    cod_deposit_changed: [
+      "Cash on delivery changed. Check how you are paying and the amount, then place the order again.",
+      "الدفع عند الاستلام اتغير. راجع طريقة الدفع والمبلغ وأكد الطلب تاني.",
+    ],
     pay_full_changed: [
       "The pay-in-full offer has changed and the total is updated. Check it and send again. If you already transferred, message us on WhatsApp.",
       "عرض الدفع الكامل اتغير وحدّثنا الإجمالي. راجعه وابعت الطلب تاني. لو كنت حوّلت خلاص، كلّمنا على واتساب.",
@@ -580,8 +594,8 @@ export function CheckoutForm({
       showError(firstField ? `invalid_${firstField}` : "invalid_order");
       return;
     }
-    // The offer on screen is out of date: fetch the current one.
-    if (result.error === "pay_full_changed") router.refresh();
+    // The offer or the deposit rule on screen is out of date: fetch the current one.
+    if (result.error === "pay_full_changed" || result.error === "cod_deposit_changed") router.refresh();
     showError(result.error ?? "order_failed");
   };
 
@@ -805,7 +819,8 @@ export function CheckoutForm({
       landmark: effectiveLandmark,
       customerNotes,
       paymentMethod,
-      codDepositMethod: paymentMethod === "cod" ? codDepositMethod : "",
+      codDepositMethod: paymentMethod === "cod" && !noDeposit ? codDepositMethod : "",
+        codWithoutDeposit: paymentMethod === "cod" && noDeposit,
       discountCode: appliedDiscount?.code ?? "",
       payFullDiscountMinor: appliedPayFull,
       buyNow: express,
@@ -983,7 +998,11 @@ export function CheckoutForm({
       id: "cod",
       title: ar ? "الدفع عند الاستلام" : "Cash on delivery",
       detail: codAvailable
-        ? ar
+        ? noDeposit
+          ? ar
+            ? "من غير عربون. ادفع لما الأوردر يوصلك."
+            : "No deposit. Pay when your order arrives."
+          : ar
           ? `ادفع مقدماً ${formatMoney(codDeposit, locale)} والباقي عند الاستلام.`
           : `Pay a ${formatMoney(codDeposit, locale)} deposit, then the balance on delivery.`
         : !selectedGovernorate
@@ -1025,7 +1044,7 @@ export function CheckoutForm({
   ];
   const manualPayment =
     paymentMethod === "vodafone_cash" || paymentMethod === "instapay";
-  const proofRequired = manualPayment || paymentMethod === "cod";
+  const proofRequired = manualPayment || (paymentMethod === "cod" && !noDeposit);
   const transferMethod =
     paymentMethod === "cod" ? codDepositMethod : paymentMethod;
   const configuredDestination =
@@ -1114,6 +1133,7 @@ export function CheckoutForm({
           savingMinor={payFullSaving}
           applied={appliedPayFull > 0}
           onPayInFull={() => choosePayment(codDepositMethod)}
+          noDeposit={noDeposit}
         />
       )}
       <form
@@ -1552,7 +1572,30 @@ export function CheckoutForm({
               {paymentMethod === "paymob" && (
                 <p className="text-[var(--text-strong)]">{selectedPayment?.detail}</p>
               )}
-              {paymentMethod === "cod" && codAvailable && (
+              {paymentMethod === "cod" && codAvailable && noDeposit && (
+                <>
+                  <p className="text-[var(--text-strong)]">
+                    <strong className="block text-sm">
+                      {ar ? `تدفع عند الاستلام: ${formatMoney(totalMinor, locale)}` : `Pay on delivery: ${formatMoney(totalMinor, locale)}`}
+                    </strong>
+                    {ar
+                      ? "مفيش أي تحويل دلوقتي. هنتواصل معاك نأكد الأوردر قبل التجهيز."
+                      : "Nothing to transfer now. We will contact you to confirm before we prepare it."}
+                  </p>
+                  {payFullSaving > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => choosePayment(codDepositMethod)}
+                      className="min-h-11 rounded-xs border border-dashed border-[#0e7468] bg-white px-3 py-2 text-start text-xs font-bold text-[#073b36] transition-colors hover:bg-[#f0f5f3] focus-visible:ring-2 focus-visible:ring-[#0e7468]"
+                    >
+                      {ar
+                        ? `حوّل المبلغ كله دلوقتي ووفّر ${formatMoney(payFullSaving, locale)}`
+                        : `Transfer the whole amount now and save ${formatMoney(payFullSaving, locale)}`}
+                    </button>
+                  )}
+                </>
+              )}
+              {paymentMethod === "cod" && codAvailable && !noDeposit && (
                 <>
                   <p className="text-[var(--text-strong)]">
                     <strong className="block text-sm">
@@ -1776,10 +1819,12 @@ export function CheckoutForm({
             ) : null}
             {paymentMethod === "cod" && codAvailable && (
               <>
-                <div className="flex justify-between border-t border-dashed border-[var(--border-subtle)] pt-2 font-bold text-[#0e7468]">
-                  <dt>{ar ? "المقدم المطلوب" : "Deposit due"}</dt>
-                  <dd>{formatMoney(codDeposit, locale)}</dd>
-                </div>
+                {!noDeposit && (
+                  <div className="flex justify-between border-t border-dashed border-[var(--border-subtle)] pt-2 font-bold text-[#0e7468]">
+                    <dt>{ar ? "المقدم المطلوب" : "Deposit due"}</dt>
+                    <dd>{formatMoney(codDeposit, locale)}</dd>
+                  </div>
+                )}
                 <div className="flex justify-between font-bold text-[#a5472f]">
                   <dt>{ar ? "المتبقي عند الاستلام" : "Due on delivery"}</dt>
                   <dd>{formatMoney(balanceMinor, locale)}</dd>

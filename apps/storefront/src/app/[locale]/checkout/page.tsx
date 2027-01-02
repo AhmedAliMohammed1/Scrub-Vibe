@@ -49,7 +49,7 @@ export default async function CheckoutPage({
       : Promise.resolve({ data: null }),
     supabase
       .from("shop_settings")
-      .select(`made_to_order, make_days_min, make_days_max, ${PAY_FULL_COLUMNS}`)
+      .select(`made_to_order, make_days_min, make_days_max, cod_without_deposit, ${PAY_FULL_COLUMNS}`)
       .maybeSingle(),
   ]);
   const { data: products, error: productsError } = productsResult;
@@ -78,6 +78,7 @@ export default async function CheckoutPage({
         instapayAddress: process.env.NEXT_PUBLIC_INSTAPAY_ADDRESS ?? null,
       }}
       codDeposits={codDeposits}
+      codWithoutDeposit={shopResult.data?.cod_without_deposit ?? false}
       otpEnabled={isCheckoutPhoneOtpEnabled()}
       madeToOrder={
         shopResult.data?.made_to_order
