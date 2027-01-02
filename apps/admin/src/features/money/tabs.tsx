@@ -13,10 +13,11 @@ export function MoneyTabs({ locale }: { locale: Locale }) {
     [base, ar ? "الملخص" : "Summary"],
     [`${base}/sales`, ar ? "المبيعات" : "Sales"],
     [`${base}/entries`, ar ? "داخل وخارج" : "Money in & out"],
+    [`${base}/returns`, ar ? "المرتجعات" : "Returns"],
     [`${base}/settings`, ar ? "الإعدادات" : "Settings"],
   ] as const;
   return (
-    <nav aria-label={ar ? "أقسام الحسابات" : "Money sections"} className="grid grid-cols-4 gap-1 py-1 sm:flex sm:gap-2">
+    <nav aria-label={ar ? "أقسام الحسابات" : "Money sections"} className="grid grid-cols-3 gap-1 py-1 min-[360px]:grid-cols-5 sm:flex sm:gap-2">
       {tabs.map(([href, label]) => (
         <Link
           key={href}

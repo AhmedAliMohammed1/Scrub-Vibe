@@ -2499,6 +2499,12 @@ export type Database = {
       money_save_partner: { Args: { p_id: number; p_name: string; p_share_bps: number; p_active?: boolean }; Returns: undefined }
       money_save_category: { Args: { p_id: number; p_name_ar: string; p_name_en: string; p_active?: boolean }; Returns: undefined }
       money_set_start_date: { Args: { p_date: string }; Returns: undefined }
+      money_return_report: { Args: { p_from: string; p_to: string; p_limit?: number; p_offset?: number }; Returns: Json }
+      money_returns_for: { Args: { p_orders: string[]; p_sales: number[] }; Returns: Json }
+      money_return_item_list: { Args: never; Returns: Json }
+      money_save_return_item: { Args: { p_id: number; p_name_ar: string; p_name_en: string; p_amount: number; p_paid_to_courier: boolean }; Returns: undefined }
+      money_delete_return_item: { Args: { p_id: number }; Returns: undefined }
+      money_save_product_costs: { Args: { p_costs: Json }; Returns: number }
       super_admin_list_users: {
         Args: { p_query?: string; p_page?: number }
         Returns: Json

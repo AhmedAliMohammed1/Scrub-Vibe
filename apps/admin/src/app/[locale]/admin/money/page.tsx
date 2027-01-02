@@ -3,11 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Wallet } from "lucide-react";
 import { PageHeader } from "@/components/admin/ui";
-import { loadLookups, loadProductPresets, unwrap } from "@/features/money/data";
+import { loadLookups, unwrap } from "@/features/money/data";
 import { accountName, money } from "@/features/money/format";
 import { resolvePeriod } from "@/features/money/period";
-import type { Report } from "@/features/money/types";
+import type { Report, ReturnReport } from "@/features/money/types";
 import { Card, PeriodPicker, StartNotice } from "@/features/money/ui";
+import type { Team } from "@/features/workers/types";
 import { isLocale } from "@/lib/i18n";
 
 export const metadata: Metadata = {
@@ -26,32 +27,56 @@ export default async function MoneyPage({
   if (!isLocale(locale)) notFound();
   const { supabase, lookups } = await loadLookups();
   const period = resolvePeriod(query, lookups.today, lookups.startDate);
-  const report = unwrap<Report>(await supabase.rpc("money_report", { p_from: period.from, p_to: period.to }));
-  const uncosted =
-    report.productsWithoutCost > 0
-      ? (await loadProductPresets(supabase, locale)).filter((product) => product.costMinor === null)
-      : [];
+  const [report, returns, team] = await Promise.all([
+    supabase.rpc("money_report", { p_from: period.from, p_to: period.to }).then((result) => unwrap<Report>(result)),
+    supabase.rpc("money_return_report", { p_from: period.from, p_to: period.to, p_limit: 1 }).then((result) => unwrap<ReturnReport>(result)),
+    supabase.rpc("workshop_team", { p_from: period.from, p_to: period.to }).then((result) => unwrap<Team>(result)),
+  ]);
   const ar = locale === "ar";
   const base = `/${locale}/admin/money`;
   const keep = new URLSearchParams({ period: period.name, ...(period.name === "custom" ? { from: period.from, to: period.to } : {}) }).toString();
   const line = (name: keyof Report["lines"]) => report.lines[name] ?? 0;
-  const statement: [string, number][] = [
-    [ar ? "مبيعات القطع اللي العملاء استلموها" : "Pieces customers received", line("sales")],
-    [ar ? "الشحن اللي العملاء دفعوه" : "Delivery paid by customers", line("delivery")],
-    [ar ? "تكلفة القطع دي" : "What those pieces cost", line("goods_cost")],
-    [ar ? "شركة الشحن" : "Courier", line("courier")],
-    [ar ? "أجرة العمال" : "Workers' pay", line("workers")],
-    [ar ? "مرتجعات وإلغاءات" : "Returns and cancellations", line("returns")],
-    [ar ? "قطع رجعت فيها مشكلة (تكلفتها)" : "Pieces that came back with a problem", line("damaged")],
-    [ar ? "مصاريف رجوع الشحنات" : "Return delivery charges", line("return_fees")],
-    ...report.expenses.map((expense): [string, number] => [ar ? expense.nameAr : expense.nameEn, expense.amount]),
-    [ar ? "دخل تاني" : "Other income", line("other_income")],
-    [ar ? "فرق جرد الفلوس" : "Money count differences", line("adjustment")],
+  // Read top to bottom: what sales brought in, what they cost, then the running costs.
+  const groups: { title: string; total: string; rows: [string, number][] }[] = [
+    {
+      title: ar ? "البيع" : "Sales",
+      total: ar ? "فلوس البيع" : "From sales",
+      rows: [
+        [ar ? "القطع اللي العملاء استلموها" : "Pieces customers received", line("sales")],
+        [ar ? "الشحن اللي العملاء دفعوه" : "Delivery paid by customers", line("delivery")],
+      ],
+    },
+    {
+      title: ar ? "تكلفة البيع" : "What selling cost",
+      total: ar ? "تكلفة البيع" : "Selling costs",
+      rows: [
+        [ar ? "تكلفة القطع" : "What the pieces cost", line("goods_cost")],
+        [ar ? "شركة الشحن" : "Courier", line("courier")],
+        [ar ? "أجرة العمال" : "Workers' pay", line("workers")],
+        [ar ? "مرتجعات وإلغاءات" : "Returns and cancellations", line("returns")],
+        [ar ? "شحن رجوع المرتجعات" : "Return delivery charges", line("return_fees")],
+        [ar ? "قطع رجعت فيها مشكلة" : "Pieces that came back faulty", line("damaged")],
+      ],
+    },
+    {
+      title: ar ? "مصاريف ودخل تاني" : "Expenses and other",
+      total: ar ? "مجموعهم" : "Together",
+      rows: [
+        ...report.expenses.map((expense): [string, number] => [ar ? expense.nameAr : expense.nameEn, expense.amount]),
+        [ar ? "دخل تاني" : "Other income", line("other_income")],
+        [ar ? "فرق جرد الفلوس" : "Money count differences", line("adjustment")],
+      ],
+    },
   ];
+  const statement = groups
+    .map((group) => ({ ...group, rows: group.rows.filter(([, amount]) => amount !== 0), sum: group.rows.reduce((total, [, amount]) => total + amount, 0) }))
+    .filter((group) => group.rows.length > 0);
   const have = report.accounts.reduce((total, account) => total + account.closing, 0);
   const warnings: [boolean, string, string][] = [
-    [report.missingCost > 0, ar ? `${report.missingCost} أوردر متسلّم من غير تكلفة، فالربح أعلى من الحقيقة.` : `${report.missingCost} delivered orders have no cost, so profit looks higher than it is.`, `${base}/sales?${keep}`],
-    [report.estimatedCourier > 0, ar ? `${report.estimatedCourier} أوردر مصاريف شحنهم تقديرية (زي اللي العميل دفعه). عدّلها لو الشركة خدت غير كده.` : `${report.estimatedCourier} orders use an estimated courier fee (what the customer paid). Change it if the courier took something else.`, `${base}/sales?${keep}`],
+    [report.productsWithoutCost > 0, ar ? `${report.productsWithoutCost} منتج من غير تكلفة، فالربح باين أكبر من الحقيقة. اكتبهم مرة واحدة.` : `${report.productsWithoutCost} products have no cost, so profit looks higher than it is. Type them all in one go.`, `${base}/settings#costs`],
+    [report.missingCost > 0, ar ? `${report.missingCost} أوردر متسلّم ناقصه تكلفة قطعة.` : `${report.missingCost} delivered orders are missing the cost of a piece.`, `${base}/sales?${keep}`],
+    [report.unpaid > 0, ar ? `${report.unpaid} أوردر اتسلّم ومفيش دفع متأكد، ففلوسه مش في الحسابات. اقبل الإيصال من الأوردرات.` : `${report.unpaid} delivered orders have no approved payment, so their money is not in the book. Approve the receipt in Orders.`, `/${locale}/admin/orders`],
+    [report.estimatedCourier > 0, ar ? `${report.estimatedCourier} أوردر مصاريف شحنهم تقديرية (سعر المنطقة). عدّلها لو الشركة خدت غير كده.` : `${report.estimatedCourier} orders use an estimated courier fee (the area's price). Change it if the courier took something else.`, `${base}/sales?${keep}`],
     [report.refundMissing > 0, ar ? `${report.refundMissing} أوردر مرتجع أو ملغي ومسجلش إن العميل استرد فلوسه.` : `${report.refundMissing} returned or cancelled orders have no refund recorded.`, `${base}/sales?${keep}`],
   ];
   const shown = warnings.filter(([show]) => show);
@@ -83,10 +108,12 @@ export default async function MoneyPage({
         <Card>
           <h2 className="flex items-center gap-2 text-sm font-bold text-[var(--text-muted)]"><ArrowDownLeft size={18} aria-hidden="true" />{ar ? "فلوس دخلت" : "Money in"}</h2>
           <p className="mt-1 text-3xl font-black tabular-nums text-[#0e7468]">{money(report.cashIn, locale)}</p>
+          <p className="mt-2 text-sm text-[var(--text-muted)]">{ar ? "كل اللي اتقبض، مش ربح." : "Everything received. Not profit."}</p>
         </Card>
         <Card>
           <h2 className="flex items-center gap-2 text-sm font-bold text-[var(--text-muted)]"><ArrowUpRight size={18} aria-hidden="true" />{ar ? "فلوس خرجت" : "Money out"}</h2>
           <p className="mt-1 text-3xl font-black tabular-nums text-[#8f3620]">{money(report.cashOut, locale)}</p>
+          <p className="mt-2 text-sm text-[var(--text-muted)]">{ar ? "كل اللي اتدفع، ومنه شرا البضاعة. مش خسارة." : "Everything paid, buying stock included. Not a loss."}</p>
         </Card>
       </div>
 
@@ -97,29 +124,26 @@ export default async function MoneyPage({
         </Link>
       )}
 
-      {(shown.length > 0 || uncosted.length > 0) && (
+      {returns.count > 0 && (
+        <Link href={`${base}/returns?${keep}` as Route} className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-[#a6432b]/30 bg-white px-4 py-2 text-sm font-semibold hover:bg-red-50">
+          <span>{ar ? `خسارة المرتجعات (${returns.count})` : `Lost on returns (${returns.count})`}</span>
+          <span className="shrink-0 font-bold tabular-nums text-[#8f3620]">{money(returns.total, locale)}</span>
+        </Link>
+      )}
+
+      {team.owed > 0 && (
+        <Link href={`/${locale}/admin/workshop/team` as Route} className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-black/15 bg-white px-4 py-2 text-sm font-semibold hover:bg-neutral-50">
+          <span>{ar ? "لسه عليك للعمال (هتتدفع من الفلوس اللي عندك)" : "Still owed to workers (comes out of the money you hold)"}</span>
+          <span className="shrink-0 font-bold tabular-nums">{money(team.owed, locale)}</span>
+        </Link>
+      )}
+
+      {shown.length > 0 && (
         <Card title={ar ? "عشان الرقم يبقى مظبوط" : "To make the figures exact"}>
-          {uncosted.length > 0 && (
-            <div className="mb-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
-              <p className="flex items-center gap-3 font-semibold">
-                <AlertTriangle size={18} aria-hidden="true" className="shrink-0" />
-                {ar ? `${uncosted.length} منتج من غير تكلفة. اضغط على المنتج واكتب تكلفته:` : `${uncosted.length} products have no cost. Tap one to add it:`}
-              </p>
-              <ul className="mt-2 flex flex-wrap gap-2">
-                {uncosted.map((product) => (
-                  <li key={product.id}>
-                    <Link href={`/${locale}/admin/products/${product.id}/edit` as Route} className="inline-flex min-h-11 items-center rounded-full border border-amber-300 bg-white px-4 font-bold">
-                      {product.title}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
           <ul className="grid gap-2">
             {shown.map(([, text, href]) => (
               <li key={text}>
-                <Link href={href as Route} className="flex min-h-11 items-center gap-3 rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-950">
+                <Link href={href as Route} className="flex min-h-11 items-center gap-3 rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-950 hover:bg-amber-100">
                   <AlertTriangle size={18} aria-hidden="true" className="shrink-0" />
                   {text}
                 </Link>
@@ -146,20 +170,33 @@ export default async function MoneyPage({
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Card title={ar ? "الربح اتحسب إزاي" : "How the profit adds up"}>
           <table className="w-full text-sm">
-            <tbody>
-              {statement.filter(([, amount]) => amount !== 0).map(([label, amount]) => (
-                <tr key={label} className="border-b border-black/5">
-                  <th scope="row" className="py-2 text-start font-medium">{label}</th>
-                  <td className={`py-2 text-end font-bold tabular-nums ${amount < 0 ? "text-[#8f3620]" : ""}`}>{money(amount, locale)}</td>
+            {statement.map((group) => (
+              <tbody key={group.title}>
+                <tr>
+                  <th scope="rowgroup" colSpan={2} className="pt-3 text-start text-xs font-bold text-[var(--text-muted)]">{group.title}</th>
                 </tr>
-              ))}
+                {group.rows.map(([label, amount]) => (
+                  <tr key={label} className="border-b border-black/5">
+                    <th scope="row" className="py-2 text-start font-medium">{label}</th>
+                    <td className={`py-2 text-end font-bold tabular-nums ${amount < 0 ? "text-[#8f3620]" : ""}`}>{money(amount, locale)}</td>
+                  </tr>
+                ))}
+                {group.rows.length > 1 && (
+                  <tr className="bg-[var(--surface-canvas)]">
+                    <th scope="row" className="px-2 py-2 text-start font-bold">{group.total}</th>
+                    <td className={`px-2 py-2 text-end font-black tabular-nums ${group.sum < 0 ? "text-[#8f3620]" : ""}`}>{money(group.sum, locale)}</td>
+                  </tr>
+                )}
+              </tbody>
+            ))}
+            <tfoot>
               <tr>
-                <th scope="row" className="pt-3 text-start text-base font-black">{report.net < 0 ? (ar ? "صافي الخسارة" : "Net loss") : ar ? "صافي الربح" : "Net profit"}</th>
-                <td className="pt-3 text-end text-base font-black tabular-nums">{money(report.net, locale)}</td>
+                <th scope="row" className="pt-4 text-start text-base font-black">{report.net < 0 ? (ar ? "صافي الخسارة" : "Net loss") : ar ? "صافي الربح" : "Net profit"}</th>
+                <td className="pt-4 text-end text-base font-black tabular-nums">{money(report.net, locale)}</td>
               </tr>
-            </tbody>
+            </tfoot>
           </table>
-          {statement.every(([, amount]) => amount === 0) && (
+          {statement.length === 0 && (
             <p className="mt-2 text-sm text-[var(--text-muted)]">{ar ? "لسه مفيش حركة في الفترة دي." : "Nothing happened in this period yet."}</p>
           )}
         </Card>

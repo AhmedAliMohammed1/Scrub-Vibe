@@ -210,6 +210,26 @@ export async function saveOrderMoneyAction(_previous: MoneyState, formData: Form
   return reply(locale, error, ["Saved.", "اتحفظ."]);
 }
 
+/** One box per product, named cost-<id>. An empty box leaves that product as it is. */
+export async function saveProductCostsAction(_previous: MoneyState, formData: FormData): Promise<MoneyState> {
+  const locale: Locale = formData.get("locale") === "en" ? "en" : "ar";
+  const ar = locale === "ar";
+  const costs: { productId: number; cost: number }[] = [];
+  for (const [name, value] of formData.entries()) {
+    const match = /^cost-(\d+)$/.exec(name);
+    if (!match || typeof value !== "string" || !value.trim()) continue;
+    const cost = toMinor(value);
+    if (cost === null) {
+      return { status: "error", message: ar ? `اكتب رقم صحيح بدل «${value.trim()}».` : `“${value.trim()}” is not an amount.` };
+    }
+    costs.push({ productId: Number(match[1]), cost });
+  }
+  if (!costs.length) return { status: "error", message: ar ? "اكتب تكلفة منتج واحد على الأقل." : "Type at least one cost." };
+  const { supabase } = await requireMoneyAccess();
+  const { error } = await supabase.rpc("money_save_product_costs", { p_costs: costs });
+  return reply(locale, error, ["Costs saved.", "التكاليف اتحفظت."]);
+}
+
 const entrySchema = z.object({
   kind: z.enum(["expense", "purchase", "other_income", "partner_withdrawal", "partner_deposit", "opening", "adjustment", "transfer"]),
   amount,
@@ -292,4 +312,39 @@ export async function saveStartDateAction(_previous: MoneyState, formData: FormD
   const { supabase } = await requireMoneyAccess();
   const { error } = await supabase.rpc("money_set_start_date", { p_date: data.startDate });
   return reply(locale, error, ["Start date saved.", "اتحفظ تاريخ البداية."]);
+}
+
+const returnItemSchema = z.object({
+  itemId: z.union([z.literal(""), id]).default(""),
+  nameAr: z.string().trim().min(2).max(60),
+  nameEn: z.string().trim().max(60).default(""),
+  mode: z.enum(["fixed", "courier"]),
+  amount: optionalAmount,
+  paidToCourier: z.string().optional(),
+});
+
+export async function saveReturnItemAction(_previous: MoneyState, formData: FormData): Promise<MoneyState> {
+  const { locale, data, invalid } = read(returnItemSchema, formData);
+  if (!data) return invalid;
+  // A fixed item needs its price; an empty box must not turn into "same as delivery".
+  if (data.mode === "fixed" && data.amount === null) {
+    return { status: "error", message: locale === "ar" ? "اكتب المبلغ." : "Type the amount." };
+  }
+  const { supabase } = await requireMoneyAccess();
+  const { error } = await supabase.rpc("money_save_return_item", {
+    p_id: (data.itemId || null) as number,
+    p_name_ar: data.nameAr,
+    p_name_en: data.nameEn.length >= 2 ? data.nameEn : data.nameAr,
+    p_amount: (data.mode === "fixed" ? data.amount : null) as number,
+    p_paid_to_courier: data.paidToCourier === "on",
+  });
+  return reply(locale, error, ["Saved.", "اتحفظ."]);
+}
+
+export async function deleteReturnItemAction(_previous: MoneyState, formData: FormData): Promise<MoneyState> {
+  const { locale, data, invalid } = read(z.object({ itemId: id }), formData);
+  if (!data) return invalid;
+  const { supabase } = await requireMoneyAccess();
+  const { error } = await supabase.rpc("money_delete_return_item", { p_id: data.itemId });
+  return reply(locale, error, ["Removed.", "اتشال."]);
 }

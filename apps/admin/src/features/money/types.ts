@@ -33,6 +33,8 @@ export type Report = {
   pendingValue: number;
   missingCost: number;
   estimatedCourier: number;
+  /** Delivered orders paid ahead whose payment was never approved. */
+  unpaid: number;
   refundMissing: number;
   productsWithoutCost: number;
 };
@@ -69,6 +71,8 @@ export type SaleRow = {
   cost_minor: number | null;
   courier_fee_minor: number;
   courier_estimated: boolean;
+  /** False when the cost comes from the product, not from a figure typed for this order. */
+  cost_typed: boolean;
   return_fee_minor: number;
   refunded_minor: number;
   deposit_minor: number;
@@ -101,3 +105,37 @@ export type Paged<Row> = { total: number; rows: Row[] };
 
 export type MoneyState = { status: "idle" | "success" | "error"; message: string; at?: number };
 export const idle: MoneyState = { status: "idle", message: "" };
+
+/** Something every returned order costs, chosen by staff. */
+export type ReturnItem = {
+  id: number;
+  nameAr: string;
+  nameEn: string;
+  /** null: the same as what the courier took to deliver that order. */
+  amount: number | null;
+  /** Real money the courier takes, so it comes off the net profit. */
+  paidToCourier: boolean;
+};
+
+export type ReturnLoss = { nameAr: string; nameEn: string; amount: number };
+
+export type ReturnRow = {
+  id: number;
+  source: "sale" | "order";
+  ref: string;
+  orderNumber: string | null;
+  customerName: string | null;
+  description: string | null;
+  returnedOn: string;
+  /** Only some pieces came back. */
+  partial: boolean;
+  out: number;
+  back: number;
+  /** The courier items that made up the return charge, as named that day. */
+  backNameAr: string | null;
+  backNameEn: string | null;
+  losses: ReturnLoss[];
+  total: number;
+};
+
+export type ReturnReport = { count: number; out: number; back: number; total: number; losses: ReturnLoss[]; rows: ReturnRow[] };

@@ -7,17 +7,20 @@ import type { Locale } from "@/lib/i18n";
 import { useKeptForm } from "@/lib/use-kept-form";
 import {
   addEntryAction,
+  deleteReturnItemAction,
   deleteSaleAction,
   saleStatusAction,
   saveCategoryAction,
   saveOrderMoneyAction,
+  saveProductCostsAction,
   savePartnerAction,
+  saveReturnItemAction,
   saveSaleAction,
   saveStartDateAction,
   voidEntryAction,
 } from "./actions";
-import { accountName, accounts, channelName, channels, fromMinor, isolate, money, toMinor, type MoneyAccount } from "./format";
-import { idle, type Category, type Lookups, type MoneyState, type Partner, type SaleRow, type StockOption } from "./types";
+import { accountName, accounts, channelName, channels, fromMinor, isolate, money, returnCharge, toMinor, type MoneyAccount } from "./format";
+import { idle, type Category, type Lookups, type MoneyState, type Partner, type ProductPreset, type ReturnItem, type SaleRow, type StockOption } from "./types";
 
 const inputClass =
   "mt-1 h-12 w-full min-w-0 border border-black/15 bg-white px-3 text-base outline-none focus:border-[#0e7468] focus:ring-2 focus:ring-[#0e7468]/30";
@@ -449,12 +452,15 @@ function ReturnReasonBoxes({ locale }: { locale: Locale }) {
   );
 }
 
-function RefundBoxes({ locale, refunded }: { locale: Locale; refunded: number }) {
+function RefundBoxes({ locale, refunded, returnFee }: { locale: Locale; refunded: number; returnFee: number }) {
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label={t(locale, "Courier charge for bringing it back (EGP)", "مصاريف رجوع الشحنة (ج.م)")}>
-          <Amount name="returnFee" placeholder="0" />
+        <Field
+          label={t(locale, "Courier charge for bringing it back (EGP)", "مصاريف رجوع الشحنة (ج.م)")}
+          hint={returnFee ? t(locale, "Filled in from the return items. Change it if the courier took something else.", "متحسبة من بنود المرتجع. عدّلها لو الشركة خدت غير كده.") : undefined}
+        >
+          <Amount name="returnFee" defaultValue={returnFee ? fromMinor(returnFee) : ""} placeholder="0" />
         </Field>
         <Field label={t(locale, "Money you gave back to the customer (EGP)", "فلوس رجّعتها للعميل (ج.م)")}>
           <Amount name="refunded" defaultValue={fromMinor(refunded)} placeholder="0" />
@@ -481,7 +487,8 @@ function DeleteSale({ locale, row }: { locale: Locale; row: SaleRow }) {
 }
 
 /** What can happen next to a sale made outside the website. */
-export function SaleActions({ locale, row, today }: { locale: Locale; row: SaleRow; today: string }) {
+export function SaleActions({ locale, row, today, returnItems }: { locale: Locale; row: SaleRow; today: string; returnItems: ReturnItem[] }) {
+  const returnFee = returnCharge(returnItems, row.courier_fee_minor);
   return (
     <div className="grid gap-3">
       {row.status === "pending" && (
@@ -492,7 +499,7 @@ export function SaleActions({ locale, row, today }: { locale: Locale; row: SaleR
             <div className="pb-3">
               <StatusForm locale={locale} row={row} status="returned" today={today} label={t(locale, "Record the return", "سجّل المرتجع")} className={dangerButtonClass}>
                 <ReturnReasonBoxes locale={locale} />
-                <RefundBoxes locale={locale} refunded={0} />
+                <RefundBoxes locale={locale} refunded={0} returnFee={returnFee} />
               </StatusForm>
             </div>
           </details>
@@ -519,7 +526,7 @@ export function SaleActions({ locale, row, today }: { locale: Locale; row: SaleR
           <div className="pb-3">
             <StatusForm locale={locale} row={row} status="returned" today={today} label={t(locale, "Record the return", "سجّل المرتجع")} className={dangerButtonClass}>
               <ReturnReasonBoxes locale={locale} />
-              <RefundBoxes locale={locale} refunded={row.price_minor + row.shipping_charged_minor} />
+              <RefundBoxes locale={locale} refunded={row.price_minor + row.shipping_charged_minor} returnFee={returnFee} />
             </StatusForm>
           </div>
         </details>
@@ -541,23 +548,54 @@ export function OrderMoneyForm({ locale, row }: { locale: Locale; row: SaleRow }
       <input type="hidden" name="orderId" value={row.id} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t(locale, "Cost of the pieces (EGP)", "تكلفة القطع (ج.م)")} hint={t(locale, "Empty: taken from the product.", "لو فاضية: بتتاخد من المنتج.")}>
-          <Amount name="cost" defaultValue={fromMinor(row.cost_minor)} />
+          <Amount name="cost" defaultValue={row.cost_typed ? fromMinor(row.cost_minor) : ""} placeholder={fromMinor(row.cost_minor)} />
         </Field>
-        <Field label={t(locale, "What the courier took (EGP)", "اللي شركة الشحن خدته (ج.م)")} hint={t(locale, "Empty: same as the customer paid.", "لو فاضية: نفس اللي العميل دفعه.")}>
+        <Field label={t(locale, "What the courier took (EGP)", "اللي شركة الشحن خدته (ج.م)")} hint={t(locale, "Empty: the delivery price of the area.", "لو فاضية: سعر الشحن للمنطقة.")}>
           <Amount name="courier" defaultValue={row.courier_estimated ? "" : fromMinor(row.courier_fee_minor)} placeholder={fromMinor(row.courier_fee_minor)} />
         </Field>
-        <Field label={t(locale, "Courier charge for bringing it back (EGP)", "مصاريف رجوع الشحنة (ج.م)")}>
-          <Amount name="returnFee" defaultValue={row.return_fee_minor ? fromMinor(row.return_fee_minor) : ""} placeholder="0" />
-        </Field>
-        <Field
-          label={t(locale, "Money given back without a return request (EGP)", "فلوس رجّعتها من غير طلب مرتجع (ج.م)")}
-          hint={t(locale, "Refunds made on the Returns screen are counted already.", "اللي اترجع من شاشة المرتجعات محسوب لوحده.")}
-        >
-          <Amount name="refunded" defaultValue={row.refunded_minor ? fromMinor(row.refunded_minor) : ""} placeholder="0" />
-        </Field>
       </div>
-      <Places name="refundAccount" legend={t(locale, "Given back from", "رجّعتها منين؟")} defaultValue={row.refund_account} locale={locale} />
+      {/* Most orders never need these, so they stay folded away until there is something in them. */}
+      <details className="rounded-xl border border-black/10 px-3" open={row.return_fee_minor > 0 || row.refunded_minor > 0}>
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold">{t(locale, "It came back, or you gave money back", "رجع، أو رجّعت فلوس")}</summary>
+        <div className="grid gap-4 pb-3">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              label={t(locale, "Courier charge for bringing it back (EGP)", "مصاريف رجوع الشحنة (ج.م)")}
+              hint={t(locale, "Filled in by itself when the order comes back.", "بتتحط لوحدها لما الأوردر يرجع.")}
+            >
+              <Amount name="returnFee" defaultValue={row.return_fee_minor ? fromMinor(row.return_fee_minor) : ""} placeholder="0" />
+            </Field>
+            <Field
+              label={t(locale, "Money given back without a return request (EGP)", "فلوس رجّعتها من غير طلب مرتجع (ج.م)")}
+              hint={t(locale, "Refunds made on the Returns screen are counted already.", "اللي اترجع من شاشة المرتجعات محسوب لوحده.")}
+            >
+              <Amount name="refunded" defaultValue={row.refunded_minor ? fromMinor(row.refunded_minor) : ""} placeholder="0" />
+            </Field>
+          </div>
+          <Places name="refundAccount" legend={t(locale, "Given back from", "رجّعتها منين؟")} defaultValue={row.refund_account} locale={locale} />
+        </div>
+      </details>
       <Submit state={state} pending={pending} label={t(locale, "Save figures", "احفظ الأرقام")} />
+    </form>
+  );
+}
+
+/** What one piece of each product costs, all on one screen. */
+export function ProductCostsForm({ locale, products }: { locale: Locale; products: ProductPreset[] }) {
+  const [state, action, pending, keepTyped] = useMoneyForm(saveProductCostsAction);
+  return (
+    <form ref={keepTyped} action={action} className="grid gap-3">
+      <input type="hidden" name="locale" value={locale} />
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {products.map((product) => (
+          <li key={product.id} className="min-w-0 rounded-xl border border-black/10 p-3">
+            <Field label={product.title} hint={t(locale, `Sells for ${money(product.priceMinor, locale)}`, `بيتباع بـ ${money(product.priceMinor, locale)}`)}>
+              <Amount name={`cost-${product.id}`} defaultValue={fromMinor(product.costMinor)} placeholder="0…" />
+            </Field>
+          </li>
+        ))}
+      </ul>
+      <Submit state={state} pending={pending} label={t(locale, "Save costs", "احفظ التكاليف")} />
     </form>
   );
 }
@@ -744,5 +782,85 @@ export function StartDateForm({ locale, startDate }: { locale: Locale; startDate
       </Field>
       <Submit state={state} pending={pending} label={t(locale, "Save start date", "احفظ تاريخ البداية")} />
     </form>
+  );
+}
+
+/** One thing every returned order costs. */
+export function ReturnItemForm({ locale, item }: { locale: Locale; item?: ReturnItem }) {
+  const [state, action, pending, keepTyped] = useMoneyForm(saveReturnItemAction);
+  const start = item && item.amount === null ? "courier" : "fixed";
+  const [mode, setMode] = useState<"fixed" | "courier">(start);
+  const [saved, setSaved] = useState(state.at);
+  // A saved new item empties the form, so the choice goes back with it.
+  if (state.at !== undefined && state.at !== saved) {
+    setSaved(state.at);
+    if (!item) setMode(start);
+  }
+  return (
+    <form ref={keepTyped} action={action} className="grid gap-4">
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="itemId" value={item?.id ?? ""} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label={t(locale, "Name in Arabic", "الاسم بالعربي")}>
+          <input name="nameAr" required minLength={2} maxLength={60} dir="rtl" autoComplete="off" defaultValue={item?.nameAr} className={inputClass} />
+        </Field>
+        <Field label={t(locale, "Name in English (optional)", "الاسم بالإنجليزي (اختياري)")}>
+          <input name="nameEn" maxLength={60} dir="ltr" autoComplete="off" defaultValue={item?.nameEn} className={inputClass} />
+        </Field>
+      </div>
+      <fieldset className="min-w-0">
+        <legend className="text-sm font-bold">{t(locale, "How much?", "كام؟")}</legend>
+        <div className="mt-1 flex flex-wrap gap-2">
+          {([
+            ["fixed", t(locale, "A fixed amount", "مبلغ ثابت")],
+            ["courier", t(locale, "Same as that order's delivery", "زي شحن الأوردر نفسه")],
+          ] as const).map(([value, label]) => (
+            <label
+              key={value}
+              className="flex min-h-11 cursor-pointer items-center rounded-full border border-black/15 bg-white px-4 text-sm font-semibold has-[:checked]:border-[#073b36] has-[:checked]:bg-[#073b36] has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#0e7468]"
+            >
+              <input type="radio" name="mode" value={value} checked={mode === value} onChange={() => setMode(value)} className="sr-only" />
+              {label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {mode === "fixed" && (
+        <Field label={t(locale, "Amount (EGP)", "المبلغ (ج.م)")}>
+          <Amount name="amount" required defaultValue={fromMinor(item?.amount)} />
+        </Field>
+      )}
+      <label className="flex min-h-11 items-start gap-3 py-1 text-sm font-bold">
+        <input type="checkbox" name="paidToCourier" defaultChecked={item?.paidToCourier} className="mt-0.5 size-5 shrink-0 accent-[#0e7468]" />
+        <span>
+          {t(locale, "Money the courier takes", "فلوس بتدفعها لشركة الشحن")}
+          <span className="mt-1 block text-xs font-normal leading-5 text-[var(--text-muted)]">
+            {t(
+              locale,
+              "Ticked: it comes off the net profit. Not ticked (advertising, for example): it only shows in the return's loss.",
+              "بعلامة: بتتخصم من صافي الربح. من غير علامة (زي الإعلان): بتظهر في خسارة المرتجع بس.",
+            )}
+          </span>
+        </span>
+      </label>
+      <Submit state={state} pending={pending} label={item ? t(locale, "Save", "احفظ") : t(locale, "Add item", "ضيف البند")} />
+    </form>
+  );
+}
+
+export function DeleteReturnItem({ locale, item }: { locale: Locale; item: ReturnItem }) {
+  const [state, action, pending, guard] = useMoneyForm(deleteReturnItemAction);
+  return (
+    <details className="rounded-xl border border-black/10 px-3">
+      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-[#8f3620]">{t(locale, "Remove this item", "شيل البند ده")}</summary>
+      <form ref={guard} action={action} className="grid gap-2 pb-3">
+        <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="itemId" value={item.id} />
+        <p className="text-sm text-[var(--text-muted)]">
+          {t(locale, "New returns will not include it. Old returns keep it.", "المرتجعات الجديدة مش هيتحسب فيها. القديمة هتفضل زي ما هي.")}
+        </p>
+        <Submit state={state} pending={pending} label={t(locale, "Yes, remove it", "أيوه، شيله")} className={dangerButtonClass} />
+      </form>
+    </details>
   );
 }

@@ -7,7 +7,8 @@ import { loadLookups, loadStockOptions, unwrap } from "@/features/money/data";
 import { OrderMoneyForm, SaleActions, SaleForm } from "@/features/money/forms";
 import { channelName, day, isolate, money } from "@/features/money/format";
 import { resolvePeriod } from "@/features/money/period";
-import type { Paged, SaleRow } from "@/features/money/types";
+import { ReturnBreakdown } from "@/features/money/return-breakdown";
+import type { Paged, ReturnItem, ReturnRow, SaleRow } from "@/features/money/types";
 import type { Summary } from "@/features/workers/types";
 import { chip, Pager, PeriodPicker, StartNotice } from "@/features/money/ui";
 import { isLocale } from "@/lib/i18n";
@@ -50,6 +51,16 @@ export default async function MoneySalesPage({
     p_sales: list.rows.filter((row) => row.source === "sale").map((row) => Number(row.id)),
   });
   const worked = new Map(((summaries ?? []) as unknown as Summary[]).map((item) => [`${item.source}-${item.ref}`, item]));
+  const [returns, returnItems] = await Promise.all([
+    supabase
+      .rpc("money_returns_for", {
+        p_orders: list.rows.filter((row) => row.source === "order").map((row) => row.id),
+        p_sales: list.rows.filter((row) => row.source === "sale").map((row) => Number(row.id)),
+      })
+      .then((result) => unwrap<ReturnRow[]>(result)),
+    supabase.rpc("money_return_item_list").then((result) => unwrap<ReturnItem[]>(result)),
+  ]);
+  const cameBack = new Map(returns.map((item) => [`${item.source}-${item.ref}`, item]));
   const ar = locale === "ar";
   const base = `/${locale}/admin/money/sales`;
   const periodQuery: Record<string, string> = { period: period.name, ...(period.name === "custom" ? { from: period.from, to: period.to } : {}) };
@@ -93,13 +104,14 @@ export default async function MoneySalesPage({
             const title = row.source === "order" ? `${isolate(row.customer_name ?? "")} · ${row.order_number}` : row.customer_name || row.description ? isolate((row.customer_name || row.description)!) : picked.join("، ") || (ar ? "بيعة من غير اسم" : "Unnamed sale");
             const waiting = row.status === "pending";
             const work = worked.get(`${row.source}-${row.id}`);
+            const returned = cameBack.get(`${row.source}-${row.id}`);
             const figures: [string, number | null][] = [
               [ar ? "سعر القطع" : "Pieces price", row.price_minor],
               [ar ? "الشحن على العميل" : "Delivery paid", row.shipping_charged_minor],
               [ar ? "التكلفة" : "Cost", row.cost_minor],
               [row.courier_estimated ? (ar ? "شركة الشحن (تقديري)" : "Courier (estimate)") : ar ? "شركة الشحن" : "Courier", row.courier_fee_minor],
               ...(work?.pay ? [[ar ? "أجرة العمال" : "Workers' pay", work.pay] as [string, number]] : []),
-              [ar ? "عربون / مقدم" : "Paid ahead", row.deposit_minor],
+              ...(row.deposit_minor ? [[ar ? "عربون / مقدم" : "Paid ahead", row.deposit_minor] as [string, number]] : []),
               ...(row.return_fee_minor ? [[ar ? "رجوع الشحنة" : "Return charge", row.return_fee_minor] as [string, number]] : []),
               ...(row.refunded_minor ? [[ar ? "رجع للعميل" : "Given back", row.refunded_minor] as [string, number]] : []),
             ];
@@ -130,6 +142,11 @@ export default async function MoneySalesPage({
                       </div>
                     ))}
                   </dl>
+                  {returned && (
+                    <div className="rounded-xl border border-[#a6432b]/30 bg-red-50/60 px-3 py-2">
+                      <ReturnBreakdown locale={locale} row={returned} />
+                    </div>
+                  )}
                   {picked.length > 0 && (
                     <div className="text-sm">
                       <p className="text-xs text-[var(--text-muted)]">{ar ? "القطع من المخزون" : "Pieces from stock"}</p>
@@ -166,7 +183,7 @@ export default async function MoneySalesPage({
                     </>
                   ) : (
                     <>
-                      <SaleActions locale={locale} row={row} today={lookups.today} />
+                      <SaleActions locale={locale} row={row} today={lookups.today} returnItems={returnItems} />
                       <details className="rounded-xl border border-black/10 px-3">
                         <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold">{ar ? "تعديل البيانات" : "Edit the details"}</summary>
                         <div className="py-3">

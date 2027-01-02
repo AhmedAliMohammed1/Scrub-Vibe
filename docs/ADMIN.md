@@ -52,12 +52,23 @@ Needs the `20270101190000_workshop_workers` migration.
 
 `/admin/money` is for admins and super admins only; the database functions behind it check the role again.
 
-- **Profit** counts an order on the day the customer receives it: piece prices and delivery paid, less the cost of those pieces, the courier fee, returns, refunds, expenses, plus other income and count differences. The cost of a website order is the product cost on the day it was ordered.
+- **Profit** counts an order on the day the customer receives it: piece prices and delivery paid, less the cost of those pieces, the courier fee, returns, refunds, expenses, plus other income and count differences. The cost of a website order is the product cost on the day it was ordered, or the current product cost when none was set then. Costs for all active products are typed in one place, in the money settings (materials and outside making only; workshop pay is counted by itself).
 - **Cash** counts when it moves: approved receipts, cash on delivery (held by the courier until handed over), refunds, and entries typed by hand. Buying stock and partner withdrawals are money out but not profit expenses. A move between places changes no totals.
 - **Outside sales and stock:** a sale made outside the website can list the colours and sizes sold. They are taken from the same stock as the shop: held while the sale waits, gone once it is received, and free again if it is cancelled. A returned sale's pieces wait in the workshop to be checked before they go back to stock. A sale with no pieces picked leaves stock alone.
 - **By hand:** sales made outside the website, expenses, stock purchases, other income, partner money, opening balances, moves between places and cash counts. Entries are cancelled, never deleted.
-- **To check:** orders with no cost, an estimated courier fee (assumed to equal what the customer paid until typed in) or a return with no refund recorded are listed on the summary.
+- **To check:** the summary lists products and delivered orders with no cost, delivered orders with no approved payment, estimated courier fees and returns with no refund recorded. Until a courier fee is typed in it is the area's delivery price, also when the customer got delivery free. It also shows what is still owed to workshop workers.
+- **Refunds** recorded on an order and on the Returns screen together cannot pass what the customer paid.
+- Approving or rejecting a receipt after the parcel left keeps the order's status (migration `20270102130000_money_fixes.sql`).
 - Nothing before the start date (1 January 2027 unless changed in the money settings) is counted.
+
+### Return losses
+
+`/admin/money/returns` records what every order that comes back costs (migration `20270102120000_return_losses.sql`). An order counts when it becomes returned or partially returned, or is cancelled after it was shipped; a sale typed by hand counts when it is marked as came back.
+
+- **Delivery out** is the courier fee of that order, which the book already counts.
+- **Courier items** (by default the delivery back, equal to that order's delivery) are real money. For website orders they are filled into the order's return charge, unless one was already typed; for hand-typed sales they fill the box on the form. They come off the net profit.
+- **Other items** (by default 200 EGP of advertising lost) show in the return's loss only. Advertising is already recorded as an expense, so taking it off again would count it twice. A partial return or an exchange records none of them and does not count the delivery out, because the sale stands.
+- Admins add, edit and remove items on the same page. Names and amounts are copied onto each return, so a change applies to new returns only. Returns recorded before the migration show their courier charges alone.
 
 Users & roles (`/en/admin/users`) is for super admins only. They can search users and grant or revoke staff roles. The database refuses to remove the last super admin, to let super admins remove their own super-admin role, or to grant roles to unverified accounts, and it records every change. The page needs the `20261021222209_super_admin_role_management` migration. Create the first super admin with `pnpm ops:set-role`.
 
