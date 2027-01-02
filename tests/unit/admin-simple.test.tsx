@@ -30,6 +30,7 @@ const order: NextStepOrder = {
   courier: null,
   shipment_number: null,
   tracking_url: null,
+  updated_at: "2027-01-02T10:00:00+00:00",
   payment_proofs: [],
   order_items: [{ quantity: 2, allocated: 2 }],
 };
@@ -103,11 +104,9 @@ describe("the next step on an order", () => {
     expect(screen.queryByRole("button", { name: "Start packing" })).not.toBeInTheDocument();
   });
 
-  it.each(["shipped", "out_for_delivery", "delivered"])("asks why when a %s order comes back", (status) => {
-    show({ status, shipment_number: "A1" });
-    expect(screen.getByText("Did the order come back?")).toBeInTheDocument();
-    expect(document.querySelectorAll('input[type="radio"][name="reason"]')).toHaveLength(8);
-    expect(document.querySelector('input[name="reason"]')).toBeRequired();
+  it("leaves a delivered order to the return form", () => {
+    show({ status: "delivered", shipment_number: "A1" });
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it.each(["cancelled", "returned", "awaiting_payment"])("offers no button for a %s order", (status) => {
