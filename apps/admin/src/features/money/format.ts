@@ -85,3 +85,8 @@ export function day(date: string, locale: Locale) {
 
 /** A typed name keeps its own direction inside Arabic or English text. */
 export const isolate = (text: string) => `\u2068${text}\u2069`;
+
+/** What the courier will take to bring an order back, from the items staff chose. */
+export function returnCharge(items: { amount: number | null; paidToCourier: boolean }[], courierOut: number) {
+  return items.reduce((total, item) => total + (item.paidToCourier ? (item.amount ?? courierOut) : 0), 0);
+}

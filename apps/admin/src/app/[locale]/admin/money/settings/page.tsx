@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Fold, PageHeader } from "@/components/admin/ui";
-import { loadLookups } from "@/features/money/data";
-import { CategoryForm, PartnerForm, StartDateForm } from "@/features/money/forms";
+import { loadLookups, loadProductPresets } from "@/features/money/data";
+import { CategoryForm, PartnerForm, ProductCostsForm, StartDateForm } from "@/features/money/forms";
 import { Card } from "@/features/money/ui";
 import { isLocale } from "@/lib/i18n";
 
@@ -14,13 +14,30 @@ export const metadata: Metadata = {
 export default async function MoneySettingsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const { lookups } = await loadLookups();
+  const { supabase, lookups } = await loadLookups();
+  const products = await loadProductPresets(supabase, locale);
+  const missing = products.filter((product) => product.costMinor === null).length;
   const ar = locale === "ar";
   const total = lookups.partners.filter((partner) => partner.active).reduce((sum, partner) => sum + partner.shareBps, 0) / 100;
 
   return (
     <>
       <PageHeader title={ar ? "إعدادات الحسابات" : "Money settings"} />
+
+      {products.length > 0 && (
+        <div id="costs" className="scroll-mt-24">
+          <Card
+            title={ar ? "تكلفة القطعة لكل منتج (ج.م)" : "What one piece costs (EGP)"}
+            hint={
+              ar
+                ? `خامات ومصنعية بره بس. أجرة عمال الورشة بتتحسب لوحدها. الخانة الفاضية مش بتغيّر حاجة.${missing ? ` ناقص ${missing}.` : ""}`
+                : `Materials and outside making only. Workshop pay is counted by itself. An empty box changes nothing.${missing ? ` ${missing} missing.` : ""}`
+            }
+          >
+            <ProductCostsForm locale={locale} products={products} />
+          </Card>
+        </div>
+      )}
 
       <Card
         title={ar ? "الشركاء ونسبهم" : "Partners and shares"}
